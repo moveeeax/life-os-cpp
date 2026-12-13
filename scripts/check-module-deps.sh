@@ -103,7 +103,7 @@ while IFS='|' read -r file edge inc; do
     # Same-directory includes are always fine.
     [ "$from" = "$to" ] && continue
 
-    if ! printf '%s\n' "$allowed_edges" | grep -qxF "$from -> $to"; then
+    if ! grep -qxF "$from -> $to" <<<"$allowed_edges"; then
         echo "ERROR: undeclared edge $from -> $to" >&2
         echo "  $file includes \"$inc\", but 'docs/module-deps.txt' has no '$from -> $to' line." >&2
         echo "  Either drop the include or (if the dependency is genuinely intended)" >&2
@@ -128,7 +128,7 @@ done < <(
 # An edge nobody uses anymore is latent permission for a regression; trim it.
 while IFS= read -r edge; do
     [ -n "$edge" ] || continue
-    if ! printf '%s' "$edges_seen" | grep -qxF "$edge"; then
+    if ! grep -qxF "$edge" <<<"$edges_seen"; then
         echo "WARNING: docs/module-deps.txt declares '$edge' but no include uses it — consider removing the line." >&2
     fi
 done <<<"$allowed_edges"
