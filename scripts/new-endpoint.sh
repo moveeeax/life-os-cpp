@@ -95,7 +95,7 @@ esac
 HANDLER_STEM="$(printf '%s' "$NAME" | sed -E 's/Controller$//')"
 case "$METHOD" in
 Get)
-    if printf '%s' "$ROUTE" | grep -qE '\{[0-9]+\}'; then
+    if grep -qE '\{[0-9]+\}' <<<"$ROUTE"; then
         HANDLER="get$(printf '%s' "$HANDLER_STEM" | sed 's/s$//')"
     else
         HANDLER="list${HANDLER_STEM}"

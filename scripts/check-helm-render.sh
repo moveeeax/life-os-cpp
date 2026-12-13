@@ -27,7 +27,7 @@ command -v yq >/dev/null 2>&1 || {
 # below is written for) and the Python jq wrapper, whose syntax differs and
 # whose every `select(...)` here would error out or print nothing — a false
 # FAIL at best, a silent pass of a broken render at worst.
-yq --version 2>/dev/null | grep -q mikefarah || {
+grep -q mikefarah < <(yq --version 2>/dev/null) || {
     echo "yq is not mikefarah/yq (got: $(yq --version 2>&1 | head -1)) — install https://github.com/mikefarah/yq (brew install yq; the Python 'yq' package is a different tool)"
     exit 1
 }
@@ -77,7 +77,7 @@ nullports="$(q 'select(.kind=="Service") | .spec.ports[] | select(.port == null)
 echo "==> helm template (minimal preset)"
 MINIMAL="$(helm template ci-smoke "$CHART" -f "$VALUES" -f "$CHART/values-minimal.yaml")"
 workloads="$(printf '%s' "$MINIMAL" | yq 'select(.kind=="Deployment" or .kind=="StatefulSet") | .metadata.name')"
-printf '%s' "$workloads" | grep -qi jaeger && fail "values-minimal still renders a Jaeger workload"
+grep -qi jaeger <<<"$workloads" && fail "values-minimal still renders a Jaeger workload"
 
 # 7. Production security floor. prod-check.sh validates the JSON app-config, but
 #    the deploy-path env comes from Helm — so the rate limiter shipping fail-OPEN
@@ -156,13 +156,13 @@ whole="$(printf '%s' "$PROD_RENDERED" |
 [ -z "$whole" ] ||
     fail "deploy/values-prod.yaml: the API takes the Secret life-os-ani-agent whole through extraEnvFrom; it carries the upstream model key. Use aniAgentSecret.name instead."
 for k in ANI_AGENT_UPSTREAM_KEY ANI_AGENT_PROXY_URL; do
-    if printf '%s\n' "$api_env_names" | grep -qx "$k"; then
+    if grep -qx "$k" <<<"$api_env_names"; then
         fail "life-os-cpp: the API pod gets $k, which only the ani worker uses (aniAgentSecret.keys)"
     fi
 done
 for k in $(grep -rhoE '"ANI_(AGENT|TELEGRAM)_[A-Z_]+"' "$ROOT/src" | tr -d '"' | sort -u); do
     case "$k" in ANI_AGENT_UPSTREAM_KEY | ANI_AGENT_PROXY_URL) continue ;; esac
-    printf '%s\n' "$api_env_names" | grep -qx "$k" ||
+    grep -qx "$k" <<<"$api_env_names" ||
         fail "life-os-cpp: the code reads $k, but the API pod does not get it from life-os-ani-agent; add it to aniAgentSecret.keys in helm/life-os-cpp/values.yaml"
 done
 
@@ -217,7 +217,7 @@ assert_no_sa_token "life-os-cpp + backups on" "$PROD_FULL"
 # carries the names docs/SLO.md and docs/RUNBOOK.md refer to.
 alerts="$(printf '%s' "$PROD_FULL" | yq 'select(.kind=="PrometheusRule") | .spec.groups[].rules[].alert')"
 for a in High5xxRate HighP99Latency DeadLetterQueueGrowing JobsQueueBacklog DbPoolSaturationHigh ApiTargetDown; do
-    printf '%s\n' "$alerts" | grep -qx "$a" || fail "PrometheusRule lost the alert $a (docs/SLO.md names it)"
+    grep -qx "$a" <<<"$alerts" || fail "PrometheusRule lost the alert $a (docs/SLO.md names it)"
 done
 [ "$(printf '%s' "$PROD_FULL" | yq 'select(.kind=="ServiceMonitor") | .metadata.name' | grep -v '^---$' | grep -c . || true)" = "1" ] ||
     fail "serviceMonitor.enabled=true did not render exactly one ServiceMonitor"
