@@ -136,6 +136,16 @@ jobs:
           docker compose -f docker/docker-compose.yml --env-file docker/.env \
             --profile test up -d --wait test-postgres test-redis
 
+      - name: Lower ASLR entropy for the sanitizer runtime
+        # ASan and TSan reserve a fixed memory map and abort with
+        # "unexpected memory mapping" / DEADLYSIGNAL when the kernel hands
+        # them addresses outside it. Recent runner images default to
+        # vm.mmap_rnd_bits=32; 28 is what the sanitizer runtimes expect.
+        # Set on the host, not in the container: the value is global, the
+        # docker run below inherits it, and /proc/sys is read-only inside.
+        if: steps.scope.outputs.relevant == 'true'
+        run: sudo sysctl -w vm.mmap_rnd_bits=28
+
       - name: Build & run unit + integration tests with ASan + UBSan
         # The -e ACTIONS_* pass-through + sccache launcher lets the sanitizer
         # recompile hit the same Actions-cache-backed sccache as the builder
@@ -317,6 +327,16 @@ jobs:
         run: |
           docker compose -f docker/docker-compose.yml --env-file docker/.env \
             --profile test up -d --wait test-postgres test-redis
+
+      - name: Lower ASLR entropy for the sanitizer runtime
+        # ASan and TSan reserve a fixed memory map and abort with
+        # "unexpected memory mapping" / DEADLYSIGNAL when the kernel hands
+        # them addresses outside it. Recent runner images default to
+        # vm.mmap_rnd_bits=32; 28 is what the sanitizer runtimes expect.
+        # Set on the host, not in the container: the value is global, the
+        # docker run below inherits it, and /proc/sys is read-only inside.
+        if: steps.scope.outputs.relevant == 'true'
+        run: sudo sysctl -w vm.mmap_rnd_bits=28
 
       - name: Build & run unit + integration tests with TSan
         # Same sccache pass-through as the sanitizers job (TSan flags form
