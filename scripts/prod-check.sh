@@ -49,7 +49,7 @@ command -v yq >/dev/null 2>&1 || {
     echo "error: yq is required (brew install yq)" >&2
     exit 2
 }
-yq --version 2>/dev/null | grep -q mikefarah || {
+grep -q mikefarah < <(yq --version 2>/dev/null) || {
     echo "error: yq is not mikefarah/yq (got: $(yq --version 2>&1 | head -1)) — the Python yq wrapper has another syntax" >&2
     exit 2
 }
@@ -121,7 +121,7 @@ esac
 for s in JWT_SECRET DATABASE_PASSWORD; do
     if [[ -n "$(penv "$s")" ]]; then
         fail "$s is a plaintext env value in the render — it must come from a Secret (extraEnvFrom secretRef or secretKeyRef)"
-    elif printf '%s\n' "$ENV_FROM_SECRET" | grep -qx "$s"; then
+    elif grep -qx "$s" <<<"$ENV_FROM_SECRET"; then
         pass "$s comes from a Secret (secretKeyRef)"
     elif [[ -n "$ENVFROM_SECRETS" ]]; then
         pass "$s is expected from the envFrom Secret(s): $(printf '%s' "$ENVFROM_SECRETS" | paste -sd' ' -)"
@@ -220,7 +220,7 @@ fi
 unsatisfied=0
 while IFS= read -r var; do
     [[ -z "$var" ]] && continue
-    if printf '%s\n' "$ENV_FROM_SECRET" | grep -qx "$var" || [[ -n "$(penv "$var")" ]]; then
+    if grep -qx "$var" <<<"$ENV_FROM_SECRET" || [[ -n "$(penv "$var")" ]]; then
         continue
     fi
     if [[ -n "$ENVFROM_SECRETS" ]]; then
