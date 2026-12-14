@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797278293026,
+  "lastUpdate": 1797278295424,
   "repoUrl": "https://github.com/moveeeax/life-os-cpp",
   "entries": {
     "Throughput": [
@@ -5106,6 +5106,63 @@ window.BENCHMARK_DATA = {
           {
             "name": "idle RSS",
             "value": 5.4,
+            "unit": "MB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "Michael Tarassov",
+            "username": "moveeeax",
+            "email": "michael@tarassov.me"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "dc8b1b277f05db9b12d7401633c156752600592d",
+          "message": "ci: lower ASLR entropy before the sanitizer runs (#285)\n\nThe nightly sanitizers and tsan jobs have failed every night since\n17.11 with\n\n  FATAL: ThreadSanitizer: unexpected memory mapping 0x623c18cdc000-...\n\nThe failure is at gtest_discover_tests, not in a test: CMake runs the\nfreshly built binary to enumerate test cases and the sanitizer runtime\naborts before the first one. ASan and TSan reserve a fixed memory map\nand cannot cope with addresses outside it; recent runner images default\nto vm.mmap_rnd_bits=32, more entropy than they expect.\n\nBoth jobs run on the host runner and launch their own container, so the\nsysctl can be set as an ordinary step. The value is global to the\nkernel, so the docker run inherits it; setting it inside the container\nis not possible, /proc/sys is mounted read-only there.\n\nSame root cause as telegram-rest-gateway PR #17. That repository uses a\njob-level container and needed setarch -R instead.",
+          "timestamp": "2026-12-13T21:05:51Z",
+          "url": "https://github.com/moveeeax/life-os-cpp/commit/dc8b1b277f05db9b12d7401633c156752600592d"
+        },
+        "date": 1797278295082,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "healthz p50",
+            "value": 2.12,
+            "unit": "ms"
+          },
+          {
+            "name": "healthz p99",
+            "value": 6.53,
+            "unit": "ms"
+          },
+          {
+            "name": "jobs p50",
+            "value": 10.53,
+            "unit": "ms"
+          },
+          {
+            "name": "jobs p99",
+            "value": 21.39,
+            "unit": "ms"
+          },
+          {
+            "name": "runtime image size",
+            "value": 57,
+            "unit": "MB"
+          },
+          {
+            "name": "cold start to /ready",
+            "value": 769,
+            "unit": "ms"
+          },
+          {
+            "name": "idle RSS",
+            "value": 5.1,
             "unit": "MB"
           }
         ]
