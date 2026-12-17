@@ -54,8 +54,16 @@ FROM nginxinc/nginx-unprivileged:1.30-alpine AS runtime
 
 # The base image lags the Alpine security fixes (OpenSSL CVE-2026-31789 in 1.23.0);
 # the release scan fails on a fixable CRITICAL, so take the fixed packages here.
+#
+# nginx itself stays on the old version under a plain `apk upgrade`: the base image ships
+# the nginx-module-* packages (geoip, image-filter, njs, xslt) pinned to the exact nginx
+# they were built with, and the Alpine repo carries no newer build of them (CVE-2026-113425
+# and others failed the 1.66.1 release scan). Nothing here loads a module, so drop them
+# and let nginx move to the repo's fixed build.
 USER root
-RUN apk upgrade --no-cache
+RUN apk del --no-cache nginx-module-geoip nginx-module-image-filter nginx-module-njs nginx-module-xslt \
+    && apk add --no-cache --upgrade nginx \
+    && apk upgrade --no-cache
 USER 101
 
 # Photos first: this layer changes only with the pinned commit.
