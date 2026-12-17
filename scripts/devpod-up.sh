@@ -83,10 +83,10 @@ deploy_env() {
         --set "credentials.redisPassword=$(secret REDIS_PASSWORD)" \
         --set "credentials.jwtSecret=$(secret JWT_SECRET)"
     echo "==> waiting for Postgres, Redis and Mailpit"
-    local selector='app in (redis,redis-sentinel,mailpit)' i
+    local selector='app in (redis,redis-sentinel,mailpit)'
     # `kubectl wait` fails at once when nothing matches yet, so first give the
     # controllers a moment to create the pods.
-    for i in $(seq 1 30); do
+    for _ in $(seq 1 30); do
         [ -n "$(kubectl --context "$CONTEXT" -n "$NAMESPACE" get pod -l "$selector" -o name)" ] && break
         sleep 5
     done
@@ -108,7 +108,7 @@ ensure_provider() {
     )
     # A named instance of the kubernetes provider, so these options never leak
     # into other workspaces that use the stock `kubernetes` provider.
-    if devpod provider list 2>/dev/null | grep -q "$PROVIDER"; then
+    if grep -q "$PROVIDER" < <(devpod provider list 2>/dev/null); then
         echo "==> devpod provider $PROVIDER: updating options"
         devpod provider set-options "$PROVIDER" "${opts[@]}"
     else
