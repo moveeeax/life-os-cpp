@@ -82,6 +82,8 @@ TEST(AgentManifest, TheOnlyModelIsTheProxyAndNoProviderKeyIsInside) {
     EXPECT_EQ(c["agents"]["defaults"]["models"]["lifeos/gpt-5-mini"]["agentRuntime"]["id"], "openclaw")
         << "the Codex runtime would drop the site's client tools";
     EXPECT_TRUE(c["agents"]["defaults"]["skipBootstrap"].get<bool>());
+    EXPECT_EQ(c["agents"]["defaults"]["thinkingDefault"], "off") << "tools plus reasoning_effort is a 400 on gpt-6";
+    EXPECT_FALSE(provider["models"][0]["reasoning"].get<bool>());
     EXPECT_EQ(c.dump().find("sk-upstream"), std::string::npos);
 
     EXPECT_EQ(c["gateway"]["bind"], "lan");

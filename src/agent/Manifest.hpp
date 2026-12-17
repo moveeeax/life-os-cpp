@@ -82,7 +82,7 @@ inline json openclaw_config(const Settings& s, const std::string& proxy_token) {
               {"models",
                json::array({{{"id", s.model},
                              {"name", "Ani"},
-                             {"reasoning", true},
+                             {"reasoning", false},
                              {"input", json::array({"text"})},
                              {"contextWindow", 400000},
                              {"contextTokens", 64000},
@@ -92,7 +92,8 @@ inline json openclaw_config(const Settings& s, const std::string& proxy_token) {
          {{"defaults",
            {{"workspace", "~/.openclaw/workspace"},
             {"model", model_ref},
-            {"thinkingDefault", "low"},
+            // gpt-6 rejects function tools together with reasoning_effort on chat/completions.
+            {"thinkingDefault", "off"},
             {"skipBootstrap", true},
             // OpenAI-family models would otherwise go to the Codex runtime, which drops client tools.
             {"models", {{model_ref, {{"agentRuntime", {{"id", "openclaw"}}}}}}}}}}},

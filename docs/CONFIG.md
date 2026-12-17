@@ -370,7 +370,7 @@ chart) without `ANI_AGENT_UPSTREAM_KEY` and `ANI_AGENT_PROXY_URL`.
 | `ANI_AGENT_MAX_RUNNING` | `ani.agent.max_running` | int | `8` | Agents not stopped at once, across users; a wake past it answers 503 `busy`. |
 | `ANI_AGENT_IDLE_MINUTES` | `ani.agent.idle_minutes` | int | `20` | A running agent with no wake and no model call this long is stopped. |
 | `ANI_AGENT_MAX_HOURS` | `ani.agent.max_hours` | int | `12` | A run is stopped this long after its start, busy or not (its presigned snapshot URL lives one hour more). |
-| `ANI_AGENT_MODEL` | `ani.agent.model` | string | `gpt-5-mini` | The upstream model every proxied call is pinned to. |
+| `ANI_AGENT_MODEL` | `ani.agent.model` | string | `gpt-6-luna` | The upstream model every proxied call is pinned to. |
 | `ANI_AGENT_UPSTREAM_URL` | `ani.agent.upstream_url` | string | `https://api.openai.com/v1` | An OpenAI-compatible base URL the proxy forwards to (`/chat/completions`). |
 | `ANI_AGENT_UPSTREAM_KEY` | `ani.agent.upstream_key` | string | empty | The upstream's key. Only the ani worker has it (the API pod does not get it); the pods get a per-run proxy token. Empty in the worker: no pod is started and the proxy route is not served. |
 | `ANI_AGENT_PROXY_URL` | `ani.agent.proxy_url` | string | empty | The proxy as the pods reach it, ending in `/v1`, e.g. `http://life-os-ani-worker.life-os.svc.cluster.local:9091/ani/llm/v1` in prod. Worker only, like the key; empty in the worker: no pod is started. |

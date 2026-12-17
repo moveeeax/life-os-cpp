@@ -1,0 +1,1 @@
+Ani agent pods no longer fail with `model_not_found`/HTTP 400: the default `ANI_AGENT_MODEL` moves from the retired `gpt-5-mini` to `gpt-6-luna`, and the generated OpenClaw config turns reasoning off (`thinkingDefault: "off"`, `reasoning: false`), because `gpt-6-luna` rejects function tools together with `reasoning_effort` on `/v1/chat/completions`.

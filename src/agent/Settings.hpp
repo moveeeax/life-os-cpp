@@ -55,7 +55,7 @@ inline std::optional<Settings> read_settings() {
     s.max_running = cfg.get<int>("ani.agent.max_running", "ANI_AGENT_MAX_RUNNING", 8);
     s.idle_minutes = cfg.get<int>("ani.agent.idle_minutes", "ANI_AGENT_IDLE_MINUTES", 20);
     s.max_hours = cfg.get<int>("ani.agent.max_hours", "ANI_AGENT_MAX_HOURS", 12);
-    s.model = cfg.get<std::string>("ani.agent.model", "ANI_AGENT_MODEL", "gpt-5-mini");
+    s.model = cfg.get<std::string>("ani.agent.model", "ANI_AGENT_MODEL", "gpt-6-luna");
     s.upstream_url =
         cfg.get<std::string>("ani.agent.upstream_url", "ANI_AGENT_UPSTREAM_URL", "https://api.openai.com/v1");
     s.upstream_key = cfg.get<std::string>("ani.agent.upstream_key", "ANI_AGENT_UPSTREAM_KEY", "");
