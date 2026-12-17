@@ -1,1 +1,0 @@
-Frontend image: `nginx` moves to the repository's fixed build (1.30.9; CVE-2026-113425 and other fixable CRITICAL/HIGH findings failed the 1.66.1 release scan). A plain `apk upgrade` could not move it because the base image's `nginx-module-*` packages pin the old version, so the unused modules are removed first.
