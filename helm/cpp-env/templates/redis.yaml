@@ -38,7 +38,7 @@ spec:
         app: redis
     spec:
       nodeSelector:
-        kubernetes.io/arch: amd64
+        kubernetes.io/arch: {{ $.Values.arch | default "amd64" }}
       containers:
         - name: redis
           image: redis:7-alpine
@@ -100,7 +100,7 @@ spec:
         checksum/config: {{ include (print $.Template.BasePath "/redis-sentinel-configmap.yaml") . | sha256sum }}
     spec:
       nodeSelector:
-        kubernetes.io/arch: amd64
+        kubernetes.io/arch: {{ $.Values.arch | default "amd64" }}
       # Sentinel rewrites its config at runtime → copy the read-only template
       # into a writable emptyDir before starting (see docker/ notes).
       initContainers:

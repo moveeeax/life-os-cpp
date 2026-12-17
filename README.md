@@ -95,7 +95,8 @@ make test-local NAME='Jobs*'     # --gtest_filter against the running stack
 ```
 
 `.devcontainer/` boots from `ghcr.io/moveeeax/life-os-cpp/builder:cache` with
-the vcpkg world prebuilt; `docs/TESTING.md` covers that loop.
+the vcpkg world prebuilt; `docs/TESTING.md` covers that loop. To build and
+debug inside the cluster instead, see `docs/DEVPOD.md` (DevPod on Kubernetes).
 
 ## Authentication
 
