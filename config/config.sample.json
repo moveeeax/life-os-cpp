@@ -260,7 +260,7 @@
       "max_running": "${ANI_AGENT_MAX_RUNNING:-8}",
       "idle_minutes": "${ANI_AGENT_IDLE_MINUTES:-20}",
       "max_hours": "${ANI_AGENT_MAX_HOURS:-12}",
-      "model": "${ANI_AGENT_MODEL:-gpt-5-mini}",
+      "model": "${ANI_AGENT_MODEL:-gpt-6-luna}",
       "upstream_url": "${ANI_AGENT_UPSTREAM_URL:-https://api.openai.com/v1}",
       "upstream_key": "${ANI_AGENT_UPSTREAM_KEY:-}",
       "proxy_url": "${ANI_AGENT_PROXY_URL:-}",
