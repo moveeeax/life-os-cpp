@@ -22,6 +22,7 @@ tree.
 | [`CONVENTIONS.md`](CONVENTIONS.md) | Canonical "add a domain entity" checklist (what `new-resource.sh` follows) + what NOT to abstract |
 | [`CONFIG.md`](CONFIG.md) | Single table mapping every JSON key ↔ env var ↔ default |
 | [`TESTING.md`](TESTING.md) | Test buckets (unit/integration/api/e2e), day-to-day loops incl. the `.devcontainer` zero-setup inner loop, coverage, nightly libFuzzer targets (`tests/fuzz/`), the disabled-race note |
+| [`DEVPOD.md`](DEVPOD.md) | Build and debug in Kubernetes: a DevPod workspace pod (arm64 `devbox` image, gdb) next to a throwaway `cpp-env` with Postgres, Redis and Mailpit; `scripts/devpod-up.sh`, what is and is not verified |
 | [`fitness/2026-09-29-mi-fitness-api-cpp-design.md`](fitness/2026-09-29-mi-fitness-api-cpp-design.md) | Historical design (2026-09-29) of the C++ port of mi-fitness-api; the shipped module differs (MIT, per-user accounts, `src/fitness/xiaomi/`), see its banner and the README's fitness section |
 | [`wallpapers.md`](wallpapers.md) | Wallpapers and focus sounds: S3 settings, bucket CORS and policy, file limits, the prod MinIO setup, a manual check |
 | [`ANI-MCP.md`](ANI-MCP.md) | Ani's MCP server: endpoint, the `ani` key scope, her tools and their limits, how to connect MCP clients (CLI and editor agents, OpenClaw, the xAI API) |
@@ -109,6 +110,7 @@ tree.
 | `check-helm-render.sh` | Render the cpp-env umbrella with CI values and assert deploy-path invariants (ports, hosts, empty credential defaults); render the prod releases from `deploy/values-*prod.yaml` and assert the prod security floor (rate limit on and fail-closed, CSRF, idempotency, JWT, Secure cookies) |
 | `check-selftest.sh` | Prove the gate scripts bite (the `check-*` gates + `assemble-changelog.sh --check`): plant known breakages in scratch copies, require each gate to fail AND name it (control-pass first, counted mutators, a no-op mutation is itself a failure; needs helm+yq; the oasdiff and pyyaml cases print a visible SELFTEST SKIP line where those tools are absent and the verdict counts them apart) |
 | `prod-check.sh` | `make prod-check`: renders the production release (`helm/life-os-cpp` + `deploy/values-prod.yaml`) and asserts the floor on the rendered ConfigMap and Deployment env: auth on, cookies Secure + CSRF, limiter fail-closed, docs off, HSTS on, no public-path override, credentials only from a Secret |
+| `devpod-up.sh` | Bring up the DevPod workspace in Kubernetes: installs `helm/cpp-env` with `values-devpod.yaml` into `life-os-dev` (refuses `life-os`), registers the `life-os-k8s` DevPod provider and runs `devpod up`; `stop` and `destroy` subcommands (docs/DEVPOD.md) |
 | `lint-openapi.sh` | Spectral lint with project ruleset |
 | `make-jwt.sh` | Mint a dev HS256 JWT (no Python/Node deps) |
 | `smoke.sh` | curl through critical endpoints (health, traceparent, validation, metrics) |

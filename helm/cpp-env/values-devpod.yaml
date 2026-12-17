@@ -1,0 +1,48 @@
+# Overlay for the namespace a DevPod workspace lives in (docs/DEVPOD.md).
+#
+# The environment keeps only the infrastructure the app talks to: Postgres
+# (pg-rw), Redis + Sentinel, Mailpit. The api, worker and frontend are NOT run
+# by the chart: the workspace pod builds and runs them under the debugger, and
+# a second API on the same database would race it for migrations and jobs.
+# The subcharts stay installed at zero replicas so the Services keep existing.
+#
+# Everything is pinned to arm64: the cluster nodes are arm64 and so is the
+# devbox image (.github/workflows/devbox-image.yml).
+#
+#   helm upgrade --install life-os-dev helm/cpp-env -n life-os-dev \
+#     --create-namespace -f helm/cpp-env/values-devpod.yaml \
+#     --set credentials.dbPassword=... --set credentials.redisPassword=... \
+#     --set credentials.jwtSecret=... (scripts/devpod-up.sh does this)
+#
+# NOT a security config: a throwaway environment, credentials come from --set.
+env: devpod
+arch: arm64
+
+ingress:
+  enabled: false
+
+jaeger:
+  enabled: false
+
+postgres:
+  instances: 1 # one primary, no read replica
+  storageSize: 5Gi
+
+life-os-cpp:
+  replicaCount: 0
+  nodeSelector:
+    kubernetes.io/arch: arm64
+  tracing:
+    enabled: false
+
+life-os-cpp-worker:
+  replicaCount: 0
+  nodeSelector:
+    kubernetes.io/arch: arm64
+  tracing:
+    enabled: false
+
+cpp-frontend:
+  replicaCount: 0
+  nodeSelector:
+    kubernetes.io/arch: arm64

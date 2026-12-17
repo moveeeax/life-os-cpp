@@ -158,3 +158,6 @@ superpowers/
 # Python bytecode (tools/)
 __pycache__/
 *.pyc
+
+# DevPod: throwaway credentials of the dev env (scripts/devpod-up.sh)
+.devpod.env
