@@ -108,6 +108,11 @@ TEST(AgentProxy, ForwardsWithTheWorkersKeyAndThePinnedModel) {
     EXPECT_EQ(book.recorded[0].completion_tokens, 3);
 }
 
+TEST(AgentProxy, ReasoningEffortIsNoneUnlessTheCallerSetsIt) {
+    EXPECT_EQ(P::rewrite(json{{"model", "x"}}, settings())["reasoning_effort"], "none");
+    EXPECT_EQ(P::rewrite(json{{"reasoning_effort", "low"}}, settings())["reasoning_effort"], "low");
+}
+
 TEST(AgentProxy, AStreamAsksForUsageAndIsReplayedAsSse) {
     Upstream up;
     up.reply.body =
