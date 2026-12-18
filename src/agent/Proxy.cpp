@@ -67,6 +67,11 @@ Usage usage_of(const std::string& body, bool stream) {
 
 json rewrite(json request, const Settings& s) {
     request["model"] = s.model;
+    // gpt-6 answers 400 to function tools without an explicit reasoning_effort
+    // ("set reasoning_effort to 'none'"); OpenClaw sends none when thinking is off.
+    if (!request.contains("reasoning_effort")) {
+        request["reasoning_effort"] = "none";
+    }
     if (request.value("stream", false)) {
         if (!request.contains("stream_options") || !request["stream_options"].is_object()) {
             request["stream_options"] = json::object();
