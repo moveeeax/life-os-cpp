@@ -1,1 +1,0 @@
-Ani model proxy sends `reasoning_effort: "none"` upstream when the pod's request carries none: `gpt-6-luna` rejects function tools without it on `/v1/chat/completions` (HTTP 400), and OpenClaw sends nothing when thinking is off.

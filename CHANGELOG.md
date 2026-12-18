@@ -6,6 +6,11 @@ Versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.66.3] - 2026-12-18
+
+### Fixed
+- Ani model proxy sends `reasoning_effort: "none"` upstream when the pod's request carries none: `gpt-6-luna` rejects function tools without it on `/v1/chat/completions` (HTTP 400), and OpenClaw sends nothing when thinking is off.
+
 ## [1.66.2] - 2026-12-17
 
 ### Fixed
