@@ -19,7 +19,7 @@ spec:
         app: mailpit
     spec:
       nodeSelector:
-        kubernetes.io/arch: amd64
+        kubernetes.io/arch: {{ $.Values.arch | default "amd64" }}
       containers:
         - name: mailpit
           image: axllent/mailpit:v1.30
