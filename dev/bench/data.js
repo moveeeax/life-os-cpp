@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798110604599,
+  "lastUpdate": 1798197013677,
   "repoUrl": "https://github.com/moveeeax/life-os-cpp",
   "entries": {
     "Throughput": [
@@ -2175,6 +2175,38 @@ window.BENCHMARK_DATA = {
           {
             "name": "jobs req/s",
             "value": 8416.45,
+            "unit": "req/s"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "Michael Tarassov",
+            "username": "moveeeax",
+            "email": "michael@tarassov.me"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "6475b2ff9b3503abd16244c56875fc44c2fe6a64",
+          "message": "chore(release): 1.66.3 (#293)\n\nCo-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-18T07:47:14Z",
+          "url": "https://github.com/moveeeax/life-os-cpp/commit/6475b2ff9b3503abd16244c56875fc44c2fe6a64"
+        },
+        "date": 1798197012856,
+        "tool": "customBiggerIsBetter",
+        "benches": [
+          {
+            "name": "healthz req/s",
+            "value": 109558.18,
+            "unit": "req/s"
+          },
+          {
+            "name": "jobs req/s",
+            "value": 24171.36,
             "unit": "req/s"
           }
         ]
