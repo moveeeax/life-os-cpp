@@ -6,6 +6,7 @@
 #include "fitness/sync/Rebuild.hpp"
 
 #include <pqxx/pqxx>
+#include <set>
 
 #include "database/Database.hpp"
 #include "fitness/xiaomi/Normalize.hpp"
@@ -15,32 +16,19 @@
 #include "repositories/fitness/SamplesRepository.hpp"
 #include "repositories/fitness/SleepRepository.hpp"
 #include "repositories/fitness/WorkoutRepository.hpp"
+#include "utils/Date.hpp"
 
 namespace Sync {
 
 bool rebuild_if_stale(const std::string& account_id, int zone_offset_seconds) {
-    // The source and the first and last day it already holds.
-    struct State {
-        bool stale = false;
-        std::string first_day;
-        std::string last_day;
-    };
-    const State state = Database::get().execute_write([&](auto& txn) {
-        State out;
+    const bool stale = Database::get().execute_write([&](auto& txn) {
         const int source = txn.exec_params("SELECT health.source_of($1)", account_id)[0][0].template as<int>();
-        auto r = txn.exec_params(
-            "SELECT s.normalizer_version < $2, "
-            " COALESCE((SELECT MIN(date)::text FROM health.activity_day WHERE source_id = s.id), ''), "
-            " COALESCE((SELECT MAX(date)::text FROM health.activity_day WHERE source_id = s.id), '') "
-            "FROM health.source s WHERE s.id = $1",
-            source,
-            kNormalizerVersion);
-        out.stale = r[0][0].template as<bool>();
-        out.first_day = r[0][1].template as<std::string>();
-        out.last_day = r[0][2].template as<std::string>();
-        return out;
+        return txn
+            .exec_params(
+                "SELECT normalizer_version < $2 FROM health.source WHERE id = $1", source, kNormalizerVersion)[0][0]
+            .template as<bool>();
     });
-    if (!state.stale) {
+    if (!stale) {
         return false;
     }
 
@@ -48,11 +36,18 @@ bool rebuild_if_stale(const std::string& account_id, int zone_offset_seconds) {
     const auto load = [&](const char* stream) { return raw.load(account_id, stream); };
     long skipped = 0;
 
-    // A fetch reaches a day past each end of its window, so the raw records of
-    // the outermost days are fragments: only days already built are rebuilt.
+    // A fetch window starts and ends inside a day of the device, so the stored
+    // records of an outermost day are a fragment of it. A day is rebuilt only
+    // when the days on both sides of it have records too.
     auto activity = Xiaomi::normalize_daily_activity(load("steps"), load("calories"), account_id);
-    std::erase_if(activity.days,
-                  [&](const auto& day) { return day.date < state.first_day || day.date > state.last_day; });
+    std::set<std::string> with_records;
+    for (const auto& day : activity.days) {
+        with_records.insert(day.date);
+    }
+    std::erase_if(activity.days, [&](const auto& day) {
+        return !with_records.contains(Utils::Date::add_days(day.date, -1)) ||
+               !with_records.contains(Utils::Date::add_days(day.date, 1));
+    });
     Repositories::ActivityRepository().upsert(activity.days);
 
     auto sleep = Xiaomi::normalize_sleep(load("sleep"), account_id, skipped);
