@@ -18,9 +18,9 @@
 #include <nlohmann/json.hpp>
 
 #include "agent/Reminders.hpp"
-#include "api/Guards.hpp"
-#include "api/HandlerSupport.hpp"
-#include "api/PathNormalize.hpp"
+#include "http/Guards.hpp"
+#include "http/HandlerSupport.hpp"
+#include "http/PathNormalize.hpp"
 #include "repositories/Zones.hpp"
 #include "repositories/agent/DealRepository.hpp"
 #include "repositories/agent/FactRepository.hpp"

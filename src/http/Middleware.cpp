@@ -1,13 +1,13 @@
 /**
  * @file Middleware.cpp
- * @brief Bodies for src/api/Middleware.hpp — compiled once into app_core.
+ * @brief Bodies for src/http/Middleware.hpp — compiled once into app_core.
  *        This is the only API-layer TU that pulls the OTel SDK; controllers
  *        and the Api.hpp aggregator stay light. Every advice's contract is
  *        documented on the declarations in the header; the comments here
  *        explain the chain mechanics in place.
  */
 
-#include "api/Middleware.hpp"
+#include "http/Middleware.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -30,7 +30,7 @@
 #include <opentelemetry/trace/tracer.h>
 #include <spdlog/spdlog.h>
 
-#include "api/RequestUtils.hpp"
+#include "http/RequestUtils.hpp"
 #include "observability/Observability.hpp"
 #include "observability/Trace.hpp"
 #include "observability/TraceOtel.hpp"

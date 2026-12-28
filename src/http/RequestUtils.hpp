@@ -21,7 +21,7 @@
 
 #include <drogon/HttpRequest.h>
 
-#include "api/PathNormalize.hpp"
+#include "http/PathNormalize.hpp"
 
 namespace Api {
 

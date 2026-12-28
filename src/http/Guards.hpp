@@ -14,7 +14,7 @@
 
 #include <drogon/HttpResponse.h>
 
-#include "api/RequestUtils.hpp"
+#include "http/RequestUtils.hpp"
 #include "security/Auth.hpp"
 #include "utils/ErrorResponse.hpp"
 #include "utils/Modules.hpp"

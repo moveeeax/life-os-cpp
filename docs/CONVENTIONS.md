@@ -87,8 +87,8 @@ hand-written variant because it joins roles):
 
 ## 4. Controller — `src/api/<Entity>Controller.hpp`
 
-Model after `AdminController`. Includes: `api/Guards.hpp`,
-`api/HandlerSupport.hpp`, `api/RequestUtils.hpp`, `api/Validation.hpp`,
+Model after `AdminController`. Includes: `http/Guards.hpp`,
+`http/HandlerSupport.hpp`, `http/RequestUtils.hpp`, `http/Validation.hpp`,
 `utils/ErrorResponse.hpp` — **never** `api/Api.hpp` (include cycle).
 
 Per handler:
@@ -173,9 +173,9 @@ Keep handlers readable and the flow visible in one file.
 These don't fall out of reading the code; they were learned the hard way.
 
 1. **Header-only for leaves/templates; heavy module bodies in `app_core` `.cpp` (`docs/ARCHITECTURE.md` §4).** Leaf utilities, domain structs and ALL template code stay in `.hpp`. Modules past the `scripts/bench-incremental.sh` threshold get their non-template bodies de-inlined into a paired `src/<dir>/Foo.cpp` compiled ONCE into the `app_core` STATIC library — CMake GLOBs `src/**/*.cpp` (everything except `main.cpp` / `worker_main.cpp`, which stay per-binary), so a new module `.cpp` links with no CMake edit. Every controller, the core, the middleware, the utils hubs and most module bodies are de-inlined by now (`ls src/*/*.cpp` is the inventory; template accessors like `Config::get<T>` stay in the header); Drogon route macros (`ADD_METHOD_TO` / `METHOD_LIST_*`) always stay in the controller `.hpp` — the route gates grep only headers.
-2. **`Api::get_endpoints()` (`src/api/Endpoints.hpp`) is the single source of truth for routes.** After an `ADD_METHOD_TO(...)`, add the matching line there, or `scripts/check-openapi-drift.sh` fails CI and `--print-routes` won't show it. Controllers include `api/Guards.hpp` + `api/RequestUtils.hpp` but NOT `api/Api.hpp` (cycle).
+2. **`Api::get_endpoints()` (`src/api/Endpoints.hpp`) is the single source of truth for routes.** After an `ADD_METHOD_TO(...)`, add the matching line there, or `scripts/check-openapi-drift.sh` fails CI and `--print-routes` won't show it. Controllers include `http/Guards.hpp` + `http/RequestUtils.hpp` but NOT `api/Api.hpp` (cycle).
 3. **JSON: nlohmann::json only, never jsoncpp.** Drogon uses jsoncpp internally, but project code is all nlohmann. Parse with `json::parse(req->body())`, respond with `data.dump()` + `CT_APPLICATION_JSON`. **Never call `req->getJsonObject()`.**
-4. **`AUTH_MODE=none` by default** — every endpoint public. On any mutating endpoint add a guard from `api/Guards.hpp` (`API_REQUIRE_ADMIN` / `API_REQUIRE_PRINCIPAL`) or `Security::Auth::require_role(...)`, or document why it's public.
+4. **`AUTH_MODE=none` by default** — every endpoint public. On any mutating endpoint add a guard from `http/Guards.hpp` (`API_REQUIRE_ADMIN` / `API_REQUIRE_PRINCIPAL`) or `Security::Auth::require_role(...)`, or document why it's public.
 5. **`Core::initialize()` has a strict init order (`docs/ARCHITECTURE.md` §5):** Config → Observability → config validation → Database → Migrations → Cache → Tasks (server only) → Security (Auth, RateLimit, Idempotency) → Jobs → Email → Billing; shutdown is the reverse. `InitMode::Worker` skips Tasks, `InitMode::MigrateOnly` stops after Migrations. Don't reorder (Cache uses Observability metrics; Database depends on Config; Billing enqueues emails).
 6. **`req->attributes()->get<T>(key)` on a miss returns a default-constructed `T`** (older Drogon threw `std::out_of_range` — both exist). Never rely on the throw: `find(key)` first, then `get<T>` — see `Security::Auth::principal_of`. An empty principal reaching SQL as a uuid has crashed a handler before.
 7. **Every Redis call is fail-open** — except counters. `CacheManager` methods swallow `sw::redis::Error` (via the private `guarded_` wrapper) and log a warn; but `incr`/`decr` log and RETHROW (a counter silently stuck at a default would corrupt rate accounting). Wrap direct `get_client()` calls in try/catch.

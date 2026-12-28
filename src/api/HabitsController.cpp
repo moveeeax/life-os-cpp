@@ -17,14 +17,14 @@
 
 #include <nlohmann/json.hpp>
 
-#include "api/FieldChecks.hpp"
-#include "api/Guards.hpp"
-#include "api/HandlerSupport.hpp"
-#include "api/RequestUtils.hpp"
-#include "api/Validation.hpp"
 #include "domain/Role.hpp"
 #include "habits/Habits.hpp"
 #include "habits/Mood.hpp"
+#include "http/FieldChecks.hpp"
+#include "http/Guards.hpp"
+#include "http/HandlerSupport.hpp"
+#include "http/RequestUtils.hpp"
+#include "http/Validation.hpp"
 #include "metrics/Catalog.hpp"
 #include "repositories/habits/Days.hpp"
 #include "repositories/habits/HabitRepository.hpp"

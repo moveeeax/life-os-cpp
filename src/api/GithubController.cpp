@@ -21,14 +21,14 @@
 
 #include <nlohmann/json.hpp>
 
-#include "api/Caller.hpp"
-#include "api/Guards.hpp"
-#include "api/HandlerSupport.hpp"
-#include "api/RequestUtils.hpp"
 #include "cache/Cache.hpp"
 #include "github/Client.hpp"
 #include "github/Rules.hpp"
 #include "github/Settings.hpp"
+#include "http/Caller.hpp"
+#include "http/Guards.hpp"
+#include "http/HandlerSupport.hpp"
+#include "http/RequestUtils.hpp"
 #include "jobs/Jobs.hpp"
 #include "net/Http.hpp"
 #include "repositories/github/LinkRepository.hpp"

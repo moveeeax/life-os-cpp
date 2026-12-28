@@ -19,7 +19,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "api/HandlerSupport.hpp"
+#include "http/HandlerSupport.hpp"
 #include "storage/ObjectStore.hpp"
 #include "utils/ErrorResponse.hpp"
 #include "utils/Modules.hpp"

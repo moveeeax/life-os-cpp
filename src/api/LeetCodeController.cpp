@@ -14,9 +14,9 @@
 
 #include <nlohmann/json.hpp>
 
-#include "api/Guards.hpp"
-#include "api/HandlerSupport.hpp"
 #include "cache/Cache.hpp"
+#include "http/Guards.hpp"
+#include "http/HandlerSupport.hpp"
 #include "jobs/Jobs.hpp"
 #include "leetcode/Sync.hpp"
 #include "repositories/Zones.hpp"

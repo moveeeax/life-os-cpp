@@ -20,11 +20,11 @@
 #include <nlohmann/json.hpp>
 
 #include "api/CalendarCache.hpp"
-#include "api/FieldChecks.hpp"
-#include "api/Guards.hpp"
-#include "api/HandlerSupport.hpp"
 #include "calendar/Access.hpp"
 #include "calendar/Google.hpp"
+#include "http/FieldChecks.hpp"
+#include "http/Guards.hpp"
+#include "http/HandlerSupport.hpp"
 #include "net/Http.hpp"
 #include "repositories/Zones.hpp"
 #include "repositories/calendar/LinkRepository.hpp"

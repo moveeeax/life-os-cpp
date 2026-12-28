@@ -17,7 +17,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "api/HandlerSupport.hpp"
+#include "http/HandlerSupport.hpp"
 #include "repositories/RepoErrors.hpp"
 #include "repositories/UserRepository.hpp"
 

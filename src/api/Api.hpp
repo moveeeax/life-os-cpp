@@ -21,7 +21,7 @@
 #pragma once
 
 #include "api/Endpoints.hpp"
-#include "api/RequestUtils.hpp"
+#include "http/RequestUtils.hpp"
 
 // Controllers self-register with Drogon when their TU is compiled — pulling
 // them in here is what puts the routes into main.cpp's binary.
@@ -53,7 +53,6 @@
 #include "api/MeasurementsController.hpp"
 #include "api/MedicalController.hpp"
 #include "api/MetricsController.hpp"
-#include "api/Middleware.hpp"
 #include "api/NotesController.hpp"
 #include "api/NowDayController.hpp"
 #include "api/ParseController.hpp"
@@ -66,6 +65,7 @@
 #include "api/TravelController.hpp"
 #include "api/WallpapersController.hpp"
 #include "api/WorkoutController.hpp"
+#include "http/Middleware.hpp"
 
 namespace Api {
 

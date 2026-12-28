@@ -12,11 +12,11 @@
 
 #include <nlohmann/json.hpp>
 
-#include "api/Guards.hpp"
-#include "api/HandlerSupport.hpp"
-#include "api/RequestUtils.hpp"
 #include "domain/AuditEntry.hpp"
 #include "domain/Role.hpp"
+#include "http/Guards.hpp"
+#include "http/HandlerSupport.hpp"
+#include "http/RequestUtils.hpp"
 #include "repositories/AuditRepository.hpp"
 #include "utils/ErrorResponse.hpp"
 

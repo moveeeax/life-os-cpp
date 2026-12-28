@@ -16,12 +16,12 @@
 
 #include <nlohmann/json.hpp>
 
-#include "api/Caller.hpp"
-#include "api/FieldChecks.hpp"
-#include "api/Guards.hpp"
-#include "api/HandlerSupport.hpp"
 #include "domain/Role.hpp"
 #include "habits/Habits.hpp"
+#include "http/Caller.hpp"
+#include "http/FieldChecks.hpp"
+#include "http/Guards.hpp"
+#include "http/HandlerSupport.hpp"
 #include "metrics/Catalog.hpp"
 #include "repositories/Zones.hpp"
 #include "repositories/metrics/Series.hpp"

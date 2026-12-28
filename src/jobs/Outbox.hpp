@@ -7,7 +7,7 @@
  * ## When to use the outbox vs the after-response hook
  *
  * The default dispatch discipline is the after-response hook — the 4-arg
- * `Api::with_repo_errors` overload (api/HandlerSupport.hpp): commit the DB
+ * `Api::with_repo_errors` overload (http/HandlerSupport.hpp): commit the DB
  * write, send the response, then fire the side effect (Jobs::submit, email,
  * webhook). That is best-effort BY DESIGN: a process that dies between the DB
  * commit and the submit loses the event, and a failed submit is only logged.

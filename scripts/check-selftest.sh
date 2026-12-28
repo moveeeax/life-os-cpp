@@ -634,7 +634,7 @@ PY
 #     that used to make every controller TU transitively pull Kafka/PayPal/
 #     OTel through Guards.hpp -> Core.hpp.
 break_module_dep_core_hub() {
-    python3 - "$1/src/api/Guards.hpp" <<'PY'
+    python3 - "$1/src/http/Guards.hpp" <<'PY'
 import sys
 path = sys.argv[1]
 planted = '#include "core/Core.hpp"'
@@ -1002,7 +1002,7 @@ run_case module-dep-cycle-edge check-module-deps.sh break_module_dep_cycle_edge 
 
 run_case module-dep-core-hub check-module-deps.sh break_module_dep_core_hub \
     "$MODULE_DEPS_PATHS" \
-    'forbidden include of the composition root: src/api/Guards.hpp includes "core/Core.hpp"' \
+    'forbidden include of the composition root: src/http/Guards.hpp includes "core/Core.hpp"' \
     'include "utils/Modules.hpp"'
 
 run_case module-dep-declared-cycle check-module-deps.sh break_module_dep_declared_cycle \

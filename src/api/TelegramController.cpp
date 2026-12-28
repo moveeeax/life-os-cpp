@@ -17,10 +17,10 @@
 
 #include <nlohmann/json.hpp>
 
-#include "api/FieldChecks.hpp"
-#include "api/Guards.hpp"
-#include "api/HandlerSupport.hpp"
-#include "api/Outbound.hpp"
+#include "http/FieldChecks.hpp"
+#include "http/Guards.hpp"
+#include "http/HandlerSupport.hpp"
+#include "http/Outbound.hpp"
 #include "net/Http.hpp"
 #include "repositories/UserRepository.hpp"
 #include "repositories/telegram/LinkRepository.hpp"

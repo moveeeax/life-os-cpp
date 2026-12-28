@@ -11,7 +11,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "api/Guards.hpp"
+#include "http/Guards.hpp"
 #include "security/Idempotency.hpp"
 #include "utils/ErrorResponse.hpp"
 #include "utils/Strings.hpp"
