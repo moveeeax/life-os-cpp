@@ -6,6 +6,17 @@ Versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.68.0] - 2026-12-28
+
+### Added
+- DevPod workspace for building and debugging in Kubernetes: `.devcontainer/k8s/`, an arm64 `devbox` image (`docker/Dockerfile` stage, published by `devbox-image.yml`) with gdb, `helm/cpp-env/values-devpod.yaml` for a throwaway Postgres/Redis/Mailpit namespace, `scripts/devpod-up.sh` and `docs/DEVPOD.md`. The `cpp-env` chart pins its infrastructure pods to the new `arch` value (default `amd64`, unchanged).
+
+### Removed
+- The eight fitness tables of migration 012 are dropped (migration 088): their rows have been in `health.*` since 1.67.0. A release before 1.67.0 cannot run on this schema.
+
+### Fixed
+- A rebuild from the stored Mi records no longer overwrites a full day of activity with the part of it that a fetch window happened to include.
+
 ## [1.67.0] - 2026-12-28
 
 ### Changed

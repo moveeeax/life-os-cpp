@@ -16,9 +16,11 @@
 
 #include "database/Database.hpp"
 #include "fitness/FakeHttpTransport.hpp"
+#include "fitness/sync/Rebuild.hpp"
 #include "fitness/sync/SyncService.hpp"
 #include "fitness/xiaomi/Crypto.hpp"
 #include "fitness/xiaomi/Regions.hpp"
+#include "repositories/fitness/RawRepository.hpp"
 #include "repositories/fitness/SyncRunRepository.hpp"
 #include "test_helpers.hpp"
 
@@ -561,4 +563,31 @@ TEST_F(SyncServiceTest, RawRecordsAreKeptAndRebuildTheModel) {
     const long second = runs.create(kAccount, "2026-09-23", "2026-09-23", {"body_measurements"});
     service().run(second, "2026-09-23", "2026-09-23", {"body_measurements"});
     EXPECT_EQ(count("SELECT COUNT(*) FROM health.body_measurements"), 1);
+}
+
+// The stored records of the outermost days are fragments (a fetch window cuts
+// them), so a rebuild leaves those days as the syncs built them.
+TEST_F(SyncServiceTest, RebuildLeavesThePartialDaysAtTheEdges) {
+    std::vector<json> steps;
+    for (int day = 0; day < 4; ++day) {  // 2026-09-22..25, a hundred steps each
+        steps.push_back(
+            json{{"time", kNoon + day * 86400}, {"zone_offset", 28800}, {"value", json{{"steps", 100}}.dump()}});
+    }
+    Repositories::RawRepository().store(kAccount, "steps", steps);
+    Database::get().execute_write([](auto& txn) {
+        txn.exec(
+            "INSERT INTO health.daily_activity (user_id, date, steps) VALUES "
+            "('1234567890', '2026-09-22', 3000), ('1234567890', '2026-09-25', 4000)");
+        return true;
+    });
+
+    EXPECT_TRUE(Sync::rebuild_if_stale(kAccount, 28800));
+
+    const auto days = Database::get().execute_read([](auto& txn) {
+        return txn
+            .exec("SELECT string_agg(date::text || '=' || steps, ' ' ORDER BY date) FROM health.daily_activity")[0][0]
+            .template as<std::string>();
+    });
+    EXPECT_EQ(days, "2026-09-22=3000 2026-09-23=100 2026-09-24=100 2026-09-25=4000");
+    EXPECT_FALSE(Sync::rebuild_if_stale(kAccount, 28800)) << "the version is up to date now";
 }
