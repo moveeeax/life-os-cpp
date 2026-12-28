@@ -35,6 +35,11 @@
 env: dev
 baseDomain: example.com
 
+# CPU architecture of the nodes the infra pods below (Postgres, Redis,
+# Mailpit, Jaeger) are pinned to. The app/worker/frontend subcharts carry their
+# own nodeSelector further down. values-devpod.yaml flips all of them to arm64.
+arch: amd64
+
 # ── Ingress (umbrella owns all ingress; subchart ingress is disabled) ──
 ingress:
   enabled: true          # false → release brings its own real-domain Ingress; the api.<env>/app.<env> placeholders don't render

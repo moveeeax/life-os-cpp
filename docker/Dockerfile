@@ -285,3 +285,21 @@ HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
 
 ENTRYPOINT ["sh", "-c", "exec /app/$WORKER_BINARY \"$@\"", "--"]
 CMD ["config/config.json"]
+
+# Stage 6: Dev box for a DevPod workspace in Kubernetes (.devcontainer/k8s).
+# The builder stage plus what an interactive build-and-debug session needs and
+# the CI build does not: the debugger, the Postgres/Redis clients to poke at
+# the per-env services, make for the Makefile targets. Nothing here is on the
+# path of any other stage, so adding a tool never touches their layer cache.
+# Published for arm64 by .github/workflows/builder-cache.yml as
+# ghcr.io/<repo>/devbox:arm64.
+FROM builder AS devbox
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gdb \
+    gdbserver \
+    make \
+    postgresql-client \
+    redis-tools \
+    procps \
+    less \
+    && rm -rf /var/lib/apt/lists/*
