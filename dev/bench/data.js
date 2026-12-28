@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798460038041,
+  "lastUpdate": 1798460041120,
   "repoUrl": "https://github.com/moveeeax/life-os-cpp",
   "entries": {
     "Throughput": [
@@ -6352,6 +6352,63 @@ window.BENCHMARK_DATA = {
           {
             "name": "idle RSS",
             "value": 5.2,
+            "unit": "MB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "Michael Tarassov",
+            "username": "moveeeax",
+            "email": "michael@tarassov.me"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "95dba80fd183642df08a9884bdf36c5226667ac8",
+          "message": "chore(release) 1.68.0: leave the fragment days alone in a rebuild (#296)\n\n* fix(fitness): leave the fragment days alone in a rebuild\n\nA fetch window cuts the device's days at both ends, so the stored records\nof an outermost day are only a part of it. The first rebuild in production\nwrote such a part over a full day. A day is now rebuilt only when both of\nits neighbours have records.\n\n* feat(fitness)!: drop the old fitness tables\n\nTheir rows have been in health.* since 1.67.0 and nothing has read or\nwritten them since; production was checked row by row after the history\nsync.\n\n* chore(release): 1.68.0\n\n* test(metrics): clear the health source instead of the dropped tables",
+          "timestamp": "2026-12-28T09:49:32Z",
+          "url": "https://github.com/moveeeax/life-os-cpp/commit/95dba80fd183642df08a9884bdf36c5226667ac8"
+        },
+        "date": 1798460040626,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "healthz p50",
+            "value": 2.4,
+            "unit": "ms"
+          },
+          {
+            "name": "healthz p99",
+            "value": 7.97,
+            "unit": "ms"
+          },
+          {
+            "name": "jobs p50",
+            "value": 11.76,
+            "unit": "ms"
+          },
+          {
+            "name": "jobs p99",
+            "value": 24.02,
+            "unit": "ms"
+          },
+          {
+            "name": "runtime image size",
+            "value": 54.9,
+            "unit": "MB"
+          },
+          {
+            "name": "cold start to /ready",
+            "value": 877,
+            "unit": "ms"
+          },
+          {
+            "name": "idle RSS",
+            "value": 5.4,
             "unit": "MB"
           }
         ]
