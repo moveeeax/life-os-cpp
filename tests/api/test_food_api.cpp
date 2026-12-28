@@ -88,8 +88,10 @@ protected:
         Food::Http::install_for_testing(&off);
         Database::get().execute_write([](auto& txn) {
             txn.exec(
-                "TRUNCATE TABLE food_entries, food_items, food_goals, mi_accounts, body_measurements, "
-                "daily_activity, food_plan_templates, food_plan_days");
+                "TRUNCATE TABLE food_entries, food_items, food_goals, mi_accounts, food_plan_templates, "
+                "food_plan_days");
+            txn.exec("TRUNCATE TABLE health.source CASCADE");
+            txn.exec("TRUNCATE TABLE mi.raw_record");
             for (const char* id : {kAnna, kBoris}) {
                 txn.exec_params(
                     "INSERT INTO users (id, email, confirmed, role_id) "
@@ -506,9 +508,10 @@ TEST_F(FoodApiTest, WeightAndActiveKcalComeFromTheMiScale) {
     Database::get().execute_write([](auto& txn) {
         txn.exec(std::string("INSERT INTO mi_accounts (owner_id, xiaomi_user_id, pass_token_sealed, nonce) VALUES ('") +
                  kAnna + "', 'food-a', 'x', 'x')");
-        txn.exec("INSERT INTO body_measurements (user_id, timestamp, weight_kg) VALUES ('food-a', now(), 90)");
+        txn.exec("INSERT INTO health.body_measurements (user_id, timestamp, weight_kg) VALUES ('food-a', now(), 90)");
         txn.exec(
-            "INSERT INTO daily_activity (user_id, date, steps, active_kcal) VALUES ('food-a', '2026-10-06', 5000, "
+            "INSERT INTO health.daily_activity (user_id, date, steps, active_kcal) VALUES ('food-a', '2026-10-06', "
+            "5000, "
             "321)");
         return true;
     });

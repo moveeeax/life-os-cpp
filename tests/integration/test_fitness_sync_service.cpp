@@ -42,10 +42,9 @@ protected:
         if (::testing::Test::IsSkipped())
             return;
         Database::get().execute_write([](auto& txn) {
-            txn.exec(
-                "TRUNCATE TABLE daily_activity, sleep_sessions, workouts, body_measurements, "
-                "heart_rate_samples, spo2_samples, stress_samples, abnormal_heart_beat_events, "
-                "sync_state, sync_runs");
+            txn.exec("TRUNCATE TABLE sync_state, sync_runs");
+            txn.exec("TRUNCATE TABLE health.source CASCADE");
+            txn.exec("TRUNCATE TABLE mi.raw_record");
             return true;
         });
     }
@@ -111,7 +110,7 @@ TEST_F(SyncServiceTest, ChunkBoundaryDayIsAggregatedAcrossChunks) {
     ASSERT_TRUE(row.has_value());
     EXPECT_EQ((*row)["status"], "succeeded");
     const long steps = Database::get().execute_read([](auto& txn) {
-        auto r = txn.exec("SELECT steps FROM daily_activity WHERE date = '2026-09-28'");
+        auto r = txn.exec("SELECT steps FROM health.daily_activity WHERE date = '2026-09-28'");
         return r.empty() ? -1L : r[0][0].template as<long>();
     });
     EXPECT_EQ(steps, 7226);
@@ -143,7 +142,7 @@ TEST_F(SyncServiceTest, RangeEdgeDayOutsideRequestIsNotUpserted) {
     service().run(tail, "2026-09-29", "2026-09-30", {"daily_activity"});
 
     const long steps = Database::get().execute_read([](auto& txn) {
-        auto r = txn.exec("SELECT steps FROM daily_activity WHERE date = '2026-09-28'");
+        auto r = txn.exec("SELECT steps FROM health.daily_activity WHERE date = '2026-09-28'");
         return r.empty() ? -1L : r[0][0].template as<long>();
     });
     EXPECT_EQ(steps, 7226);
@@ -412,7 +411,7 @@ TEST_F(SyncServiceTest, ActivityFetchHasADayOfMarginOnBothSides) {
     }
     // Only the requested day is stored.
     const long rows = Database::get().execute_read(
-        [](auto& txn) { return txn.exec("SELECT COUNT(*) FROM daily_activity")[0][0].template as<long>(); });
+        [](auto& txn) { return txn.exec("SELECT COUNT(*) FROM health.daily_activity")[0][0].template as<long>(); });
     EXPECT_EQ(rows, 1);
 }
 
@@ -536,4 +535,30 @@ TEST_F(SyncServiceTest, LoginOutcomeIsReported) {
                 "2026-09-22",
                 {"daily_activity"});
     EXPECT_EQ(refused.login_outcome(), Sync::SyncService::Login::Refused);
+}
+
+// What the cloud sent is stored, and a source built by an older normalizer is
+// rebuilt from it without asking the cloud again.
+TEST_F(SyncServiceTest, RawRecordsAreKeptAndRebuildTheModel) {
+    Repositories::SyncRunRepository runs;
+    const auto count = [](const std::string& sql) {
+        return Database::get().execute_read([&](auto& txn) { return txn.exec(sql)[0][0].template as<long>(); });
+    };
+    transport.reply_login();
+    transport.reply_encrypted(weight_page());
+    const long first = runs.create(kAccount, "2026-09-22", "2026-09-22", {"body_measurements"});
+    service().run(first, "2026-09-22", "2026-09-22", {"body_measurements"});
+    EXPECT_EQ(count("SELECT COUNT(*) FROM mi.raw_record WHERE stream = 'weight'"), 1);
+    EXPECT_EQ(count("SELECT COUNT(*) FROM health.body_measurements"), 1);
+
+    Database::get().execute_write([](auto& txn) {
+        txn.exec("DELETE FROM health.body");
+        txn.exec("UPDATE health.source SET normalizer_version = 0");
+        return true;
+    });
+    transport.reply_login();
+    transport.reply_encrypted(empty_page());
+    const long second = runs.create(kAccount, "2026-09-23", "2026-09-23", {"body_measurements"});
+    service().run(second, "2026-09-23", "2026-09-23", {"body_measurements"});
+    EXPECT_EQ(count("SELECT COUNT(*) FROM health.body_measurements"), 1);
 }

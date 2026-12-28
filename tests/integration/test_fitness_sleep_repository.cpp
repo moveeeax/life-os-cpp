@@ -25,7 +25,8 @@ protected:
         if (::testing::Test::IsSkipped())
             return;
         Database::get().execute_write([](auto& txn) {
-            txn.exec("TRUNCATE TABLE sleep_sessions");
+            txn.exec("TRUNCATE TABLE health.source CASCADE");
+            txn.exec("TRUNCATE TABLE mi.raw_record");
             return true;
         });
     }
@@ -51,7 +52,8 @@ protected:
 
     static int duration(const std::string& sleep_id) {
         return Database::get().execute_read([&](auto& txn) {
-            auto r = txn.exec_params("SELECT duration_minutes FROM sleep_sessions WHERE sleep_id = $1", sleep_id);
+            auto r =
+                txn.exec_params("SELECT duration_minutes FROM health.sleep_sessions WHERE sleep_id = $1", sleep_id);
             return r[0][0].template as<int>();
         });
     }
@@ -61,8 +63,8 @@ protected:
             auto r = txn.exec_params(
                 "SELECT COALESCE(sleep_score::text, 'null'), "
                 "COALESCE(sleep_score_source, 'null'), stages::text, "
-                "(SELECT COUNT(*) FROM sleep_sessions) "
-                "FROM sleep_sessions WHERE sleep_id = $1",
+                "(SELECT COUNT(*) FROM health.sleep_sessions) "
+                "FROM health.sleep_sessions WHERE sleep_id = $1",
                 sleep_id);
             return nlohmann::json{{"score", r[0][0].template as<std::string>()},
                                   {"source", r[0][1].template as<std::string>()},

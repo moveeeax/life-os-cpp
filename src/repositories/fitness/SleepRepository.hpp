@@ -18,8 +18,6 @@
 #include <string>
 #include <vector>
 
-#include <nlohmann/json.hpp>
-
 #include "database/Database.hpp"
 #include "domain/fitness/Health.hpp"
 #include "repositories/fitness/ActivityRepository.hpp"  // UpsertCounts
@@ -35,35 +33,24 @@ public:
         }
         Database::get().execute_write([&](auto& txn) {
             for (const auto& s : sessions) {
-                const nlohmann::json stages = s.stages;
                 auto r = txn.exec_params(
-                    "INSERT INTO sleep_sessions "
-                    "(user_id, sleep_id, source_record_id, timezone, collected_at, start_at, "
-                    " end_at, duration_minutes, time_asleep_minutes, time_awake_minutes, "
-                    " sleep_score, sleep_score_source, is_nap, stages, updated_at) "
-                    "VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, "
-                    "        $14::jsonb, now()) "
-                    "ON CONFLICT (user_id, sleep_id) DO UPDATE SET "
-                    "source_record_id = EXCLUDED.source_record_id, timezone = EXCLUDED.timezone, "
-                    "collected_at = EXCLUDED.collected_at, start_at = EXCLUDED.start_at, "
-                    "end_at = EXCLUDED.end_at, duration_minutes = EXCLUDED.duration_minutes, "
-                    "time_asleep_minutes = EXCLUDED.time_asleep_minutes, "
-                    "time_awake_minutes = EXCLUDED.time_awake_minutes, "
-                    "sleep_score = CASE WHEN EXCLUDED.end_at = sleep_sessions.end_at "
-                    "  THEN COALESCE(EXCLUDED.sleep_score, sleep_sessions.sleep_score) "
-                    "  ELSE EXCLUDED.sleep_score END, "
-                    "sleep_score_source = CASE WHEN EXCLUDED.end_at = sleep_sessions.end_at "
-                    "  THEN COALESCE(EXCLUDED.sleep_score_source, sleep_sessions.sleep_score_source) "
-                    "  ELSE EXCLUDED.sleep_score_source END, "
-                    "is_nap = EXCLUDED.is_nap, stages = EXCLUDED.stages "
-                    "WHERE EXCLUDED.end_at >= sleep_sessions.end_at "
-                    "RETURNING (xmax = 0) AS inserted",
+                    "INSERT INTO health.sleep AS cur "
+                    "(source_id, external_id, start_at, end_at, duration_minutes, asleep_minutes, "
+                    " awake_minutes, score, score_source, is_nap, timezone) "
+                    "VALUES (health.source_of($1), $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) "
+                    "ON CONFLICT (source_id, external_id) DO UPDATE SET "
+                    "start_at = EXCLUDED.start_at, end_at = EXCLUDED.end_at, "
+                    "duration_minutes = EXCLUDED.duration_minutes, "
+                    "asleep_minutes = EXCLUDED.asleep_minutes, awake_minutes = EXCLUDED.awake_minutes, "
+                    "score = CASE WHEN EXCLUDED.end_at = cur.end_at "
+                    "  THEN COALESCE(EXCLUDED.score, cur.score) ELSE EXCLUDED.score END, "
+                    "score_source = CASE WHEN EXCLUDED.end_at = cur.end_at "
+                    "  THEN COALESCE(EXCLUDED.score_source, cur.score_source) ELSE EXCLUDED.score_source END, "
+                    "is_nap = EXCLUDED.is_nap, timezone = EXCLUDED.timezone "
+                    "WHERE EXCLUDED.end_at >= cur.end_at "
+                    "RETURNING (xmax = 0) AS inserted, id",
                     s.user_id,
                     s.sleep_id,
-                    s.source_record_id.empty() ? std::optional<std::string>()
-                                               : std::optional<std::string>(s.source_record_id),
-                    s.timezone,
-                    s.collected_at.empty() ? std::optional<std::string>() : std::optional<std::string>(s.collected_at),
                     s.start_at,
                     s.end_at,
                     s.duration_minutes,
@@ -72,7 +59,7 @@ public:
                     s.sleep_score,
                     s.sleep_score_source,
                     s.is_nap,
-                    stages.dump());
+                    s.timezone);
                 if (r.empty()) {
                     continue;  // a shorter snapshot of a night already stored in full
                 }
@@ -80,6 +67,19 @@ public:
                     ++counts.added;
                 } else {
                     ++counts.updated;
+                }
+                const long long id = r[0][1].template as<long long>();
+                txn.exec_params("DELETE FROM health.sleep_stage WHERE sleep_id = $1", id);
+                int position = 0;
+                for (const auto& stage : s.stages) {
+                    txn.exec_params(
+                        "INSERT INTO health.sleep_stage (sleep_id, position, stage, minutes, start_at) "
+                        "VALUES ($1, $2, $3, $4, to_timestamp($5::double precision))",
+                        id,
+                        ++position,
+                        stage.stage,
+                        stage.minutes,
+                        stage.start_epoch);
                 }
             }
         });

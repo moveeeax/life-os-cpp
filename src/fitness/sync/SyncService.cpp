@@ -15,12 +15,14 @@
 #include <spdlog/spdlog.h>
 
 #include "database/Database.hpp"
+#include "fitness/sync/Rebuild.hpp"
 #include "fitness/xiaomi/CloudClient.hpp"
 #include "fitness/xiaomi/Normalize.hpp"
 #include "fitness/xiaomi/Regions.hpp"
 #include "fitness/xiaomi/Service.hpp"
 #include "repositories/fitness/ActivityRepository.hpp"
 #include "repositories/fitness/BodyRepository.hpp"
+#include "repositories/fitness/RawRepository.hpp"
 #include "repositories/fitness/SamplesRepository.hpp"
 #include "repositories/fitness/SleepRepository.hpp"
 #include "repositories/fitness/SyncRunRepository.hpp"
@@ -297,13 +299,19 @@ nlohmann::json SyncService::run(long run_id,
                     throw Xiaomi::MiFitnessProtocolError("type exceeded its time budget");
                 }
                 const std::string& user = client.credentials().user_id;
+                // What the cloud sent is kept before it is parsed: a parsing
+                // fix then needs no second download.
+                const auto keep = [&](const char* stream, std::vector<nlohmann::json> records) {
+                    Repositories::RawRepository().store(user, stream, records);
+                    return records;
+                };
                 if (data_type == "daily_activity") {
-                    const auto steps = client.fetch_key("steps", chunk.from, chunk.to, {});
-                    const auto calories = client.fetch_key("calories", chunk.from, chunk.to, {});
+                    const auto steps = keep("steps", client.fetch_key("steps", chunk.from, chunk.to, {}));
+                    const auto calories = keep("calories", client.fetch_key("calories", chunk.from, chunk.to, {}));
                     activity_steps.insert(activity_steps.end(), steps.begin(), steps.end());
                     activity_calories.insert(activity_calories.end(), calories.begin(), calories.end());
                 } else if (data_type == "sleep") {
-                    const auto records = client.fetch_key("sleep", chunk.from, chunk.to, {});
+                    const auto records = keep("sleep", client.fetch_key("sleep", chunk.from, chunk.to, {}));
                     auto sessions = Xiaomi::normalize_sleep(records, user, skipped);
                     // Report window: wake-up dates of candidates without a score,
                     // with a day of margin for zone differences.
@@ -326,8 +334,10 @@ nlohmann::json SyncService::run(long run_id,
                             // A day of margin on both sides, like the reference: the
                             // report's zone may differ from the region's, and the
                             // edge day's report falls outside a narrow window.
-                            const auto reports = client.fetch_daily_sleep_reports(
-                                Utils::Date::add_days(report_from, -1), Utils::Date::add_days(report_to, 1));
+                            const auto reports =
+                                keep("sleep_report",
+                                     client.fetch_daily_sleep_reports(Utils::Date::add_days(report_from, -1),
+                                                                      Utils::Date::add_days(report_to, 1)));
                             const int offset = static_cast<int>(Xiaomi::offset_seconds(credentials_.region));
                             Xiaomi::apply_daily_sleep_scores(sessions, reports, offset);
                         } catch (const std::exception&) {
@@ -339,38 +349,40 @@ nlohmann::json SyncService::run(long run_id,
                     counts.added += c.added;
                     counts.updated += c.updated;
                 } else if (data_type == "workouts") {
-                    const auto records = client.fetch_sport_records(chunk.from, chunk.to);
+                    const auto records = keep("sport", client.fetch_sport_records(chunk.from, chunk.to));
                     const auto items = Xiaomi::normalize_workouts(records, user, skipped);
                     const auto c = Repositories::WorkoutRepository().upsert(items);
                     counts.added += c.added;
                     counts.updated += c.updated;
                 } else if (data_type == "body_measurements") {
-                    const auto records = client.fetch_key("weight", chunk.from, chunk.to, {});
+                    const auto records = keep("weight", client.fetch_key("weight", chunk.from, chunk.to, {}));
                     const auto items = Xiaomi::normalize_body(records, user, skipped);
                     const auto c = Repositories::BodyRepository().upsert(items);
                     counts.added += c.added;
                     counts.updated += c.updated;
                 } else if (data_type == "heart_rate") {
-                    const auto records = client.fetch_key("heart_rate", chunk.from, chunk.to, {});
-                    const auto resting = client.fetch_key("resting_heart_rate", chunk.from, chunk.to, {});
+                    const auto records = keep("heart_rate", client.fetch_key("heart_rate", chunk.from, chunk.to, {}));
+                    const auto resting =
+                        keep("resting_heart_rate", client.fetch_key("resting_heart_rate", chunk.from, chunk.to, {}));
                     const auto items = Xiaomi::normalize_heart_rate(records, resting, user, skipped);
                     const auto c = Repositories::SamplesRepository().upsert_heart_rate(items);
                     counts.added += c.added;
                     counts.updated += c.updated;
                 } else if (data_type == "spo2") {
-                    const auto records = client.fetch_key("spo2", chunk.from, chunk.to, {});
+                    const auto records = keep("spo2", client.fetch_key("spo2", chunk.from, chunk.to, {}));
                     const auto items = Xiaomi::normalize_spo2(records, user, skipped);
                     const auto c = Repositories::SamplesRepository().upsert_spo2(items);
                     counts.added += c.added;
                     counts.updated += c.updated;
                 } else if (data_type == "stress") {
-                    const auto records = client.fetch_key("stress", chunk.from, chunk.to, {});
+                    const auto records = keep("stress", client.fetch_key("stress", chunk.from, chunk.to, {}));
                     const auto items = Xiaomi::normalize_stress(records, user, skipped);
                     const auto c = Repositories::SamplesRepository().upsert_stress(items);
                     counts.added += c.added;
                     counts.updated += c.updated;
                 } else if (data_type == "abnormal_heart_beat") {
-                    const auto records = client.fetch_key("abnormal_heart_beat", chunk.from, chunk.to, {});
+                    const auto records =
+                        keep("abnormal_heart_beat", client.fetch_key("abnormal_heart_beat", chunk.from, chunk.to, {}));
                     const auto items = Xiaomi::normalize_abnormal_heart_beat(records, user, skipped);
                     const auto c = Repositories::SamplesRepository().upsert_abnormal(items);
                     counts.added += c.added;
@@ -415,6 +427,17 @@ nlohmann::json SyncService::run(long run_id,
             entry["error"] = "other";
             spdlog::warn("sync {}: failure: {}", data_type, e.what());
         }
+    }
+
+    // After the fetches, so a rebuild also sees what this run brought.
+    try {
+        const std::string& account = credentials_.user_id;
+        if (rebuild_if_stale(account, static_cast<int>(Xiaomi::offset_seconds(credentials_.region)))) {
+            spdlog::info("sync run {}: the health model was rebuilt from the stored records", run_id);
+        }
+    } catch (const std::exception& e) {
+        // The version stays behind, so the next run tries again.
+        spdlog::warn("sync run {}: rebuild failed: {}", run_id, e.what());
     }
 
     runs.finish(run_id, any_failed ? "failed" : "succeeded", result);

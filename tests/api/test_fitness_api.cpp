@@ -444,9 +444,8 @@ protected:
         if (::testing::Test::IsSkipped())
             return;
         Database::get().execute_write([](auto& txn) {
-            txn.exec(
-                "TRUNCATE TABLE daily_activity, sleep_sessions, heart_rate_samples, "
-                "stress_samples, spo2_samples, body_measurements, workouts");
+            txn.exec("TRUNCATE TABLE health.source CASCADE");
+            txn.exec("TRUNCATE TABLE mi.raw_record");
             return true;
         });
         // The rows of these tests belong to Xiaomi account 42.
@@ -698,7 +697,7 @@ TEST_F(DataApiTest, ExportCsvNeedsATypeAndEscapesFormulas) {
 TEST_F(DataApiTest, AbnormalHeartBeatIsReadableAndExported) {
     Database::get().execute_write([](auto& txn) {
         txn.exec(
-            "INSERT INTO abnormal_heart_beat_events (user_id, event_id, start_at, end_at, duration_seconds) "
+            "INSERT INTO health.abnormal_heart_beat_events (user_id, event_id, start_at, end_at, duration_seconds) "
             "VALUES ('42', 'ev-1', '2026-09-21T10:00:00+00:00', '2026-09-21T10:01:00+00:00', 60)");
         return true;
     });
@@ -758,7 +757,7 @@ TEST_F(DataApiTest, ExportRejectsARangeWiderThanAYear) {
 TEST_F(DataApiTest, ExportOverTheRowLimitIsRefusedBeforeReading) {
     Database::get().execute_write([](auto& txn) {
         txn.exec_params(
-            "INSERT INTO heart_rate_samples (user_id, timestamp, bpm, sample_type) "
+            "INSERT INTO health.heart_rate_samples (user_id, timestamp, bpm, sample_type) "
             "SELECT '42', '2026-09-01T00:00:00Z'::timestamptz + make_interval(secs => g), 60, 'passive' "
             "FROM generate_series(0, $1::int) g",
             static_cast<int>(Fitness::Export::kMaxRows));

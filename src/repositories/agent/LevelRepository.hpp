@@ -162,7 +162,7 @@ public:
             // Body: the band's steps and nights (rows are the linked Mi account's),
             // finished workouts, a weighing or a tape.
             for (const auto& r :
-                 txn.exec_params("SELECT a.date::text, sum(a.steps)::int FROM daily_activity a "
+                 txn.exec_params("SELECT a.date::text, sum(a.steps)::int FROM health.daily_activity a "
                                  "JOIN mi_accounts m ON m.xiaomi_user_id = a.user_id "
                                  "WHERE m.owner_id = $1::uuid AND a.date BETWEEN $2::date AND $3::date GROUP BY a.date",
                                  owner,
@@ -175,7 +175,7 @@ public:
             }
             for (const auto& r :
                  txn.exec_params("SELECT (s.end_at AT TIME ZONE $2)::date::text, sum(s.duration_minutes)::int "
-                                 "FROM sleep_sessions s JOIN mi_accounts m ON m.xiaomi_user_id = s.user_id "
+                                 "FROM health.sleep_sessions s JOIN mi_accounts m ON m.xiaomi_user_id = s.user_id "
                                  "WHERE m.owner_id = $1::uuid AND NOT s.is_nap AND s.end_at >= " +
                                      lo + " AND s.end_at < " + hi + " GROUP BY 1",
                                  owner,
@@ -199,17 +199,17 @@ public:
                     d->workouts = r[1].template as<int>();
                 }
             }
-            for (const auto& r :
-                 txn.exec_params("SELECT date::text FROM tape_measurements "
-                                 "WHERE owner_id = $1::uuid AND date BETWEEN $3::date AND $4::date "
-                                 "UNION SELECT (b.timestamp AT TIME ZONE $2)::date::text FROM body_measurements b "
-                                 "JOIN mi_accounts m ON m.xiaomi_user_id = b.user_id WHERE m.owner_id = $1::uuid "
-                                 "AND b.timestamp >= " +
-                                     lo + " AND b.timestamp < " + hi,
-                                 owner,
-                                 tz,
-                                 from,
-                                 to)) {
+            for (const auto& r : txn.exec_params(
+                     "SELECT date::text FROM tape_measurements "
+                     "WHERE owner_id = $1::uuid AND date BETWEEN $3::date AND $4::date "
+                     "UNION SELECT (b.timestamp AT TIME ZONE $2)::date::text FROM health.body_measurements b "
+                     "JOIN mi_accounts m ON m.xiaomi_user_id = b.user_id WHERE m.owner_id = $1::uuid "
+                     "AND b.timestamp >= " +
+                         lo + " AND b.timestamp < " + hi,
+                     owner,
+                     tz,
+                     from,
+                     to)) {
                 if (Day* d = day(r)) {
                     d->measured = true;
                 }

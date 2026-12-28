@@ -59,10 +59,9 @@ protected:
         if (::testing::Test::IsSkipped())
             return;
         Database::get().execute_write([](auto& txn) {
-            txn.exec(
-                "TRUNCATE TABLE daily_activity, sleep_sessions, heart_rate_samples, stress_samples, "
-                "spo2_samples, body_measurements, workouts, abnormal_heart_beat_events, sync_runs, "
-                "sync_state, mi_accounts");
+            txn.exec("TRUNCATE TABLE sync_runs, sync_state, mi_accounts");
+            txn.exec("TRUNCATE TABLE health.source CASCADE");
+            txn.exec("TRUNCATE TABLE mi.raw_record");
             for (const char* id : {kAnna, kBoris, kVera}) {
                 txn.exec_params(
                     "INSERT INTO users (id, email, confirmed, role_id) "
@@ -82,28 +81,30 @@ protected:
             for (const auto& [account, n] : {std::pair<const char*, int>{kAnnaAccount, 111}, {kBorisAccount, 222}}) {
                 const std::string a(account);
                 const std::string v = std::to_string(n);
-                txn.exec("INSERT INTO daily_activity (user_id, date, steps) VALUES ('" + a + "', '2026-09-21', " + v +
-                         ")");
+                txn.exec("INSERT INTO health.daily_activity (user_id, date, steps) VALUES ('" + a +
+                         "', '2026-09-21', " + v + ")");
                 txn.exec(
-                    "INSERT INTO sleep_sessions (user_id, sleep_id, start_at, end_at, duration_minutes, "
+                    "INSERT INTO health.sleep_sessions (user_id, sleep_id, start_at, end_at, duration_minutes, "
                     "time_asleep_minutes, time_awake_minutes, sleep_score) VALUES ('" +
                     a + "', 'night-" + v + "', '2026-09-20T15:00:00Z', '2026-09-20T23:00:00Z', " + v + ", " + v +
                     ", 0, 80)");
-                txn.exec("INSERT INTO heart_rate_samples (user_id, timestamp, bpm, sample_type) VALUES ('" + a +
+                txn.exec("INSERT INTO health.heart_rate_samples (user_id, timestamp, bpm, sample_type) VALUES ('" + a +
                          "', '2026-09-21T10:00:00Z', " + v + ", 'passive'), ('" + a + "', '2026-09-21T01:00:00Z', " +
                          v + ", 'resting')");
-                txn.exec("INSERT INTO stress_samples (user_id, timestamp, stress_score, level) VALUES ('" + a +
+                txn.exec("INSERT INTO health.stress_samples (user_id, timestamp, stress_score, level) VALUES ('" + a +
                          "', '2026-09-21T10:00:00Z', " + v + ", 'low')");
-                txn.exec("INSERT INTO spo2_samples (user_id, timestamp, spo2_pct) VALUES ('" + a +
+                txn.exec("INSERT INTO health.spo2_samples (user_id, timestamp, spo2_pct) VALUES ('" + a +
                          "', '2026-09-21T10:00:00Z', " + v + ")");
-                txn.exec("INSERT INTO body_measurements (user_id, timestamp, weight_kg) VALUES ('" + a +
+                txn.exec("INSERT INTO health.body_measurements (user_id, timestamp, weight_kg) VALUES ('" + a +
                          "', '2026-09-21T10:00:00Z', " + v + ")");
                 txn.exec(
-                    "INSERT INTO workouts (user_id, workout_id, activity_type, start_at, end_at, duration_minutes) "
+                    "INSERT INTO health.workouts (user_id, workout_id, activity_type, start_at, end_at, "
+                    "duration_minutes) "
                     "VALUES ('" +
                     a + "', 'w-" + v + "', 'strength', '2026-09-21T10:00:00Z', '2026-09-21T11:00:00Z', " + v + ")");
                 txn.exec(
-                    "INSERT INTO abnormal_heart_beat_events (user_id, event_id, start_at, end_at, duration_seconds) "
+                    "INSERT INTO health.abnormal_heart_beat_events (user_id, event_id, start_at, end_at, "
+                    "duration_seconds) "
                     "VALUES ('" +
                     a + "', 'ev-" + v + "', '2026-09-21T10:00:00Z', '2026-09-21T10:01:00Z', " + v + ")");
                 txn.exec("INSERT INTO sync_state (xiaomi_user_id, data_type, last_sync_at, records_count) VALUES ('" +
@@ -175,8 +176,8 @@ TEST_F(FitnessIsolationTest, SummaryJoinsOnlyTheCallersSleepAndHeartRate) {
 
     // Boris without his own sleep and resting samples gets nulls, not Anna's.
     Database::get().execute_write([](auto& txn) {
-        txn.exec(std::string("DELETE FROM sleep_sessions WHERE user_id = '") + kBorisAccount + "'");
-        txn.exec(std::string("DELETE FROM heart_rate_samples WHERE user_id = '") + kBorisAccount + "'");
+        txn.exec(std::string("DELETE FROM health.sleep_sessions WHERE user_id = '") + kBorisAccount + "'");
+        txn.exec(std::string("DELETE FROM health.heart_rate_samples WHERE user_id = '") + kBorisAccount + "'");
         return true;
     });
     const json boris = read(&Api::FitnessController::summary, kBoris)["data"][0];

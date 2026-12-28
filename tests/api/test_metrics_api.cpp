@@ -100,7 +100,7 @@ protected:
                     txn.exec_params(std::string("DELETE FROM ") + table + " WHERE owner_id = $1::uuid", o);
                 }
             }
-            txn.exec_params("DELETE FROM body_measurements WHERE user_id = $1", std::string(kAnnaMi));
+            txn.exec_params("DELETE FROM health.body_measurements WHERE user_id = $1", std::string(kAnnaMi));
             return true;
         });
         for (const char* o : {kAnna, kBoris}) {
@@ -263,7 +263,7 @@ TEST_F(MetricsApiTest, SeriesAnswersDays) {
     // A weigh-in at 19:30 UTC is 00:30 of the next day in Almaty.
     sql(std::string("INSERT INTO mi_accounts (owner_id, xiaomi_user_id, pass_token_sealed, nonce, region) VALUES ('") +
         kAnna + "', '" + kAnnaMi + "', 'x', 'x', 'sg')");
-    sql(std::string("INSERT INTO body_measurements (user_id, timestamp, weight_kg) VALUES ('") + kAnnaMi +
+    sql(std::string("INSERT INTO health.body_measurements (user_id, timestamp, weight_kg) VALUES ('") + kAnnaMi +
         "', '2026-10-01 19:30Z', 80.2)");
     r = series(reader(kAnna), "weight", "2026-10-01", "2026-10-02", "Asia/Almaty");
     ASSERT_EQ(r->statusCode(), k200OK) << std::string(r->body());

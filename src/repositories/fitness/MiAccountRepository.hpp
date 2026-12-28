@@ -326,7 +326,7 @@ public:
             if (!delete_data) {
                 return true;
             }
-            FitnessData::delete_in(txn, r[0][0].template as<std::string>());
+            FitnessData::delete_in(txn, r[0][0].template as<std::string>(), owner_id);
             // The band data of finished workouts came from the deleted rows.
             txn.exec_params(
                 "UPDATE workout_sessions SET health_status = 'pending', hr_avg = NULL, hr_max = NULL, "

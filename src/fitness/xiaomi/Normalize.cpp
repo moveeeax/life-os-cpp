@@ -347,6 +347,10 @@ std::string sleep_stage_name(const nlohmann::json& state) {
     }
 }
 
+constexpr std::int64_t kNapMaxSeconds = 3 * 3600;
+constexpr std::int64_t kNapFromHour = 8;
+constexpr std::int64_t kNapToHour = 20;
+
 bool main_sleep_candidate(const Domain::SleepSession& s) {
     const std::int64_t span = s.end_epoch - s.start_epoch;
     return !s.is_nap && s.duration_minutes > 0 && s.duration_minutes <= 1440 && span > 0 && span <= 86400;
@@ -391,7 +395,10 @@ std::vector<Domain::SleepSession> normalize_sleep(const std::vector<nlohmann::js
                 }
             }
             s.time_awake_minutes = static_cast<int>(awake);
-            s.time_asleep_minutes = std::max(0, s.duration_minutes - s.time_awake_minutes);
+            // The cloud's duration is the time asleep already; only one computed
+            // from the boundaries still holds the awake time.
+            s.time_asleep_minutes =
+                duration_raw > 0 ? s.duration_minutes : std::max(0, s.duration_minutes - s.time_awake_minutes);
 
             if (payload.contains("items") && payload["items"].is_array()) {
                 for (const auto& segment : payload["items"]) {
@@ -400,7 +407,8 @@ std::vector<Domain::SleepSession> normalize_sleep(const std::vector<nlohmann::js
                         const std::int64_t seg_end = segment.value("end_time", 0LL);
                         const int minutes = static_cast<int>(std::max<std::int64_t>(0, (seg_end - seg_start) / 60));
                         if (minutes > 0) {
-                            s.stages.push_back({sleep_stage_name(segment.value("state", nlohmann::json())), minutes});
+                            s.stages.push_back(
+                                {sleep_stage_name(segment.value("state", nlohmann::json())), minutes, seg_start});
                         }
                     } catch (...) {
                         continue;
@@ -440,6 +448,12 @@ std::vector<Domain::SleepSession> normalize_sleep(const std::vector<nlohmann::js
             std::transform(nap_lower.begin(), nap_lower.end(), nap_lower.begin(), ::tolower);
             s.is_nap = nap_lower == "true" || nap_lower == "1" || nap_lower == "\"true\"" || nap_lower == "\"1\"" ||
                        nap_lower == "\"yes\"";
+            // The records rarely carry the flag: a short sleep begun in the
+            // daytime is a nap whatever they say.
+            const std::int64_t local_hour = ((*start + offset) % 86400) / 3600;
+            if (*end - *start < kNapMaxSeconds && local_hour >= kNapFromHour && local_hour < kNapToHour) {
+                s.is_nap = true;
+            }
             s.source_sid = sleep_source(item.contains("sid") ? item["sid"] : nlohmann::json());
             // Snapshots of one night collapse to the one that ends last.
             if (const auto it = by_id.find(s.sleep_id); it != by_id.end()) {

@@ -25,9 +25,8 @@ protected:
         if (::testing::Test::IsSkipped())
             return;
         Database::get().execute_write([](auto& txn) {
-            txn.exec(
-                "TRUNCATE TABLE workouts, body_measurements, heart_rate_samples, spo2_samples, "
-                "stress_samples, abnormal_heart_beat_events");
+            txn.exec("TRUNCATE TABLE health.source CASCADE");
+            txn.exec("TRUNCATE TABLE mi.raw_record");
             return true;
         });
     }
@@ -76,7 +75,7 @@ TEST_F(RestRepositoriesTest, WorkoutUpsertIsIdempotent) {
     Repositories::WorkoutRepository repo;
     EXPECT_EQ(repo.upsert({workout()}).added, 1);
     EXPECT_EQ(repo.upsert({workout()}).updated, 1);
-    EXPECT_EQ(count_rows("workouts"), 1);
+    EXPECT_EQ(count_rows("health.workouts"), 1);
 }
 
 TEST_F(RestRepositoriesTest, BodyUpsertKeepsNulls) {
@@ -85,7 +84,7 @@ TEST_F(RestRepositoriesTest, BodyUpsertKeepsNulls) {
     EXPECT_EQ(repo.upsert({body()}).updated, 1);
 
     const bool bmi_null = Database::get().execute_read([](auto& txn) {
-        auto r = txn.exec("SELECT bmi IS NULL FROM body_measurements");
+        auto r = txn.exec("SELECT bmi IS NULL FROM health.body_measurements");
         return r[0][0].template as<bool>();
     });
     EXPECT_TRUE(bmi_null);
@@ -97,7 +96,7 @@ TEST_F(RestRepositoriesTest, SampleTypeSeparatesHeartRateRows) {
     Repositories::SamplesRepository repo;
     EXPECT_EQ(repo.upsert_heart_rate({hr("passive", 62), hr("resting", 54)}).added, 2);
     EXPECT_EQ(repo.upsert_heart_rate({hr("passive", 63)}).updated, 1);
-    EXPECT_EQ(count_rows("heart_rate_samples"), 2);
+    EXPECT_EQ(count_rows("health.heart_rate_samples"), 2);
 }
 
 TEST_F(RestRepositoriesTest, PointSamplesAreIdempotent) {
@@ -124,5 +123,5 @@ TEST_F(RestRepositoriesTest, PointSamplesAreIdempotent) {
     ev.end_at = ev.start_at;
     EXPECT_EQ(repo.upsert_abnormal({ev}).added, 1);
     EXPECT_EQ(repo.upsert_abnormal({ev}).updated, 1);
-    EXPECT_EQ(count_rows("abnormal_heart_beat_events"), 1);
+    EXPECT_EQ(count_rows("health.abnormal_heart_beat_events"), 1);
 }

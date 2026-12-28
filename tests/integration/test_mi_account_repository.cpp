@@ -31,7 +31,9 @@ protected:
         if (::testing::Test::IsSkipped())
             return;
         Database::get().execute_write([](auto& txn) {
-            txn.exec("TRUNCATE TABLE mi_accounts, sync_runs, sync_state, heart_rate_samples, body_measurements");
+            txn.exec("TRUNCATE TABLE mi_accounts, sync_runs, sync_state");
+            txn.exec("TRUNCATE TABLE health.source CASCADE");
+            txn.exec("TRUNCATE TABLE mi.raw_record");
             txn.exec("TRUNCATE TABLE workout_sessions CASCADE");
             for (const char* id : {kAnna, kBoris}) {
                 txn.exec_params(
@@ -221,12 +223,12 @@ TEST_F(MiAccountRepositoryTest, UnlinkKeepsDataByDefault) {
     Repositories::MiAccountRepository repo(kTestKeyB64);
     repo.link(kAnna, creds("1111111111"), true);
     exec(
-        "INSERT INTO heart_rate_samples (user_id, timestamp, bpm, sample_type) VALUES ('1111111111', now(), 60, "
+        "INSERT INTO health.heart_rate_samples (user_id, timestamp, bpm, sample_type) VALUES ('1111111111', now(), 60, "
         "'passive')");
 
     EXPECT_TRUE(repo.unlink(kAnna, false));
     EXPECT_FALSE(repo.load(kAnna).has_value());
-    EXPECT_EQ(count("SELECT COUNT(*) FROM heart_rate_samples"), 1);
+    EXPECT_EQ(count("SELECT COUNT(*) FROM health.heart_rate_samples"), 1);
 }
 
 TEST_F(MiAccountRepositoryTest, UnlinkWithDataRemovesOnlyThisAccountsRows) {
@@ -234,9 +236,9 @@ TEST_F(MiAccountRepositoryTest, UnlinkWithDataRemovesOnlyThisAccountsRows) {
     repo.link(kAnna, creds("1111111111"), true);
     repo.link(kBoris, creds("2222222222"), true);
     exec(
-        "INSERT INTO heart_rate_samples (user_id, timestamp, bpm, sample_type) VALUES "
+        "INSERT INTO health.heart_rate_samples (user_id, timestamp, bpm, sample_type) VALUES "
         "('1111111111', now(), 60, 'passive'), ('2222222222', now(), 70, 'passive')");
-    exec("INSERT INTO body_measurements (user_id, timestamp, weight_kg) VALUES ('1111111111', now(), 80)");
+    exec("INSERT INTO health.body_measurements (user_id, timestamp, weight_kg) VALUES ('1111111111', now(), 80)");
     exec(
         "INSERT INTO sync_runs (status, finished_at, xiaomi_user_id) VALUES "
         "('succeeded', now(), '1111111111'), ('succeeded', now(), '2222222222')");
@@ -247,9 +249,9 @@ TEST_F(MiAccountRepositoryTest, UnlinkWithDataRemovesOnlyThisAccountsRows) {
 
     EXPECT_TRUE(repo.unlink(kAnna, true));
 
-    EXPECT_EQ(count("SELECT COUNT(*) FROM heart_rate_samples WHERE user_id = '1111111111'"), 0);
-    EXPECT_EQ(count("SELECT COUNT(*) FROM heart_rate_samples WHERE user_id = '2222222222'"), 1);
-    EXPECT_EQ(count("SELECT COUNT(*) FROM body_measurements"), 0);
+    EXPECT_EQ(count("SELECT COUNT(*) FROM health.heart_rate_samples WHERE user_id = '1111111111'"), 0);
+    EXPECT_EQ(count("SELECT COUNT(*) FROM health.heart_rate_samples WHERE user_id = '2222222222'"), 1);
+    EXPECT_EQ(count("SELECT COUNT(*) FROM health.body_measurements"), 0);
     EXPECT_EQ(count("SELECT COUNT(*) FROM sync_runs"), 1);
     EXPECT_EQ(count(std::string("SELECT COUNT(*) FROM workout_sessions WHERE owner_id = '") + kAnna +
                     "' AND health_status = 'pending' AND hr_avg IS NULL AND hr_samples = 0"),
@@ -290,4 +292,21 @@ TEST_F(MiAccountRepositoryTest, OnlyAccountsWithAnAcceptedTokenAreSynced) {
     EXPECT_EQ(syncable[0].owner_id, kBoris);
     EXPECT_EQ(syncable[0].xiaomi_user_id, "2222222222");
     EXPECT_EQ(syncable[0].region, "sg");
+}
+
+// The history of an earlier account stays in one piece with the new one, and
+// goes with it when the user deletes their data.
+TEST_F(MiAccountRepositoryTest, RelinkToAnotherAccountKeepsTheHistory) {
+    Repositories::MiAccountRepository repo(kTestKeyB64);
+    repo.link(kAnna, creds("1111111111"), true);
+    exec(
+        "INSERT INTO health.heart_rate_samples (user_id, timestamp, bpm, sample_type) VALUES "
+        "('1111111111', now(), 60, 'passive')");
+    EXPECT_TRUE(repo.unlink(kAnna, false));
+    repo.link(kAnna, creds("3333333333"), true);
+    EXPECT_EQ(count("SELECT COUNT(*) FROM health.heart_rate_samples WHERE user_id = '3333333333'"), 1);
+
+    EXPECT_TRUE(repo.unlink(kAnna, true));
+    EXPECT_EQ(count("SELECT COUNT(*) FROM health.sample"), 0);
+    EXPECT_EQ(count("SELECT COUNT(*) FROM health.source"), 0);
 }

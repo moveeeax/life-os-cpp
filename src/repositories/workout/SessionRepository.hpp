@@ -122,7 +122,7 @@ private:
                 " INSERT INTO workout_sessions (owner_id, routine_id, name, bodyweight_kg) "
                 " VALUES ($1::uuid, $2::uuid, "
                 "  COALESCE((SELECT name FROM routines WHERE id = $2::uuid AND owner_id = $1::uuid), ''), "
-                "  (SELECT weight_kg FROM body_measurements "
+                "  (SELECT weight_kg FROM health.body_measurements "
                 "    WHERE user_id = (SELECT xiaomi_user_id FROM mi_accounts WHERE owner_id = $1::uuid) "
                 "    ORDER BY timestamp DESC LIMIT 1)) "
                 " RETURNING id), "
@@ -365,7 +365,7 @@ public:
                 "SELECT json_build_object("
                 " 'samples', COALESCE((SELECT json_agg(json_build_object('timestamp', " +
                     iso("h.timestamp") +
-                    ", 'bpm', h.bpm) ORDER BY h.timestamp) FROM heart_rate_samples h "
+                    ", 'bpm', h.bpm) ORDER BY h.timestamp) FROM health.heart_rate_samples h "
                     "  WHERE h.user_id = acc.id AND h.timestamp >= s.started_at "
                     "   AND h.timestamp <= COALESCE(s.finished_at, now()) "
                     // A resting value is a daily figure, not a beat of the session.
@@ -373,7 +373,7 @@ public:
                     "  '[]'::json), "
                     " 'latest_sample_at', (SELECT " +
                     iso("MAX(timestamp)") +
-                    " FROM heart_rate_samples WHERE user_id = acc.id)) "
+                    " FROM health.heart_rate_samples WHERE user_id = acc.id)) "
                     "FROM workout_sessions s "
                     // The band data of the session's owner; no link, no samples.
                     "LEFT JOIN LATERAL (SELECT xiaomi_user_id AS id FROM mi_accounts "
@@ -400,25 +400,26 @@ public:
             auto r = txn.exec_params(
                 "SELECT json_build_object("
                 // The longest non-nap sleep that ended in the last 18 hours.
-                " 'sleep_minutes', (SELECT duration_minutes FROM sleep_sessions WHERE user_id = acc.id AND NOT is_nap "
+                " 'sleep_minutes', (SELECT duration_minutes FROM health.sleep_sessions WHERE user_id = acc.id AND NOT "
+                "is_nap "
                 "   AND end_at > now() - interval '18 hours' ORDER BY duration_minutes DESC LIMIT 1), "
-                " 'sleep_score', (SELECT sleep_score FROM sleep_sessions WHERE user_id = acc.id AND NOT is_nap "
+                " 'sleep_score', (SELECT sleep_score FROM health.sleep_sessions WHERE user_id = acc.id AND NOT is_nap "
                 "   AND end_at > now() - interval '18 hours' ORDER BY duration_minutes DESC LIMIT 1), "
                 // Mean over the last 30 days of each day's longest non-nap sleep.
                 " 'sleep_minutes_avg_30d', (SELECT ROUND(AVG(d))::int FROM (SELECT MAX(duration_minutes) AS d "
-                "   FROM sleep_sessions WHERE user_id = acc.id AND NOT is_nap "
+                "   FROM health.sleep_sessions WHERE user_id = acc.id AND NOT is_nap "
                 "    AND end_at > now() - interval '30 days' "
                 "   GROUP BY (end_at AT TIME ZONE 'UTC')::date) q), "
-                " 'resting_bpm', (SELECT bpm FROM heart_rate_samples WHERE user_id = acc.id "
+                " 'resting_bpm', (SELECT bpm FROM health.heart_rate_samples WHERE user_id = acc.id "
                 "   AND sample_type = 'resting' "
                 "   AND timestamp > now() - interval '24 hours' ORDER BY timestamp DESC LIMIT 1), "
-                " 'resting_bpm_avg_30d', (SELECT ROUND(AVG(bpm))::int FROM heart_rate_samples "
+                " 'resting_bpm_avg_30d', (SELECT ROUND(AVG(bpm))::int FROM health.heart_rate_samples "
                 "   WHERE user_id = acc.id AND sample_type = 'resting' AND timestamp > now() - interval '30 days'), "
-                " 'stress', (SELECT ROUND(AVG(stress_score))::int FROM stress_samples "
+                " 'stress', (SELECT ROUND(AVG(stress_score))::int FROM health.stress_samples "
                 "   WHERE user_id = acc.id AND timestamp > now() - interval '12 hours'), "
-                " 'stress_avg_30d', (SELECT ROUND(AVG(stress_score))::int FROM stress_samples "
+                " 'stress_avg_30d', (SELECT ROUND(AVG(stress_score))::int FROM health.stress_samples "
                 "   WHERE user_id = acc.id AND timestamp > now() - interval '30 days'), "
-                " 'bodyweight_kg', (SELECT weight_kg FROM body_measurements WHERE user_id = acc.id "
+                " 'bodyweight_kg', (SELECT weight_kg FROM health.body_measurements WHERE user_id = acc.id "
                 "   ORDER BY timestamp DESC LIMIT 1)) "
                 "FROM (SELECT (SELECT xiaomi_user_id FROM mi_accounts WHERE owner_id = $1::uuid) AS id) acc",
                 owner);
@@ -493,7 +494,7 @@ private:
         "), "
         "hr AS ("
         " SELECT c.id, COUNT(h.bpm) AS n, ROUND(AVG(h.bpm))::int AS avg_bpm, MAX(h.bpm) AS max_bpm "
-        " FROM cand c LEFT JOIN heart_rate_samples h "
+        " FROM cand c LEFT JOIN health.heart_rate_samples h "
         "  ON h.user_id = c.acct AND h.timestamp >= c.started_at AND h.timestamp <= c.finished_at "
         // A daily resting value inside the window is not a beat of the session.
         "  AND h.sample_type <> 'resting' "
@@ -501,7 +502,7 @@ private:
         "band AS ("
         " SELECT DISTINCT ON (c.id) c.id, w.workout_id, w.calories_kcal, w.avg_heart_rate_bpm, "
         "  w.max_heart_rate_bpm "
-        " FROM cand c JOIN workouts w "
+        " FROM cand c JOIN health.workouts w "
         "  ON w.user_id = c.acct AND w.start_at < c.finished_at AND w.end_at > c.started_at "
         " WHERE EXTRACT(EPOCH FROM (LEAST(c.finished_at, w.end_at) - GREATEST(c.started_at, w.start_at))) * 2 "
         "       > EXTRACT(EPOCH FROM (c.finished_at - c.started_at)) "
@@ -517,7 +518,7 @@ private:
         " reconciled_at = now() "
         "FROM cand c JOIN hr ON hr.id = c.id LEFT JOIN band ON band.id = c.id "
         // The newest sample of the same account tells "not synced yet" from "no data".
-        "LEFT JOIN LATERAL (SELECT MAX(timestamp) AS ts FROM heart_rate_samples "
+        "LEFT JOIN LATERAL (SELECT MAX(timestamp) AS ts FROM health.heart_rate_samples "
         "  WHERE user_id = c.acct) latest ON true "
         "WHERE s.id = c.id RETURNING s.id";
 

@@ -39,8 +39,8 @@ public:
     Page daily_activity(const std::string& from, const std::string& to, long limit, long offset) {
         return page(
             "SELECT date::text, steps, distance_m, active_kcal, total_kcal, timezone "
-            "FROM daily_activity WHERE user_id = {ACC} AND date BETWEEN $1 AND $2 ORDER BY date",
-            "SELECT COUNT(*) FROM daily_activity WHERE user_id = {ACC} AND date BETWEEN $1 AND $2",
+            "FROM health.daily_activity WHERE user_id = {ACC} AND date BETWEEN $1 AND $2 ORDER BY date",
+            "SELECT COUNT(*) FROM health.daily_activity WHERE user_id = {ACC} AND date BETWEEN $1 AND $2",
             from,
             to,
             limit,
@@ -51,9 +51,9 @@ public:
         return page("SELECT sleep_id, " + iso("start_at") + " AS start_at, " + iso("end_at") +
                         " AS end_at, duration_minutes, time_asleep_minutes, time_awake_minutes, "
                         "sleep_score, sleep_score_source, is_nap, timezone, stages "
-                        "FROM sleep_sessions WHERE " +
+                        "FROM health.sleep_sessions WHERE " +
                         day_range("end_at") + " ORDER BY end_at",
-                    "SELECT COUNT(*) FROM sleep_sessions WHERE " + day_range("end_at"),
+                    "SELECT COUNT(*) FROM health.sleep_sessions WHERE " + day_range("end_at"),
                     from,
                     to,
                     limit,
@@ -66,9 +66,9 @@ public:
         // and the count: in the select $3/$4 are taken by limit/offset.
         return page("SELECT " + iso("timestamp") +
                         " AS timestamp, bpm, sample_type "
-                        "FROM heart_rate_samples WHERE " +
+                        "FROM health.heart_rate_samples WHERE " +
                         day_range("timestamp") + " AND ($5 = '' OR sample_type = $5) ORDER BY timestamp",
-                    "SELECT COUNT(*) FROM heart_rate_samples WHERE " + day_range("timestamp") +
+                    "SELECT COUNT(*) FROM health.heart_rate_samples WHERE " + day_range("timestamp") +
                         " AND ($3 = '' OR sample_type = $3)",
                     from,
                     to,
@@ -80,9 +80,9 @@ public:
     Page stress(const std::string& from, const std::string& to, long limit, long offset) {
         return page("SELECT " + iso("timestamp") +
                         " AS timestamp, stress_score, level "
-                        "FROM stress_samples WHERE " +
+                        "FROM health.stress_samples WHERE " +
                         day_range("timestamp") + " ORDER BY timestamp",
-                    "SELECT COUNT(*) FROM stress_samples WHERE " + day_range("timestamp"),
+                    "SELECT COUNT(*) FROM health.stress_samples WHERE " + day_range("timestamp"),
                     from,
                     to,
                     limit,
@@ -92,9 +92,9 @@ public:
     Page spo2(const std::string& from, const std::string& to, long limit, long offset) {
         return page("SELECT " + iso("timestamp") +
                         " AS timestamp, spo2_pct "
-                        "FROM spo2_samples WHERE " +
+                        "FROM health.spo2_samples WHERE " +
                         day_range("timestamp") + " ORDER BY timestamp",
-                    "SELECT COUNT(*) FROM spo2_samples WHERE " + day_range("timestamp"),
+                    "SELECT COUNT(*) FROM health.spo2_samples WHERE " + day_range("timestamp"),
                     from,
                     to,
                     limit,
@@ -105,9 +105,9 @@ public:
         return page("SELECT " + iso("timestamp") +
                         " AS timestamp, weight_kg, bmi, body_fat_pct, muscle_mass_kg, "
                         "water_pct, bone_mass_kg, visceral_fat_score, basal_metabolism_kcal, "
-                        "metabolic_age FROM body_measurements WHERE " +
+                        "metabolic_age FROM health.body_measurements WHERE " +
                         day_range("timestamp") + " ORDER BY timestamp",
-                    "SELECT COUNT(*) FROM body_measurements WHERE " + day_range("timestamp"),
+                    "SELECT COUNT(*) FROM health.body_measurements WHERE " + day_range("timestamp"),
                     from,
                     to,
                     limit,
@@ -118,9 +118,9 @@ public:
         return page("SELECT workout_id, activity_type, " + iso("start_at") + " AS start_at, " + iso("end_at") +
                         " AS end_at, duration_minutes, distance_m, calories_kcal, "
                         "avg_heart_rate_bpm, max_heart_rate_bpm, avg_pace_sec_per_km, "
-                        "max_pace_sec_per_km, total_steps FROM workouts WHERE " +
+                        "max_pace_sec_per_km, total_steps FROM health.workouts WHERE " +
                         day_range("start_at") + " ORDER BY start_at",
-                    "SELECT COUNT(*) FROM workouts WHERE " + day_range("start_at"),
+                    "SELECT COUNT(*) FROM health.workouts WHERE " + day_range("start_at"),
                     from,
                     to,
                     limit,
@@ -139,19 +139,19 @@ public:
         const std::string select =
             "SELECT a.date::text, a.steps, a.distance_m, a.active_kcal, "
             "s.duration_minutes AS sleep_duration_minutes, s.sleep_score, hr.bpm AS resting_bpm "
-            "FROM daily_activity a "
-            "LEFT JOIN LATERAL (SELECT duration_minutes, sleep_score FROM sleep_sessions "
+            "FROM health.daily_activity a "
+            "LEFT JOIN LATERAL (SELECT duration_minutes, sleep_score FROM health.sleep_sessions "
             " WHERE user_id = {ACC} AND NOT is_nap AND end_at >= " +
             day_start + " AND end_at < " + day_start +
             " + interval '1 day' ORDER BY duration_minutes DESC LIMIT 1) s ON true "
-            "LEFT JOIN LATERAL (SELECT bpm FROM heart_rate_samples "
+            "LEFT JOIN LATERAL (SELECT bpm FROM health.heart_rate_samples "
             " WHERE user_id = {ACC} AND sample_type = 'resting' AND timestamp >= " +
             day_start + " AND timestamp < " + day_start +
             " + interval '1 day' "
             " ORDER BY timestamp DESC LIMIT 1) hr ON true "
             "WHERE a.user_id = {ACC} AND a.date BETWEEN $1 AND $2 ORDER BY a.date";
         return page(select,
-                    "SELECT COUNT(*) FROM daily_activity WHERE user_id = {ACC} AND date BETWEEN $1 AND $2 "
+                    "SELECT COUNT(*) FROM health.daily_activity WHERE user_id = {ACC} AND date BETWEEN $1 AND $2 "
                     "AND $3::bigint > -86401",
                     from,
                     to,
@@ -162,9 +162,9 @@ public:
 
     Page abnormal_heart_beat(const std::string& from, const std::string& to, long limit, long offset) {
         return page("SELECT event_id, " + iso("start_at") + " AS start_at, " + iso("end_at") +
-                        " AS end_at, duration_seconds FROM abnormal_heart_beat_events WHERE " + day_range("start_at") +
-                        " ORDER BY start_at",
-                    "SELECT COUNT(*) FROM abnormal_heart_beat_events WHERE " + day_range("start_at"),
+                        " AS end_at, duration_seconds FROM health.abnormal_heart_beat_events WHERE " +
+                        day_range("start_at") + " ORDER BY start_at",
+                    "SELECT COUNT(*) FROM health.abnormal_heart_beat_events WHERE " + day_range("start_at"),
                     from,
                     to,
                     limit,
@@ -180,14 +180,14 @@ public:
                 const char* table;
                 const char* column;
             } kTables[] = {
-                {"daily_activity", "daily_activity", "date"},
-                {"sleep", "sleep_sessions", "end_at"},
-                {"heart_rate", "heart_rate_samples", "timestamp"},
-                {"stress", "stress_samples", "timestamp"},
-                {"spo2", "spo2_samples", "timestamp"},
-                {"body_measurements", "body_measurements", "timestamp"},
-                {"workouts", "workouts", "start_at"},
-                {"abnormal_heart_beat", "abnormal_heart_beat_events", "start_at"},
+                {"daily_activity", "health.daily_activity", "date"},
+                {"sleep", "health.sleep_sessions", "end_at"},
+                {"heart_rate", "health.heart_rate_samples", "timestamp"},
+                {"stress", "health.stress_samples", "timestamp"},
+                {"spo2", "health.spo2_samples", "timestamp"},
+                {"body_measurements", "health.body_measurements", "timestamp"},
+                {"workouts", "health.workouts", "start_at"},
+                {"abnormal_heart_beat", "health.abnormal_heart_beat_events", "start_at"},
             };
             for (const auto& e : kTables) {
                 const std::string col(e.column);

@@ -263,12 +263,12 @@ inline std::string mi_sql(std::string_view m) {
                                     {"active_minutes", "active_minutes"}}) {
         if (m == name) {
             return "SELECT date::text, SUM(" + std::string(col) +
-                   ")::float8 FROM daily_activity WHERE user_id = $1 AND $1 <> '' "
+                   ")::float8 FROM health.daily_activity WHERE user_id = $1 AND $1 <> '' "
                    "AND date BETWEEN $2::date AND $3::date AND $4::text IS NOT NULL GROUP BY date HAVING COUNT(" +
                    std::string(col) + ") > 0 ORDER BY date";
         }
     }
-    // The night: no nap, by its local end day, the latest ending one.
+    // The night: no nap, by its local end day, the longest one.
     for (const auto& [name, expr] :
          {std::pair<std::string_view, std::string_view>{"sleep", "time_asleep_minutes / 60.0"},
           {"sleep_duration", "duration_minutes / 60.0"},
@@ -276,9 +276,11 @@ inline std::string mi_sql(std::string_view m) {
           {"sleep_score", "sleep_score"}}) {
         if (m == name) {
             return "SELECT d::text, v::float8 FROM (SELECT DISTINCT ON (1) " + local_day("end_at") + " AS d, " +
-                   std::string(expr) + " AS v FROM sleep_sessions WHERE user_id = $1 AND $1 <> '' AND NOT is_nap AND " +
+                   std::string(expr) +
+                   " AS v FROM health.sleep_sessions WHERE user_id = $1 AND $1 <> '' AND NOT is_nap AND " +
                    padded("end_at") +
-                   " ORDER BY 1, end_at DESC) t WHERE d BETWEEN $2::date AND $3::date AND v IS NOT NULL ORDER BY d";
+                   " ORDER BY 1, duration_minutes DESC, end_at DESC) t WHERE d BETWEEN $2::date AND $3::date AND v IS "
+                   "NOT NULL ORDER BY d";
         }
     }
     for (const auto& [name, col] : {std::pair<std::string_view, std::string_view>{"weight", "weight_kg"},
@@ -291,44 +293,44 @@ inline std::string mi_sql(std::string_view m) {
                                     {"bmr", "basal_metabolism_kcal"},
                                     {"metabolic_age", "metabolic_age"}}) {
         if (m == name) {
-            return mi_last("body_measurements", "timestamp", col, "");
+            return mi_last("health.body_measurements", "timestamp", col, "");
         }
     }
     if (m == "resting_hr") {
-        return mi_last("heart_rate_samples", "timestamp", "bpm", " AND sample_type = 'resting'");
+        return mi_last("health.heart_rate_samples", "timestamp", "bpm", " AND sample_type = 'resting'");
     }
     if (m == "hr_avg") {
-        return mi_agg("heart_rate_samples", "timestamp", "AVG(bpm)", " AND sample_type <> 'resting'");
+        return mi_agg("health.heart_rate_samples", "timestamp", "AVG(bpm)", " AND sample_type <> 'resting'");
     }
     if (m == "hr_max") {
-        return mi_agg("heart_rate_samples", "timestamp", "MAX(bpm)", " AND sample_type <> 'resting'");
+        return mi_agg("health.heart_rate_samples", "timestamp", "MAX(bpm)", " AND sample_type <> 'resting'");
     }
     if (m == "spo2") {
-        return mi_agg("spo2_samples", "timestamp", "AVG(spo2_pct)", "");
+        return mi_agg("health.spo2_samples", "timestamp", "AVG(spo2_pct)", "");
     }
     if (m == "spo2_min") {
-        return mi_agg("spo2_samples", "timestamp", "MIN(spo2_pct)", "");
+        return mi_agg("health.spo2_samples", "timestamp", "MIN(spo2_pct)", "");
     }
     if (m == "stress") {
-        return mi_agg("stress_samples", "timestamp", "AVG(stress_score)", "");
+        return mi_agg("health.stress_samples", "timestamp", "AVG(stress_score)", "");
     }
     if (m == "stress_max") {
-        return mi_agg("stress_samples", "timestamp", "MAX(stress_score)", "");
+        return mi_agg("health.stress_samples", "timestamp", "MAX(stress_score)", "");
     }
     if (m == "abnormal_hr") {
-        return mi_agg("abnormal_heart_beat_events", "start_at", "COUNT(*)", "");
+        return mi_agg("health.abnormal_heart_beat_events", "start_at", "COUNT(*)", "");
     }
     if (m == "band_workouts") {
-        return mi_agg("workouts", "start_at", "COUNT(*)", "");
+        return mi_agg("health.workouts", "start_at", "COUNT(*)", "");
     }
     if (m == "band_workout_minutes") {
-        return mi_agg("workouts", "start_at", "SUM(duration_minutes)", "");
+        return mi_agg("health.workouts", "start_at", "SUM(duration_minutes)", "");
     }
     if (m == "band_workout_kcal") {
-        return mi_agg("workouts", "start_at", "SUM(calories_kcal)", "");
+        return mi_agg("health.workouts", "start_at", "SUM(calories_kcal)", "");
     }
     if (m == "band_workout_distance") {
-        return mi_agg("workouts", "start_at", "SUM(distance_m)", "");
+        return mi_agg("health.workouts", "start_at", "SUM(distance_m)", "");
     }
     return "";
 }

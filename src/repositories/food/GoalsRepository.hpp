@@ -83,7 +83,7 @@ public:
     std::optional<double> scale_weight(const std::string& owner) {
         return Database::get().execute_read([&](auto& txn) -> std::optional<double> {
             auto r = txn.exec_params(
-                "SELECT weight_kg FROM body_measurements "
+                "SELECT weight_kg FROM health.body_measurements "
                 "WHERE user_id = (SELECT xiaomi_user_id FROM mi_accounts WHERE owner_id = $1::uuid) "
                 "ORDER BY timestamp DESC LIMIT 1",
                 owner);
@@ -98,7 +98,7 @@ public:
     std::optional<double> active_kcal(const std::string& owner, const std::string& date) {
         return Database::get().execute_read([&](auto& txn) -> std::optional<double> {
             auto r = txn.exec_params(
-                "SELECT SUM(active_kcal) FROM daily_activity "
+                "SELECT SUM(active_kcal) FROM health.daily_activity "
                 "WHERE user_id = (SELECT xiaomi_user_id FROM mi_accounts WHERE owner_id = $1::uuid) "
                 "AND date = $2::date AND active_kcal IS NOT NULL",
                 owner,

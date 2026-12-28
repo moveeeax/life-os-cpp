@@ -32,6 +32,7 @@ struct DailyActivity {
 struct SleepStage {
     std::string stage;  // deep | light | rem | awake
     int minutes = 0;
+    std::optional<std::int64_t> start_epoch = std::nullopt;
 };
 
 struct SleepSession {

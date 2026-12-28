@@ -59,9 +59,26 @@ TEST(NormalizeSleep, FieldsFollowThePriorityChains) {
     EXPECT_EQ(s.end_epoch, kWake);
     EXPECT_EQ(s.duration_minutes, 470);
     EXPECT_EQ(s.time_awake_minutes, 24);
-    EXPECT_EQ(s.time_asleep_minutes, 446);
+    EXPECT_EQ(s.time_asleep_minutes, 470) << "the cloud's duration already leaves the awake time out";
     EXPECT_FALSE(s.is_nap);
     EXPECT_EQ(s.start_at, "2026-09-23T23:00:00+08:00");
+}
+
+TEST(NormalizeSleep, TimeAsleepFromBoundariesLeavesTheAwakeTimeOut) {
+    const auto sessions = normalize({sleep_record(kBed, kWake, json{{"awake_duration", 24}})});
+    ASSERT_EQ(sessions.size(), 1u);
+    EXPECT_EQ(sessions[0].time_asleep_minutes, 456);
+}
+
+TEST(NormalizeSleep, AShortSleepBegunInTheDaytimeIsANap) {
+    constexpr long long kAfternoon = kBed - 9 * 3600;  // 14:00 +08:00
+    const auto nap = normalize({sleep_record(kAfternoon, kAfternoon + 3600)});
+    ASSERT_EQ(nap.size(), 1u);
+    EXPECT_TRUE(nap[0].is_nap);
+    const auto short_night = normalize({sleep_record(kBed, kBed + 3600)});
+    EXPECT_FALSE(short_night[0].is_nap);
+    const auto long_day = normalize({sleep_record(kAfternoon, kAfternoon + 4 * 3600)});
+    EXPECT_FALSE(long_day[0].is_nap);
 }
 
 TEST(NormalizeSleep, DurationFallsBackToBoundaries) {

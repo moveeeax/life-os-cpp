@@ -99,7 +99,7 @@ private:
         return "CASE d.kind "
                "WHEN 'workouts' THEN (SELECT count(*) FROM workout_sessions s WHERE s.owner_id = d.owner_id AND "
                "s.finished_at IS NOT NULL AND (s.started_at AT TIME ZONE $2)::date BETWEEN d.week_start AND "
-               "d.week_start + 6) + (SELECT count(*) FROM workouts b JOIN mi_accounts m ON m.xiaomi_user_id = "
+               "d.week_start + 6) + (SELECT count(*) FROM health.workouts b JOIN mi_accounts m ON m.xiaomi_user_id = "
                "b.user_id WHERE m.owner_id = d.owner_id AND (b.start_at AT TIME ZONE $2)::date BETWEEN d.week_start "
                "AND d.week_start + 6 AND NOT EXISTS (SELECT 1 FROM workout_sessions s WHERE s.owner_id = d.owner_id "
                "AND s.band_workout_id = b.workout_id)) "
