@@ -6,6 +6,14 @@ Versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.67.0] - 2026-12-28
+
+### Changed
+- Mi Fitness data is stored in two layers: the cloud's records as they arrived (`mi.raw_record`) and a normalized model (`health.*`, migration 087) that every screen now reads. A change in parsing is applied from the stored records on the next sync. History stays in one piece when another Mi account is linked. The old fitness tables are kept and no longer written.
+
+### Fixed
+- Time asleep no longer has the awake time subtracted a second time, a short sleep begun between 08:00 and 20:00 counts as a nap, and the sleep series shows a day's longest sleep where it used to show the one that ended last. Existing rows are corrected by the migration.
+
 ## [1.66.3] - 2026-12-18
 
 ### Fixed

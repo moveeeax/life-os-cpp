@@ -1,1 +1,0 @@
-Time asleep no longer has the awake time subtracted a second time, a short sleep begun between 08:00 and 20:00 counts as a nap, and the sleep series shows a day's longest sleep where it used to show the one that ended last. Existing rows are corrected by the migration.
