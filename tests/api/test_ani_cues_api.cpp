@@ -3,7 +3,7 @@
  * @brief GET /api/v1/ani/cues and POST /api/v1/ani/cues/{id}/dismiss: the
  *        rules' cues of a past day from the food diary, the tape and the
  *        month of money; a dismissed cue gone for that day only; the agent's
- *        own cue (agent/CueTools.hpp) listed and dismissed; unknown ids,
+ *        own cue (ani/tools/CueTools.hpp) listed and dismissed; unknown ids,
  *        bad queries and API keys refused.
  */
 
@@ -18,8 +18,8 @@
 
 #include <nlohmann/json.hpp>
 
-#include "agent/CueTools.hpp"
-#include "api/AniCuesController.hpp"
+#include "ani/api/AniCuesController.hpp"
+#include "ani/tools/CueTools.hpp"
 #include "database/Database.hpp"
 #include "domain/Role.hpp"
 #include "test_helpers.hpp"

@@ -1,6 +1,6 @@
 /**
  * @file test_ani_mcp_schema.cpp
- * @brief Ani's MCP tools advertise the webhook's own limits (agent/Hook.hpp):
+ * @brief Ani's MCP tools advertise the webhook's own limits (ani/hook/Hook.hpp):
  *        every Hook type is a command tool, and each bound in a command's
  *        schema is the one Hook::parse holds an item to, so a client that
  *        trusts the schema never gets a 400 for a value it was told is fine.
@@ -15,9 +15,9 @@
 
 #include <nlohmann/json.hpp>
 
-#include "agent/Actions.hpp"
-#include "agent/Hook.hpp"
-#include "mcp/AniTools.hpp"
+#include "ani/hook/Hook.hpp"
+#include "ani/mcp/AniTools.hpp"
+#include "ani/tools/Actions.hpp"
 #include "modules/now/domain/Voice.hpp"
 
 namespace {

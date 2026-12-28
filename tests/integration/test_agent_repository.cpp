@@ -17,10 +17,10 @@
 
 #include <nlohmann/json.hpp>
 
+#include "ani/data/ActionRepository.hpp"
+#include "ani/data/AgentRepository.hpp"
+#include "ani/data/TurnRepository.hpp"
 #include "database/Database.hpp"
-#include "repositories/agent/ActionRepository.hpp"
-#include "repositories/agent/AgentRepository.hpp"
-#include "repositories/agent/TurnRepository.hpp"
 #include "test_helpers.hpp"
 
 namespace {

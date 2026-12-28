@@ -1,7 +1,7 @@
 /**
  * @file test_ani_level_api.cpp
  * @brief GET /api/v1/ani/level against a real database: the points the rules
- *        of domain/AniLevel.hpp give for rows of a closed day, the start day kept
+ *        of ani/model/AniLevel.hpp give for rows of a closed day, the start day kept
  *        after the first read, a bad zone, two users apart.
  */
 
@@ -15,7 +15,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "api/AniLevelController.hpp"
+#include "ani/api/AniLevelController.hpp"
 #include "database/Database.hpp"
 #include "domain/Role.hpp"
 #include "test_helpers.hpp"

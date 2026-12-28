@@ -23,15 +23,15 @@
 
 #include <nlohmann/json.hpp>
 
-#include "agent/Actions.hpp"
-#include "api/AniController.hpp"
+#include "ani/api/AniController.hpp"
+#include "ani/data/ActionRepository.hpp"
+#include "ani/data/AgentRepository.hpp"
+#include "ani/data/TurnRepository.hpp"
+#include "ani/tools/Actions.hpp"
 #include "database/Database.hpp"
 #include "modules/food/api/FoodController.hpp"
 #include "modules/money/api/MoneyController.hpp"
 #include "net/Http.hpp"
-#include "repositories/agent/ActionRepository.hpp"
-#include "repositories/agent/AgentRepository.hpp"
-#include "repositories/agent/TurnRepository.hpp"
 #include "test_helpers.hpp"
 
 using json = nlohmann::json;

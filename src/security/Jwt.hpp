@@ -113,7 +113,7 @@ inline std::string issue_hs256_jwt(const json& claims, const std::string& secret
 }
 
 /// What an access token of a user says about them. The login and the agent's
-/// tools (agent/Tools.hpp) mint through access_claims, so both carry the same set.
+/// tools (ani/tools/Tools.hpp) mint through access_claims, so both carry the same set.
 struct AccessSubject {
     std::string id;
     bool confirmed = false;

@@ -15,8 +15,8 @@
 
 #include <nlohmann/json.hpp>
 
-#include "agent/Proxy.hpp"
-#include "agent/Settings.hpp"
+#include "ani/Settings.hpp"
+#include "ani/pods/Proxy.hpp"
 #include "net/Http.hpp"
 #include "utils/Crypto.hpp"
 

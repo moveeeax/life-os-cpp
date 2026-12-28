@@ -13,9 +13,9 @@
 
 #include <nlohmann/json.hpp>
 
-#include "agent/Manifest.hpp"
-#include "agent/Settings.hpp"
-#include "agent/Turn.hpp"
+#include "ani/Settings.hpp"
+#include "ani/chat/Turn.hpp"
+#include "ani/pods/Manifest.hpp"
 
 namespace {
 

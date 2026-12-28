@@ -10,6 +10,12 @@
 
 #pragma once
 
+#include "ani/api/AniController.hpp"
+#include "ani/api/AniCuesController.hpp"
+#include "ani/api/AniHookController.hpp"
+#include "ani/api/AniLevelController.hpp"
+#include "ani/api/AniMcpController.hpp"
+#include "ani/api/AniSettingsController.hpp"
 #include "modules/calendar/api/CalendarController.hpp"
 #include "modules/files/api/FilesController.hpp"
 #include "modules/fitness/api/FitnessController.hpp"

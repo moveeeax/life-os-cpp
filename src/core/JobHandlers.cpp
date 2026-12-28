@@ -6,7 +6,7 @@
 
 #include "core/JobHandlers.hpp"
 
-#include "agent/jobs/Register.hpp"
+#include "ani/jobs/Register.hpp"
 #include "email/jobs/Register.hpp"
 #include "jobs/BuiltinHandlers.hpp"
 #include "jobs/Dispatcher.hpp"

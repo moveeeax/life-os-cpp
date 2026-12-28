@@ -16,11 +16,11 @@
 
 #include <nlohmann/json.hpp>
 
+#include "ani/data/HookRepository.hpp"
+#include "ani/data/InboxRepository.hpp"
+#include "ani/data/PrefsRepository.hpp"
+#include "ani/data/TurnRepository.hpp"
 #include "database/Database.hpp"
-#include "repositories/agent/HookRepository.hpp"
-#include "repositories/agent/InboxRepository.hpp"
-#include "repositories/agent/PrefsRepository.hpp"
-#include "repositories/agent/TurnRepository.hpp"
 #include "test_helpers.hpp"
 
 namespace {

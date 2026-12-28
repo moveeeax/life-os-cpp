@@ -13,10 +13,10 @@
 
 #include <nlohmann/json.hpp>
 
-#include "agent/Hook.hpp"
-#include "agent/Intake.hpp"
+#include "ani/data/InboxRepository.hpp"
+#include "ani/hook/Hook.hpp"
+#include "ani/hook/Intake.hpp"
 #include "database/Database.hpp"
-#include "repositories/agent/InboxRepository.hpp"
 #include "test_helpers.hpp"
 
 namespace {

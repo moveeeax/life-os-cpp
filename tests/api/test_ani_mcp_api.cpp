@@ -11,7 +11,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "api/AniMcpController.hpp"
+#include "ani/api/AniMcpController.hpp"
 #include "test_helpers.hpp"
 
 using json = nlohmann::json;

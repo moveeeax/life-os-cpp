@@ -399,7 +399,7 @@ mail:
   subjectPrefix: "[App] "
 
 # ---------------------------------------------------------------
-# Ani's agents (src/agent/, docs/CONFIG.md "Ani agent"): an OpenClaw pod per
+# Ani's agents (src/ani/, docs/CONFIG.md "Ani agent"): an OpenClaw pod per
 # user in its own namespace. Enabled on the ONE worker release that runs the
 # ani_* jobs and serves the pods' model proxy (deploy/values-ani-worker-prod.yaml):
 # its pods get a service account bound to a Role in that namespace (pods and

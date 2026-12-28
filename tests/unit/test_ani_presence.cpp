@@ -12,7 +12,7 @@
 #include <gtest/gtest.h>
 
 #include "InMemoryCache.hpp"
-#include "agent/Presence.hpp"
+#include "ani/pods/Presence.hpp"
 #include "cache/Cache.hpp"
 
 namespace {

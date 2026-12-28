@@ -1,6 +1,6 @@
 /**
  * @file test_ani_mcp_tools.cpp
- * @brief Ani's MCP tools (src/mcp/AniTools) against a real database: the
+ * @brief Ani's MCP tools (src/ani/mcp/AniTools) against a real database: the
  *        commands go into her inbox with the webhook's rules, refusals come
  *        back as tool errors, reading shows presence, items and replies,
  *        chat queues an MCP turn, and a wait for a reply is capped.
@@ -17,14 +17,14 @@
 
 #include <nlohmann/json.hpp>
 
-#include "agent/Hook.hpp"
-#include "agent/Intake.hpp"
-#include "agent/Presence.hpp"
+#include "ani/data/AgentRepository.hpp"
+#include "ani/data/InboxRepository.hpp"
+#include "ani/hook/Hook.hpp"
+#include "ani/hook/Intake.hpp"
+#include "ani/mcp/AniTools.hpp"
+#include "ani/pods/Presence.hpp"
 #include "cache/Cache.hpp"
 #include "database/Database.hpp"
-#include "mcp/AniTools.hpp"
-#include "repositories/agent/AgentRepository.hpp"
-#include "repositories/agent/InboxRepository.hpp"
 #include "test_helpers.hpp"
 
 namespace {

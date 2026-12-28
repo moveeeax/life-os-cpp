@@ -1,6 +1,6 @@
 /**
  * @file test_ani_level.cpp
- * @brief Ani's level rules (domain/AniLevel.hpp): the points of each scale for a
+ * @brief Ani's level rules (ani/model/AniLevel.hpp): the points of each scale for a
  *        day, the debt of attention, the weekly rules of the body scale, the
  *        thresholds and Ani's level as the lowest of the four.
  */
@@ -10,7 +10,7 @@
 
 #include <gtest/gtest.h>
 
-#include "domain/AniLevel.hpp"
+#include "ani/model/AniLevel.hpp"
 
 namespace L = Domain::AniLevel;
 

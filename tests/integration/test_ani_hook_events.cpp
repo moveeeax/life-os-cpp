@@ -17,17 +17,17 @@
 
 #include <nlohmann/json.hpp>
 
-#include "agent/Hook.hpp"
-#include "agent/Intake.hpp"
-#include "agent/Turn.hpp"
+#include "ani/chat/Turn.hpp"
+#include "ani/data/AgentRepository.hpp"
+#include "ani/data/InboxRepository.hpp"
+#include "ani/data/TurnRepository.hpp"
+#include "ani/hook/Hook.hpp"
+#include "ani/hook/Intake.hpp"
 #include "cache/Cache.hpp"
 #include "database/Database.hpp"
 #include "jobs/Job.hpp"
 #include "jobs/Jobs.hpp"
 #include "net/Http.hpp"
-#include "repositories/agent/AgentRepository.hpp"
-#include "repositories/agent/InboxRepository.hpp"
-#include "repositories/agent/TurnRepository.hpp"
 #include "test_helpers.hpp"
 
 namespace {

@@ -14,12 +14,12 @@
 
 #include <nlohmann/json.hpp>
 
-#include "agent/Hook.hpp"
-#include "agent/Intake.hpp"
+#include "ani/data/InboxRepository.hpp"
+#include "ani/data/PrefsRepository.hpp"
+#include "ani/hook/Hook.hpp"
+#include "ani/hook/Intake.hpp"
 #include "database/Database.hpp"
 #include "jobs/Jobs.hpp"
-#include "repositories/agent/InboxRepository.hpp"
-#include "repositories/agent/PrefsRepository.hpp"
 #include "test_helpers.hpp"
 #include "webhooks/Webhooks.hpp"
 

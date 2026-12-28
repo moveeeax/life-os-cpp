@@ -1,7 +1,7 @@
 /**
  * @file test_ani_deals.cpp
- * @brief Promises to Ani for a week (repositories/agent/DealRepository.hpp,
- *        agent/DealTools.hpp): progress from workouts, focus minutes and a
+ * @brief Promises to Ani for a week (ani/data/DealRepository.hpp,
+ *        ani/tools/DealTools.hpp): progress from workouts, focus minutes and a
  *        habit's ticks of that week only, five per week, only the owner's,
  *        and the turn's note with how far each is.
  */
@@ -12,9 +12,9 @@
 
 #include <nlohmann/json.hpp>
 
-#include "agent/DealTools.hpp"
+#include "ani/data/DealRepository.hpp"
+#include "ani/tools/DealTools.hpp"
 #include "database/Database.hpp"
-#include "repositories/agent/DealRepository.hpp"
 #include "test_helpers.hpp"
 
 namespace {
