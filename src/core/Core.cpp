@@ -25,12 +25,12 @@
 
 #include <nlohmann/json.hpp>
 
+#include "account/billing/PayPalClient.hpp"
 #include "ani/Settings.hpp"
 #include "ani/chat/Reminders.hpp"
 #include "ani/chat/TelegramPoll.hpp"
 #include "ani/chat/Turn.hpp"
 #include "ani/pods/Lifecycle.hpp"
-#include "billing/PayPalClient.hpp"
 #include "cache/Cache.hpp"
 #include "database/Database.hpp"
 #include "database/Migrations.hpp"
@@ -139,7 +139,7 @@ void Application::initialize(const std::string& config_path, InitMode mode) {
         // billing module with missing credentials fails HERE, at boot,
         // instead of 500ing on the first checkout or webhook delivery.
         // With billing disabled it installs an inert default client and
-        // validates nothing (see src/billing/PayPalClient.hpp).
+        // validates nothing (see src/account/billing/PayPalClient.hpp).
         Billing::initialize();
         register_default_health_checks_();
 

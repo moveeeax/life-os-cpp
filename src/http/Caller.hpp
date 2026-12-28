@@ -13,7 +13,7 @@
 
 #include <drogon/HttpRequest.h>
 
-#include "domain/Role.hpp"
+#include "account/model/Role.hpp"
 #include "security/Auth.hpp"
 #include "security/SessionCookies.hpp"
 #include "security/SessionStore.hpp"

@@ -22,9 +22,9 @@
 
 #include <nlohmann/json.hpp>
 
+#include "account/model/Role.hpp"
 #include "ani/data/CueRepository.hpp"
 #include "ani/tools/Cues.hpp"
-#include "domain/Role.hpp"
 #include "http/FieldChecks.hpp"
 #include "http/Guards.hpp"
 #include "http/HandlerSupport.hpp"

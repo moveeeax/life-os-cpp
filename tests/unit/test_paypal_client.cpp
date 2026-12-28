@@ -15,7 +15,7 @@
 
 #include <gtest/gtest.h>
 
-#include "billing/PayPalClient.hpp"
+#include "account/billing/PayPalClient.hpp"
 #include "test_helpers.hpp"
 #include "utils/Config.hpp"
 

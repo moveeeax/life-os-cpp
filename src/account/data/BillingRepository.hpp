@@ -4,7 +4,7 @@
  *        `billing_settings` lives here.
  *
  * `wallet_entries` / `wallet_balances` are deliberately NOT exposed by a
- * repository in this file: src/billing/Wallet.hpp is the only code allowed
+ * repository in this file: src/account/billing/Wallet.hpp is the only code allowed
  * to write the ledger (one atomic transaction spanning both tables plus the
  * `payments` row it credits/refunds against), and it talks to those two
  * tables directly. Keeping that write path out of a general-purpose
@@ -21,8 +21,8 @@
 #include <string>
 #include <vector>
 
+#include "account/model/Billing.hpp"
 #include "database/Database.hpp"
-#include "domain/Billing.hpp"
 #include "repositories/CrudBase.hpp"
 #include "repositories/RepoErrors.hpp"
 #include "repositories/SqlErrors.hpp"

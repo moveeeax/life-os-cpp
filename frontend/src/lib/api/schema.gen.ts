@@ -1538,7 +1538,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         name: string;
-                        /** @description Bitmask — see Domain::Permission::k* in src/domain/Role.hpp */
+                        /** @description Bitmask — see Domain::Permission::k* in src/account/model/Role.hpp */
                         permissions: number;
                         /** @default false */
                         is_default?: boolean;

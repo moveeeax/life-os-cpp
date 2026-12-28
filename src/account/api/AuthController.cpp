@@ -1,11 +1,11 @@
 /**
  * @file AuthController.cpp
- * @brief Bodies for src/api/AuthController.hpp — compiled once into
+ * @brief Bodies for src/account/api/AuthController.hpp — compiled once into
  *        app_core. Contract notes are documented on
  *        the declarations in the header.
  */
 
-#include "api/AuthController.hpp"
+#include "account/api/AuthController.hpp"
 
 #include <cstdint>
 
@@ -13,14 +13,14 @@
 
 #include <nlohmann/json.hpp>
 
+#include "account/data/RoleRepository.hpp"
+#include "account/data/UserRepository.hpp"
 #include "ani/Settings.hpp"
 #include "ani/pods/Lifecycle.hpp"
 #include "cache/Cache.hpp"
 #include "email/AccountEmails.hpp"
 #include "http/HandlerSupport.hpp"
 #include "http/Validation.hpp"
-#include "repositories/RoleRepository.hpp"
-#include "repositories/UserRepository.hpp"
 #include "security/Audit.hpp"
 #include "security/Jwt.hpp"
 #include "security/Password.hpp"

@@ -18,10 +18,10 @@
 
 #include <nlohmann/json.hpp>
 
+#include "account/model/Role.hpp"
 #include "ani/api/AniCuesController.hpp"
 #include "ani/tools/CueTools.hpp"
 #include "database/Database.hpp"
-#include "domain/Role.hpp"
 #include "test_helpers.hpp"
 
 using json = nlohmann::json;

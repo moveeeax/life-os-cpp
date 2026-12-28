@@ -842,7 +842,7 @@ Public reads go through `S3_PUBLIC_BASE_URL` anonymously and are not
 affected.
 
 `PAYPAL_CLIENT_SECRET` is the OAuth client secret of the PayPal REST calls
-(`src/billing/PayPalClient.hpp`: order create and capture, webhook
+(`src/account/billing/PayPalClient.hpp`: order create and capture, webhook
 signature verification). Create the new secret in the PayPal app settings,
 put it in the Secret, roll, then retire the old one. While the pods still
 hold a revoked secret every top-up capture and every webhook verification

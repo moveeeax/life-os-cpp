@@ -3,7 +3,7 @@
  * @brief User row.
  *
  * Domain-only — no SQL here, no password hashing here, no JWT here.
- * Persistence lives in src/repositories/UserRepository.hpp; password
+ * Persistence lives in src/account/data/UserRepository.hpp; password
  * hashing in src/security/Password.hpp.
  */
 
@@ -14,7 +14,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "domain/Role.hpp"
+#include "account/model/Role.hpp"
 
 namespace Domain {
 

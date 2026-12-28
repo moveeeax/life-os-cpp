@@ -19,9 +19,9 @@
 
 #include <nlohmann/json.hpp>
 
+#include "account/model/Role.hpp"
 #include "cache/Cache.hpp"
 #include "database/Database.hpp"
-#include "domain/Role.hpp"
 #include "modules/now/api/TodayController.hpp"
 #include "modules/now/data/NoteRepository.hpp"
 #include "modules/now/domain/Weather.hpp"

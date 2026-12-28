@@ -25,8 +25,8 @@
 
 #include <nlohmann/json.hpp>
 
+#include "account/model/Role.hpp"
 #include "database/Database.hpp"
-#include "domain/Role.hpp"
 #include "modules/habits/api/HabitsController.hpp"
 #include "modules/habits/data/Days.hpp"
 #include "modules/now/api/TodayController.hpp"

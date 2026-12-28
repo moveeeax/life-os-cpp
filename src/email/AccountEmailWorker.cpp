@@ -14,8 +14,8 @@
 
 #include <nlohmann/json.hpp>
 
-#include "domain/User.hpp"
-#include "repositories/UserRepository.hpp"
+#include "account/data/UserRepository.hpp"
+#include "account/model/User.hpp"
 
 namespace Email::AccountEmails {
 

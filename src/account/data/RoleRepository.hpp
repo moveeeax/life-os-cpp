@@ -11,8 +11,8 @@
 #include <string>
 #include <vector>
 
+#include "account/model/Role.hpp"
 #include "database/Database.hpp"
-#include "domain/Role.hpp"
 #include "repositories/CrudBase.hpp"
 #include "repositories/RepoErrors.hpp"
 #include "repositories/SqlErrors.hpp"

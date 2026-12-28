@@ -16,8 +16,8 @@
 
 #include <nlohmann/json.hpp>
 
+#include "account/model/Role.hpp"
 #include "database/Database.hpp"
-#include "domain/Role.hpp"
 #include "jobs/Jobs.hpp"
 #include "jobs/Outbox.hpp"
 #include "modules/tasks/api/TasksController.hpp"

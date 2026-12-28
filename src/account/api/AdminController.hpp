@@ -30,7 +30,7 @@
 
 #include <nlohmann/json_fwd.hpp>
 
-#include "domain/Role.hpp"
+#include "account/model/Role.hpp"
 
 namespace Api {
 

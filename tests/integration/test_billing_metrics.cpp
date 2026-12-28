@@ -27,14 +27,14 @@
 
 #include <nlohmann/json.hpp>
 
-#include "api/AdminBillingController.hpp"
-#include "billing/PayPalClient.hpp"
-#include "billing/Wallet.hpp"
+#include "account/api/AdminBillingController.hpp"
+#include "account/billing/PayPalClient.hpp"
+#include "account/billing/Wallet.hpp"
+#include "account/data/BillingRepository.hpp"
+#include "account/data/RoleRepository.hpp"
+#include "account/data/UserRepository.hpp"
+#include "account/model/Billing.hpp"
 #include "database/Database.hpp"
-#include "domain/Billing.hpp"
-#include "repositories/BillingRepository.hpp"
-#include "repositories/RoleRepository.hpp"
-#include "repositories/UserRepository.hpp"
 #include "security/Auth.hpp"
 #include "test_helpers.hpp"
 

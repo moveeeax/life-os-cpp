@@ -20,11 +20,11 @@
 
 #include <nlohmann/json.hpp>
 
-#include "api/AccountController.hpp"
-#include "api/AuthController.hpp"
-#include "repositories/ApiKeyRepository.hpp"
-#include "repositories/RoleRepository.hpp"
-#include "repositories/UserRepository.hpp"
+#include "account/api/AccountController.hpp"
+#include "account/api/AuthController.hpp"
+#include "account/data/ApiKeyRepository.hpp"
+#include "account/data/RoleRepository.hpp"
+#include "account/data/UserRepository.hpp"
 #include "security/ApiKeys.hpp"
 #include "security/Auth.hpp"
 #include "security/Jwt.hpp"

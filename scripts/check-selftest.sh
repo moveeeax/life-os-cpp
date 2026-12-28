@@ -257,11 +257,11 @@ break_unlinked_controller() {
     python3 - "$1/src/api/Api.hpp" <<'PY'
 import sys
 path = sys.argv[1]
-line = '#include "api/AuthController.hpp"\n'
+line = '#include "api/HealthController.hpp"\n'
 with open(path, encoding="utf-8") as fh:
     text = fh.read()
 if line not in text:
-    sys.exit("break_unlinked_controller: %s does not include AuthController.hpp" % path)
+    sys.exit("break_unlinked_controller: %s does not include HealthController.hpp" % path)
 with open(path, "w", encoding="utf-8") as fh:
     fh.write(text.replace(line, ""))
 PY
@@ -882,7 +882,7 @@ run_case rogue-controller-route check-routes-registered.sh break_rogue_controlle
 run_case unlinked-controller check-routes-registered.sh break_unlinked_controller \
     "src" \
     'CONTROLLER(S) not included by src/api/Api.hpp' \
-    'api/AuthController.hpp'
+    'api/HealthController.hpp'
 
 run_case unlinked-module-controller check-routes-registered.sh break_unlinked_module_controller \
     "src" \

@@ -20,6 +20,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include "account/model/Role.hpp"
 #include "ani/api/AniHookController.hpp"
 #include "ani/api/AniSettingsController.hpp"
 #include "ani/data/AgentRepository.hpp"
@@ -27,7 +28,6 @@
 #include "ani/data/InboxRepository.hpp"
 #include "cache/Cache.hpp"
 #include "database/Database.hpp"
-#include "domain/Role.hpp"
 #include "jobs/Jobs.hpp"
 #include "test_helpers.hpp"
 

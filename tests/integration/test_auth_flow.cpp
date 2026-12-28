@@ -26,9 +26,9 @@
 
 #include <nlohmann/json.hpp>
 
-#include "api/AuthController.hpp"
+#include "account/api/AuthController.hpp"
+#include "account/data/UserRepository.hpp"
 #include "database/Database.hpp"
-#include "repositories/UserRepository.hpp"
 #include "security/Jwt.hpp"
 #include "security/Password.hpp"
 #include "security/SessionStore.hpp"

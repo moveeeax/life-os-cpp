@@ -17,8 +17,8 @@
 
 #include <nlohmann/json.hpp>
 
+#include "account/model/Role.hpp"
 #include "database/Database.hpp"
-#include "domain/Role.hpp"
 #include "modules/medical/api/MedicalController.hpp"
 #include "test_helpers.hpp"
 

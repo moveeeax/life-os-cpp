@@ -1,11 +1,11 @@
 /**
  * @file AdminBillingController.cpp
- * @brief Bodies for src/api/AdminBillingController.hpp — compiled once into
+ * @brief Bodies for src/account/api/AdminBillingController.hpp — compiled once into
  *        app_core. Contract and money-critical notes are documented on the
  *        declarations in the header.
  */
 
-#include "api/AdminBillingController.hpp"
+#include "account/api/AdminBillingController.hpp"
 
 #include <cstdint>
 #include <limits>
@@ -14,16 +14,16 @@
 
 #include <nlohmann/json.hpp>
 
-#include "billing/Wallet.hpp"
-#include "domain/Billing.hpp"
+#include "account/billing/Wallet.hpp"
+#include "account/data/BillingMetricsRepository.hpp"
+#include "account/data/BillingRepository.hpp"
+#include "account/data/UserRepository.hpp"
+#include "account/model/Billing.hpp"
 #include "email/BillingEmails.hpp"
 #include "http/Guards.hpp"
 #include "http/HandlerSupport.hpp"
 #include "http/RequestUtils.hpp"
 #include "http/Validation.hpp"
-#include "repositories/BillingMetricsRepository.hpp"
-#include "repositories/BillingRepository.hpp"
-#include "repositories/UserRepository.hpp"
 #include "security/Audit.hpp"
 #include "security/Auth.hpp"
 #include "utils/ErrorResponse.hpp"

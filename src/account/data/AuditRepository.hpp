@@ -12,8 +12,8 @@
 #include <string>
 #include <vector>
 
+#include "account/model/AuditEntry.hpp"
 #include "database/Database.hpp"
-#include "domain/AuditEntry.hpp"
 #include "repositories/CrudBase.hpp"
 
 namespace Repositories {

@@ -28,7 +28,7 @@ FUNCTION touch_updated_at()` — don't duplicate the function per table; see
 
 ## 2. Domain DTO — `src/domain/<Entity>.hpp`
 
-Model after `src/domain/User.hpp` / `Role.hpp`. Three things, and **every
+Model after `src/account/model/User.hpp` / `Role.hpp`. Three things, and **every
 field appears in all three** — keep them in sync:
 
 - the `struct` fields (use `std::optional<T>` for nullable columns);
@@ -230,5 +230,5 @@ The scaffolding scripts are the entry points:
 | Check `tests/e2e/openapi.gen.json` is regenerated | `./scripts/check-openapi-gen-fresh.sh` |
 | Validate Helm render | `make helm-validate` |
 | Must-not-lose event dispatch (outbox vs after-response) | `src/jobs/Outbox.hpp` (doc comment is the decision guide; gotcha 20 above has the worked example) |
-| Money / ledger / payment-provider reference | `src/billing/Wallet.hpp` (billing module: append-only ledger, idempotent capture/refund/spend — spend is reference-keyed via migration 009's partial unique index, no HTTP endpoint (charging is application-specific), integer-only money; best-effort emails in `src/email/BillingEmails.hpp`) |
+| Money / ledger / payment-provider reference | `src/account/billing/Wallet.hpp` (billing module: append-only ledger, idempotent capture/refund/spend — spend is reference-keyed via migration 009's partial unique index, no HTTP endpoint (charging is application-specific), integer-only money; best-effort emails in `src/email/BillingEmails.hpp`) |
 | Architecture decisions | `docs/ARCHITECTURE.md` |

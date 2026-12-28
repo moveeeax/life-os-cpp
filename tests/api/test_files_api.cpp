@@ -22,8 +22,8 @@
 
 #include <nlohmann/json.hpp>
 
+#include "account/model/Role.hpp"
 #include "database/Database.hpp"
-#include "domain/Role.hpp"
 #include "modules/files/api/FilesController.hpp"
 #include "modules/files/jobs/Sweep.hpp"
 #include "storage/ObjectStore.hpp"

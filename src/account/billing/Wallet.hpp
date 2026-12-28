@@ -76,7 +76,7 @@
 #include <string>
 #include <vector>
 
-#include "domain/Billing.hpp"
+#include "account/model/Billing.hpp"
 #include "repositories/RepoErrors.hpp"
 
 namespace Billing {

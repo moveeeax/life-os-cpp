@@ -16,12 +16,12 @@
 
 #include <nlohmann/json.hpp>
 
+#include "account/data/RoleRepository.hpp"
+#include "account/data/UserRepository.hpp"
 #include "cache/Cache.hpp"
 #include "email/AccountEmailWorker.hpp"
 #include "email/GenericEmail.hpp"
 #include "jobs/Jobs.hpp"
-#include "repositories/RoleRepository.hpp"
-#include "repositories/UserRepository.hpp"
 #include "test_helpers.hpp"
 
 using json = nlohmann::json;

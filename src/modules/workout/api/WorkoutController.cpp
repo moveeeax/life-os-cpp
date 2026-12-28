@@ -16,7 +16,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "domain/Role.hpp"
+#include "account/model/Role.hpp"
 #include "http/FieldChecks.hpp"
 #include "http/Guards.hpp"
 #include "http/HandlerSupport.hpp"

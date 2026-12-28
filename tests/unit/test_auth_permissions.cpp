@@ -11,7 +11,7 @@
 
 #include <gtest/gtest.h>
 
-#include "domain/Role.hpp"
+#include "account/model/Role.hpp"
 #include "security/Auth.hpp"
 
 // The two duplicated copies of the sentinel must stay equal.

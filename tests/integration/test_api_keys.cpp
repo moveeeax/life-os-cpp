@@ -13,11 +13,11 @@
 
 #include <nlohmann/json.hpp>
 
-#include "api/ApiKeyController.hpp"
+#include "account/api/ApiKeyController.hpp"
+#include "account/data/RoleRepository.hpp"
+#include "account/data/UserRepository.hpp"
+#include "account/model/Role.hpp"
 #include "database/Database.hpp"
-#include "domain/Role.hpp"
-#include "repositories/RoleRepository.hpp"
-#include "repositories/UserRepository.hpp"
 #include "security/ApiKeys.hpp"
 #include "test_helpers.hpp"
 

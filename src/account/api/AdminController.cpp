@@ -1,23 +1,23 @@
 /**
  * @file AdminController.cpp
- * @brief Bodies for src/api/AdminController.hpp — compiled once into
+ * @brief Bodies for src/account/api/AdminController.hpp — compiled once into
  *        app_core. The route list, self-protection rules and helper
  *        contracts are documented on the declarations in the header.
  */
 
-#include "api/AdminController.hpp"
+#include "account/api/AdminController.hpp"
 
 #include <cstdint>
 
 #include <nlohmann/json.hpp>
 
+#include "account/data/RoleRepository.hpp"
+#include "account/data/UserRepository.hpp"
 #include "email/AccountEmails.hpp"
 #include "http/Guards.hpp"
 #include "http/HandlerSupport.hpp"
 #include "http/RequestUtils.hpp"
 #include "http/Validation.hpp"
-#include "repositories/RoleRepository.hpp"
-#include "repositories/UserRepository.hpp"
 #include "security/Audit.hpp"
 #include "security/Auth.hpp"
 #include "security/Password.hpp"

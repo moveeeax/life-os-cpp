@@ -2050,7 +2050,7 @@ components:
         created_at:  { type: integer, format: int64, description: Epoch seconds }
         updated_at:  { type: integer, format: int64, description: Epoch seconds }
 
-    # Mirrors Domain::to_json(ApiKey) in src/domain/ApiKey.hpp. key_hash
+    # Mirrors Domain::to_json(ApiKey) in src/account/model/ApiKey.hpp. key_hash
     # never leaves the database.
     ApiKey:
       type: object
@@ -2083,7 +2083,7 @@ components:
           properties:
             key: { type: string, description: The plaintext key (cpk_...); shown only in this response }
 
-    # Mirrors Domain::to_json(Role) in src/domain/Role.hpp.
+    # Mirrors Domain::to_json(Role) in src/account/model/Role.hpp.
     Role:
       type: object
       required: [id, name, permissions, is_default]
@@ -2093,7 +2093,7 @@ components:
         permissions: { type: integer, description: Bitmask — Domain::Permission::k* }
         is_default:  { type: boolean }
 
-    # Mirrors Domain::to_json(User) in src/domain/User.hpp.
+    # Mirrors Domain::to_json(User) in src/account/model/User.hpp.
     # `role` is only present when the row was loaded with its role joined.
     User:
       type: object
@@ -2232,7 +2232,7 @@ components:
         user:    { $ref: '#/components/schemas/User' }
         message: { type: string }
 
-    # Mirrors Domain::to_json(Package) in src/domain/Billing.hpp.
+    # Mirrors Domain::to_json(Package) in src/account/model/Billing.hpp.
     BillingPackage:
       type: object
       required: [id, title, amount_cents, credits, active, sort, created_at, updated_at]
@@ -2262,7 +2262,7 @@ components:
         min_amount_cents: { type: integer, format: int64, description: Minimum accepted amount_cents for a custom top-up }
         max_amount_cents: { type: integer, format: int64, description: Maximum accepted amount_cents for a custom top-up }
 
-    # Mirrors Domain::to_json(WalletEntry) in src/domain/Billing.hpp — the
+    # Mirrors Domain::to_json(WalletEntry) in src/account/model/Billing.hpp — the
     # full internal/admin shape, INCLUDING created_by. Not used by the
     # user-facing GET /api/v1/billing/wallet response — see PublicWalletEntry.
     WalletEntry:
@@ -4495,7 +4495,7 @@ paths:
               required: [name, permissions]
               properties:
                 name:        { type: string, minLength: 1, maxLength: 64 }
-                permissions: { type: integer, description: Bitmask — see Domain::Permission::k* in src/domain/Role.hpp }
+                permissions: { type: integer, description: Bitmask — see Domain::Permission::k* in src/account/model/Role.hpp }
                 is_default:  { type: boolean, default: false }
       responses:
         '201':

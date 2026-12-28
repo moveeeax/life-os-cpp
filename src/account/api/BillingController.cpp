@@ -1,11 +1,11 @@
 /**
  * @file BillingController.cpp
- * @brief Bodies for src/api/BillingController.hpp — compiled once into
+ * @brief Bodies for src/account/api/BillingController.hpp — compiled once into
  *        app_core. Contract, security invariants and the webhook's
  *        200/401/5xx rules are documented on the declarations in the header.
  */
 
-#include "api/BillingController.hpp"
+#include "account/api/BillingController.hpp"
 
 #include <stdexcept>
 #include <string_view>
@@ -14,14 +14,14 @@
 
 #include <nlohmann/json.hpp>
 
-#include "billing/PayPalClient.hpp"
+#include "account/billing/PayPalClient.hpp"
+#include "account/data/BillingRepository.hpp"
+#include "account/data/UserRepository.hpp"
 #include "email/BillingEmails.hpp"
 #include "http/Guards.hpp"
 #include "http/HandlerSupport.hpp"
 #include "http/RequestUtils.hpp"
 #include "http/Validation.hpp"
-#include "repositories/BillingRepository.hpp"
-#include "repositories/UserRepository.hpp"
 #include "utils/Config.hpp"
 #include "utils/ErrorResponse.hpp"
 #include "utils/Modules.hpp"

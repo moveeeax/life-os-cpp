@@ -12,8 +12,8 @@
 #include <string>
 #include <vector>
 
+#include "account/model/ApiKey.hpp"
 #include "database/Database.hpp"
-#include "domain/ApiKey.hpp"
 
 namespace Repositories {
 

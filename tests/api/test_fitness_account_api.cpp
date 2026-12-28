@@ -14,9 +14,9 @@
 
 #include <nlohmann/json.hpp>
 
+#include "account/model/Role.hpp"
 #include "cache/Cache.hpp"
 #include "database/Database.hpp"
-#include "domain/Role.hpp"
 #include "fitness/FakeHttpTransport.hpp"
 #include "modules/fitness/api/FitnessController.hpp"
 #include "modules/fitness/data/MiAccountRepository.hpp"

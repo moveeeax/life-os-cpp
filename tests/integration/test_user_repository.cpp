@@ -10,9 +10,9 @@
 
 #include <gtest/gtest.h>
 
+#include "account/data/UserRepository.hpp"
 #include "database/Database.hpp"
 #include "repositories/SqlErrors.hpp"
-#include "repositories/UserRepository.hpp"
 #include "test_helpers.hpp"
 
 namespace {
