@@ -14,10 +14,10 @@
 
 #include <nlohmann/json.hpp>
 
-#include "database/Database.hpp"
 #include "modules/goals/data/Errors.hpp"
 #include "modules/goals/data/GoalRepository.hpp"
 #include "modules/tasks/data/TaskRepository.hpp"
+#include "platform/database/Database.hpp"
 #include "test_helpers.hpp"
 
 namespace {

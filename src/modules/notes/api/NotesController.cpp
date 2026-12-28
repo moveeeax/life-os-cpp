@@ -30,9 +30,9 @@
 #include "modules/practice/data/DealRepository.hpp"
 #include "modules/tasks/data/ProjectRepository.hpp"
 #include "modules/tasks/data/TaskRepository.hpp"
-#include "utils/ErrorResponse.hpp"
-#include "utils/Modules.hpp"
-#include "utils/Utf8.hpp"
+#include "platform/utils/ErrorResponse.hpp"
+#include "platform/utils/Modules.hpp"
+#include "platform/utils/Utf8.hpp"
 
 namespace Api {
 

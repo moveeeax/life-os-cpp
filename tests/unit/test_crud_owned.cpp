@@ -28,8 +28,8 @@
 
 #include <gtest/gtest.h>
 
-#include "database/Database.hpp"
-#include "repositories/CrudBase.hpp"
+#include "platform/database/CrudBase.hpp"
+#include "platform/database/Database.hpp"
 
 namespace {
 

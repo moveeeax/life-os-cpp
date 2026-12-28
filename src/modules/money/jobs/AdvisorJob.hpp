@@ -22,9 +22,6 @@
 
 #include <nlohmann/json.hpp>
 
-#include "jobs/Jobs.hpp"
-#include "jobs/RowJob.hpp"
-#include "llm/Chat.hpp"
 #include "modules/money/data/AccountRepository.hpp"
 #include "modules/money/data/AdvisorReportRepository.hpp"
 #include "modules/money/data/CategoryRepository.hpp"
@@ -32,9 +29,12 @@
 #include "modules/money/data/SettingsRepository.hpp"
 #include "modules/money/domain/Llm.hpp"
 #include "modules/money/domain/Period.hpp"
-#include "net/Http.hpp"
-#include "utils/Modules.hpp"
-#include "utils/Utf8.hpp"
+#include "platform/jobs/Jobs.hpp"
+#include "platform/jobs/RowJob.hpp"
+#include "platform/llm/Chat.hpp"
+#include "platform/net/Http.hpp"
+#include "platform/utils/Modules.hpp"
+#include "platform/utils/Utf8.hpp"
 
 namespace Jobs::MoneyAdvisor {
 

@@ -10,7 +10,7 @@
 #include "ani/tools/ActionKit.hpp"
 #include "ani/tools/SiteApi.hpp"
 #include "modules/telegram/domain/Gateway.hpp"
-#include "utils/Crypto.hpp"
+#include "platform/utils/Crypto.hpp"
 
 namespace Agent::Actions::detail {
 

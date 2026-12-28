@@ -11,8 +11,8 @@
 #include <optional>
 #include <string>
 
-#include "utils/Config.hpp"
-#include "utils/ConfigKeys.hpp"
+#include "platform/utils/Config.hpp"
+#include "platform/utils/ConfigKeys.hpp"
 
 namespace Github {
 
@@ -34,7 +34,7 @@ struct Settings {
     std::string client_id;
     std::string client_secret;
     std::string redirect_url;
-    /// The seal key of the users' tokens (utils/Seal.hpp).
+    /// The seal key of the users' tokens (platform/utils/Seal.hpp).
     std::string token_key;
 };
 

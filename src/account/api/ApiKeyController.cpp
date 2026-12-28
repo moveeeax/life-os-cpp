@@ -13,8 +13,8 @@
 #include "http/Guards.hpp"
 #include "http/HandlerSupport.hpp"
 #include "http/Validation.hpp"
-#include "security/ApiKeys.hpp"
-#include "utils/ErrorResponse.hpp"
+#include "platform/security/ApiKeys.hpp"
+#include "platform/utils/ErrorResponse.hpp"
 
 namespace Api {
 

@@ -12,7 +12,7 @@
 
 #include <gtest/gtest.h>
 
-#include "utils/Base64.hpp"
+#include "platform/utils/Base64.hpp"
 
 namespace {
 

@@ -14,14 +14,14 @@
 
 #include <nlohmann/json.hpp>
 
-#include "cache/Cache.hpp"
 #include "http/Guards.hpp"
 #include "http/HandlerSupport.hpp"
-#include "jobs/Jobs.hpp"
 #include "modules/leetcode/data/ProfileRepository.hpp"
 #include "modules/leetcode/domain/Sync.hpp"
-#include "repositories/Zones.hpp"
-#include "utils/ErrorResponse.hpp"
+#include "platform/cache/Cache.hpp"
+#include "platform/database/Zones.hpp"
+#include "platform/jobs/Jobs.hpp"
+#include "platform/utils/ErrorResponse.hpp"
 
 namespace Api {
 

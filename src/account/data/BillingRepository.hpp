@@ -22,10 +22,10 @@
 #include <vector>
 
 #include "account/model/Billing.hpp"
-#include "database/Database.hpp"
-#include "repositories/CrudBase.hpp"
-#include "repositories/RepoErrors.hpp"
-#include "repositories/SqlErrors.hpp"
+#include "platform/database/CrudBase.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/database/RepoErrors.hpp"
+#include "platform/database/SqlErrors.hpp"
 
 namespace Repositories {
 

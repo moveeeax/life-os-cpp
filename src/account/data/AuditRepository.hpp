@@ -13,8 +13,8 @@
 #include <vector>
 
 #include "account/model/AuditEntry.hpp"
-#include "database/Database.hpp"
-#include "repositories/CrudBase.hpp"
+#include "platform/database/CrudBase.hpp"
+#include "platform/database/Database.hpp"
 
 namespace Repositories {
 

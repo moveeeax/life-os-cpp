@@ -17,18 +17,18 @@
 
 #include <nlohmann/json.hpp>
 
-#include "cache/Cache.hpp"
-#include "database/Database.hpp"
-#include "jobs/Job.hpp"
-#include "jobs/Jobs.hpp"
 #include "modules/github/data/LinkRepository.hpp"
 #include "modules/github/data/MuteRepository.hpp"
 #include "modules/github/data/RepoRepository.hpp"
 #include "modules/github/domain/Settings.hpp"
 #include "modules/github/jobs/Sync.hpp"
-#include "net/Http.hpp"
+#include "platform/cache/Cache.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/jobs/Job.hpp"
+#include "platform/jobs/Jobs.hpp"
+#include "platform/net/Http.hpp"
+#include "platform/utils/Seal.hpp"
 #include "test_helpers.hpp"
-#include "utils/Seal.hpp"
 
 namespace {
 

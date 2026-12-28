@@ -31,13 +31,6 @@
 #include "ani/chat/TelegramPoll.hpp"
 #include "ani/chat/Turn.hpp"
 #include "ani/pods/Lifecycle.hpp"
-#include "cache/Cache.hpp"
-#include "database/Database.hpp"
-#include "database/Migrations.hpp"
-#include "email/Mailer.hpp"
-#include "jobs/Jobs.hpp"
-#include "jobs/Outbox.hpp"
-#include "jobs/Tick.hpp"
 #include "modules/files/jobs/Sweep.hpp"
 #include "modules/fitness/jobs/SyncJob.hpp"
 #include "modules/github/domain/Settings.hpp"
@@ -47,13 +40,20 @@
 #include "modules/now/jobs/MediaSweep.hpp"
 #include "modules/tasks/domain/Tasks.hpp"
 #include "modules/telegram/domain/Gateway.hpp"
-#include "observability/Observability.hpp"
-#include "security/Auth.hpp"
-#include "security/Idempotency.hpp"
-#include "security/RateLimit.hpp"
-#include "utils/Pg.hpp"
-#include "utils/Retry.hpp"
-#include "utils/Strings.hpp"
+#include "platform/cache/Cache.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/database/Migrations.hpp"
+#include "platform/email/Mailer.hpp"
+#include "platform/jobs/Jobs.hpp"
+#include "platform/jobs/Outbox.hpp"
+#include "platform/jobs/Tick.hpp"
+#include "platform/observability/Observability.hpp"
+#include "platform/security/Auth.hpp"
+#include "platform/security/Idempotency.hpp"
+#include "platform/security/RateLimit.hpp"
+#include "platform/utils/Pg.hpp"
+#include "platform/utils/Retry.hpp"
+#include "platform/utils/Strings.hpp"
 #include "version.hpp"
 
 namespace Core {
@@ -62,7 +62,7 @@ namespace {
 // The one startup run of the scheduled ticks (fitness sync, money rates,
 // money advisor): late enough for the event loop and the pools to be up.
 constexpr std::chrono::milliseconds kScheduleFirstRun{std::chrono::seconds(30)};
-// How long the marker of a minute's tick job lives (jobs/Tick.hpp): a lost job holds its type this long.
+// How long the marker of a minute's tick job lives (platform/jobs/Tick.hpp): a lost job holds its type this long.
 constexpr long kMinuteTickMarkerSeconds = 600;
 }  // namespace
 
@@ -793,7 +793,8 @@ void Application::register_telegram_schedule_() {
             return;
         }
         try {
-            // One poll queued or running at a time (jobs/Tick.hpp): ticks of a worker that is down do not pile up.
+            // One poll queued or running at a time (platform/jobs/Tick.hpp): ticks of a worker that is down do not pile
+            // up.
             Jobs::Tick::submit(Agent::TelegramPoll::kPollJob, nlohmann::json::object(), kMinuteTickMarkerSeconds);
         } catch (const std::exception& e) {
             spdlog::warn("telegram poll tick failed: {}", e.what());

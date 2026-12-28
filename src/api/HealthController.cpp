@@ -14,7 +14,7 @@
 #include <nlohmann/json.hpp>
 
 #include "api/Endpoints.hpp"
-#include "utils/ErrorResponse.hpp"
+#include "platform/utils/ErrorResponse.hpp"
 
 namespace Api {
 

@@ -13,7 +13,7 @@
 #include <string>
 #include <vector>
 
-#include "database/Database.hpp"
+#include "platform/database/Database.hpp"
 
 namespace Repositories::Money {
 

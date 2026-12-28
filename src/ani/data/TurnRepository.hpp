@@ -18,8 +18,8 @@
 #include <nlohmann/json.hpp>
 
 #include "ani/data/ActionRepository.hpp"
-#include "database/Database.hpp"
-#include "repositories/SqlTime.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/database/SqlTime.hpp"
 
 namespace Repositories::Agent {
 

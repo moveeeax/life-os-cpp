@@ -14,14 +14,14 @@
 #include <nlohmann/json.hpp>
 
 #include "core/JobHandlers.hpp"
-#include "database/Database.hpp"
-#include "jobs/Dispatcher.hpp"
 #include "modules/tasks/data/Errors.hpp"
 #include "modules/tasks/data/InboxRepository.hpp"
 #include "modules/tasks/data/ParseJobRepository.hpp"
 #include "modules/tasks/data/TaskRepository.hpp"
 #include "modules/tasks/jobs/ParseJob.hpp"
-#include "net/Http.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/jobs/Dispatcher.hpp"
+#include "platform/net/Http.hpp"
 #include "test_helpers.hpp"
 
 using json = nlohmann::json;

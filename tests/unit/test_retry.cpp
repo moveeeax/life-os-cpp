@@ -4,7 +4,7 @@
 
 #include <gtest/gtest.h>
 
-#include "utils/Retry.hpp"
+#include "platform/utils/Retry.hpp"
 
 namespace {
 

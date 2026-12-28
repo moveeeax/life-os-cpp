@@ -8,7 +8,6 @@
 #include <pqxx/pqxx>
 #include <set>
 
-#include "database/Database.hpp"
 #include "modules/fitness/data/ActivityRepository.hpp"
 #include "modules/fitness/data/BodyRepository.hpp"
 #include "modules/fitness/data/RawRepository.hpp"
@@ -16,7 +15,8 @@
 #include "modules/fitness/data/SleepRepository.hpp"
 #include "modules/fitness/data/WorkoutRepository.hpp"
 #include "modules/fitness/xiaomi/Normalize.hpp"
-#include "utils/Date.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/utils/Date.hpp"
 
 namespace Sync {
 

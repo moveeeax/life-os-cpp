@@ -10,9 +10,9 @@
 #include <gtest/gtest.h>
 
 #include "InMemoryCache.hpp"
-#include "cache/Cache.hpp"
-#include "security/SessionStore.hpp"
-#include "utils/Time.hpp"
+#include "platform/cache/Cache.hpp"
+#include "platform/security/SessionStore.hpp"
+#include "platform/utils/Time.hpp"
 
 class SessionStoreTest : public ::testing::Test {
 protected:

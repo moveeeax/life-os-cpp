@@ -21,7 +21,6 @@
 
 #include <nlohmann/json.hpp>
 
-#include "cache/Cache.hpp"
 #include "modules/fitness/data/MiAccountRepository.hpp"
 #include "modules/fitness/xiaomi/CloudClient.hpp"
 #include "modules/fitness/xiaomi/Credentials.hpp"
@@ -30,8 +29,9 @@
 #include "modules/fitness/xiaomi/QrLogin.hpp"
 #include "modules/fitness/xiaomi/RegionDetect.hpp"
 #include "modules/fitness/xiaomi/Service.hpp"
-#include "utils/Crypto.hpp"
-#include "utils/Date.hpp"
+#include "platform/cache/Cache.hpp"
+#include "platform/utils/Crypto.hpp"
+#include "platform/utils/Date.hpp"
 
 namespace Fitness::Link {
 

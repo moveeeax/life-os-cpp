@@ -25,14 +25,14 @@
 #include <nlohmann/json.hpp>
 
 #include "account/model/Role.hpp"
-#include "database/Database.hpp"
 #include "modules/github/api/GithubController.hpp"
 #include "modules/github/data/LinkRepository.hpp"
 #include "modules/github/data/RepoRepository.hpp"
 #include "modules/github/domain/Rules.hpp"
 #include "modules/now/api/TodayController.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/utils/Time.hpp"
 #include "test_helpers.hpp"
-#include "utils/Time.hpp"
 
 using json = nlohmann::json;
 using namespace drogon;

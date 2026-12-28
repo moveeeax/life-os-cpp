@@ -10,7 +10,7 @@
 #include <drogon/HttpRequest.h>
 #include <gtest/gtest.h>
 
-#include "security/RateLimit.hpp"
+#include "platform/security/RateLimit.hpp"
 
 using namespace drogon;
 

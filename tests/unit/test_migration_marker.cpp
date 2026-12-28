@@ -7,7 +7,7 @@
 
 #include <gtest/gtest.h>
 
-#include "database/Migrations.hpp"
+#include "platform/database/Migrations.hpp"
 
 TEST(MigrationMarkerTest, DetectsMarkerOnFirstLine) {
     EXPECT_TRUE(Migrations::has_no_transaction_marker(

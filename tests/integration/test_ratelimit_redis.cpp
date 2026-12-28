@@ -11,8 +11,8 @@
 
 #include <gtest/gtest.h>
 
-#include "cache/Cache.hpp"
-#include "security/RateLimit.hpp"
+#include "platform/cache/Cache.hpp"
+#include "platform/security/RateLimit.hpp"
 #include "test_helpers.hpp"
 
 namespace RL = Security::RateLimit;

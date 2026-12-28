@@ -8,7 +8,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "webhooks/Webhooks.hpp"
+#include "platform/webhooks/Webhooks.hpp"
 
 using json = nlohmann::json;
 

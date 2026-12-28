@@ -36,9 +36,9 @@
 #include "modules/travel/data/SettingsRepository.hpp"
 #include "modules/travel/data/TripRepository.hpp"
 #include "modules/travel/domain/Days.hpp"
-#include "repositories/Zones.hpp"
-#include "utils/ErrorResponse.hpp"
-#include "utils/Modules.hpp"
+#include "platform/database/Zones.hpp"
+#include "platform/utils/ErrorResponse.hpp"
+#include "platform/utils/Modules.hpp"
 
 namespace Api {
 

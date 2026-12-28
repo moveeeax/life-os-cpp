@@ -5,7 +5,7 @@
 
 #include <gtest/gtest.h>
 
-#include "utils/Strings.hpp"
+#include "platform/utils/Strings.hpp"
 
 TEST(EmailMaskTest, KeepsFirstLocalCharAndDomain) {
     EXPECT_EQ(Utils::Strings::mask_email("john.doe@example.com"), "j***@example.com");

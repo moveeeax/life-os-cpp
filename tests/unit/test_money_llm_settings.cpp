@@ -13,8 +13,8 @@
 #include <nlohmann/json.hpp>
 
 #include "modules/money/domain/Llm.hpp"
+#include "platform/utils/Config.hpp"
 #include "test_helpers.hpp"
-#include "utils/Config.hpp"
 
 namespace {
 

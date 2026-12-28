@@ -19,9 +19,9 @@
 
 #include <nlohmann/json.hpp>
 
-#include "llm/Chat.hpp"
-#include "utils/Strings.hpp"
-#include "utils/Utf8.hpp"
+#include "platform/llm/Chat.hpp"
+#include "platform/utils/Strings.hpp"
+#include "platform/utils/Utf8.hpp"
 
 namespace Food::Parse {
 

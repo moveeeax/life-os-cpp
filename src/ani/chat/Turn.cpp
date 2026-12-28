@@ -31,11 +31,11 @@
 #include "ani/tools/FactTools.hpp"
 #include "ani/tools/Tools.hpp"
 #include "ani/tools/Toolset.hpp"
-#include "jobs/Job.hpp"
-#include "jobs/Jobs.hpp"
 #include "modules/now/domain/Voice.hpp"
-#include "net/Http.hpp"
-#include "utils/Utf8.hpp"
+#include "platform/jobs/Job.hpp"
+#include "platform/jobs/Jobs.hpp"
+#include "platform/net/Http.hpp"
+#include "platform/utils/Utf8.hpp"
 
 namespace Agent {
 

@@ -16,8 +16,6 @@
 #include <nlohmann/json.hpp>
 
 #include "core/JobHandlers.hpp"
-#include "database/Database.hpp"
-#include "jobs/Dispatcher.hpp"
 #include "modules/money/data/AccountRepository.hpp"
 #include "modules/money/data/CategoryRepository.hpp"
 #include "modules/money/data/CurrencyRepository.hpp"
@@ -25,8 +23,10 @@
 #include "modules/money/data/ParseJobRepository.hpp"
 #include "modules/money/data/TransactionRepository.hpp"
 #include "modules/money/jobs/ParseJob.hpp"
-#include "net/Http.hpp"
-#include "repositories/JobRows.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/database/JobRows.hpp"
+#include "platform/jobs/Dispatcher.hpp"
+#include "platform/net/Http.hpp"
 #include "test_helpers.hpp"
 
 using json = nlohmann::json;

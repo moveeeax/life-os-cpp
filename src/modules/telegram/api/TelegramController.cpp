@@ -24,11 +24,11 @@
 #include "http/Outbound.hpp"
 #include "modules/telegram/data/LinkRepository.hpp"
 #include "modules/telegram/domain/Gateway.hpp"
-#include "net/Http.hpp"
-#include "security/Audit.hpp"
-#include "security/Auth.hpp"
-#include "utils/ErrorResponse.hpp"
-#include "utils/Utf8.hpp"
+#include "platform/net/Http.hpp"
+#include "platform/security/Audit.hpp"
+#include "platform/security/Auth.hpp"
+#include "platform/utils/ErrorResponse.hpp"
+#include "platform/utils/Utf8.hpp"
 
 namespace Api {
 

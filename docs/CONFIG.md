@@ -199,7 +199,7 @@ For URL components: `REDIS_HOST`, `REDIS_PORT`.
 | `JOBS_VISIBILITY_TIMEOUT_SEC` | `jobs.visibility_timeout_sec` | int | `0` | Processing lease: a job whose worker dies is re-queued after this many seconds. The worker renews the lease of a running job every third of it, so a handler may run longer. `0` disables leases (legacy behaviour). Helm: `jobs.visibilityTimeoutSec` on the worker chart; production sets `300` (`deploy/values-worker-prod.yaml`) |
 | `JOBS_DLQ_METRIC_REFRESH_SEC` | `jobs.dlq_metric_refresh_sec` | int | `10` | Exports `jobs_dlq_depth{type="..."}` plus an aggregate `type="_total"` |
 | `JOBS_QUEUE_METRIC_REFRESH_SEC` | `jobs.queue_metric_refresh_sec` | int | `10` | Same bookkeeping for the waiting queue: `jobs_queue_depth{type="..."}` plus `type="_total"` |
-| `OUTBOX_DRAIN_INTERVAL_SEC` | `outbox.drain_interval_sec` | int | `0` | Transactional outbox (`src/jobs/Outbox.hpp`): how often the API pod relays `outbox` table rows to the job queue. `0` (default) disables draining — the pattern is opt-in; rows written via `Outbox::enqueue` sit in Postgres until a deploy enables this. Needs `jobs.enabled=true`. Helm: `outbox.drainIntervalSec` on the API chart; production sets `5` (`deploy/values-prod.yaml`) |
+| `OUTBOX_DRAIN_INTERVAL_SEC` | `outbox.drain_interval_sec` | int | `0` | Transactional outbox (`src/platform/jobs/Outbox.hpp`): how often the API pod relays `outbox` table rows to the job queue. `0` (default) disables draining — the pattern is opt-in; rows written via `Outbox::enqueue` sit in Postgres until a deploy enables this. Needs `jobs.enabled=true`. Helm: `outbox.drainIntervalSec` on the API chart; production sets `5` (`deploy/values-prod.yaml`) |
 | `DB_REPLICA_LAG_METRIC_REFRESH_SEC` | `database.replica_lag_metric_refresh_sec` | int | `15` | Refresh interval for the `db_replica_lag_seconds` gauge. Only registered when read replicas are configured (primary has no replay timestamp). |
 
 ## Billing module
@@ -335,7 +335,7 @@ three is empty).
 | `GITHUB_CLIENT_ID` | `github.client_id` | string | empty | The Client ID of the site's GitHub OAuth App (registered by the owner, docs/RUNBOOK.md "Register the OAuth App"). Sent to GitHub when the browser is redirected to the consent page and at the code exchange. |
 | `GITHUB_CLIENT_SECRET` | `github.client_secret` | string | empty | The app's client secret, shown once by GitHub. Used when a link is made (the code exchange) and undone (the revoke call at GitHub), never by the sync, so a rotation has no gap for the users. |
 | `GITHUB_REDIRECT_URL` | `github.redirect_url` | string | `https://life-os.tarassov.me/api/v1/github/oauth/callback` | Where GitHub sends the browser back with the code. Must equal the app's Authorization callback URL character for character, or the consent fails with `redirect_uri_mismatch`. The path is public (`api.public_paths`): the one-time state names the user, who must be the one signed in. The chart sets it from `github.redirectUrl`. |
-| `GITHUB_TOKEN_KEY` | `github.token_key` | string | empty | 32 random bytes, base64url without padding (`openssl rand -base64 32 \| tr '+/' '-_' \| tr -d '='`), that seal the users' GitHub tokens in `github_links` (utils/Seal.hpp). A key of its own, not `CALENDAR_TOKEN_KEY` or `MI_FITNESS_TOKEN_KEY`. No re-keying path: a new key drops every link and each user connects again (docs/RUNBOOK.md "Rotation"). |
+| `GITHUB_TOKEN_KEY` | `github.token_key` | string | empty | 32 random bytes, base64url without padding (`openssl rand -base64 32 \| tr '+/' '-_' \| tr -d '='`), that seal the users' GitHub tokens in `github_links` (platform/utils/Seal.hpp). A key of its own, not `CALENDAR_TOKEN_KEY` or `MI_FITNESS_TOKEN_KEY`. No re-keying path: a new key drops every link and each user connects again (docs/RUNBOOK.md "Rotation"). |
 
 ## Now module
 
@@ -381,7 +381,7 @@ chart) without `ANI_AGENT_UPSTREAM_KEY` and `ANI_AGENT_PROXY_URL`.
 | `GOOGLE_CALENDAR_CLIENT_ID` | `calendar.google.client_id` | string | empty | The Google OAuth Web client of the site (Secret `life-os-app`). Empty: Google Calendar is off. |
 | `GOOGLE_CALENDAR_CLIENT_SECRET` | `calendar.google.client_secret` | string | empty | Its secret (Secret `life-os-app`). |
 | `GOOGLE_CALENDAR_REDIRECT_URL` | `calendar.google.redirect_url` | string | `https://life-os.tarassov.me/api/v1/calendar/oauth/callback` | Where Google's consent comes back; must match the client's authorized redirect exactly. |
-| `CALENDAR_TOKEN_KEY` | `calendar.google.token_key` | string | empty | 32 random bytes, base64url without padding, that seal the users' refresh tokens (utils/Seal.hpp), in the Secret `life-os-app`; the API and the ani worker (Ani's calendar tools) read it. Changing it disconnects every calendar (docs/RUNBOOK.md, Rotate a secret). |
+| `CALENDAR_TOKEN_KEY` | `calendar.google.token_key` | string | empty | 32 random bytes, base64url without padding, that seal the users' refresh tokens (platform/utils/Seal.hpp), in the Secret `life-os-app`; the API and the ani worker (Ani's calendar tools) read it. Changing it disconnects every calendar (docs/RUNBOOK.md, Rotate a secret). |
 
 ## Storage (S3)
 

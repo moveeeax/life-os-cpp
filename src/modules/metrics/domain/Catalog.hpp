@@ -22,7 +22,7 @@
 #include <utility>
 #include <vector>
 
-#include "utils/Strings.hpp"
+#include "platform/utils/Strings.hpp"
 
 namespace Metrics {
 

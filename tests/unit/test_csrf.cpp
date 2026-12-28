@@ -5,7 +5,7 @@
 
 #include <gtest/gtest.h>
 
-#include "security/Csrf.hpp"
+#include "platform/security/Csrf.hpp"
 
 namespace Csrf = Security::Csrf;
 

@@ -8,7 +8,7 @@
  *        JSON document. The environment is cleared and re-seeded in
  *        LLVMFuzzerInitialize so runs are deterministic and the fuzzer can
  *        actually hit the set / empty / unset branches. Compiled with
- *        src/utils/ConfigExpand.cpp (std + nlohmann/json only — no spdlog).
+ *        src/platform/utils/ConfigExpand.cpp (std + nlohmann/json only — no spdlog).
  */
 
 #include <cstddef>
@@ -18,7 +18,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "utils/ConfigExpand.hpp"
+#include "platform/utils/ConfigExpand.hpp"
 
 extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/) {
 #ifdef __linux__

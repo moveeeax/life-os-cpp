@@ -20,7 +20,7 @@
 #include "ani/data/InboxRepository.hpp"
 #include "ani/data/PrefsRepository.hpp"
 #include "ani/data/TurnRepository.hpp"
-#include "database/Database.hpp"
+#include "platform/database/Database.hpp"
 #include "test_helpers.hpp"
 
 namespace {

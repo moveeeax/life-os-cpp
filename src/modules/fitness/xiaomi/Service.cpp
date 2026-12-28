@@ -6,7 +6,7 @@
 #include "modules/fitness/xiaomi/Service.hpp"
 
 #include "modules/fitness/xiaomi/CurlTransport.hpp"
-#include "utils/Config.hpp"
+#include "platform/utils/Config.hpp"
 
 namespace Xiaomi::Service {
 

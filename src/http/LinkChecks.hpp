@@ -18,7 +18,7 @@
 #include "modules/tasks/data/ProjectRepository.hpp"
 #include "modules/tasks/data/TaskRepository.hpp"
 #include "modules/travel/data/TripRepository.hpp"
-#include "utils/Modules.hpp"
+#include "platform/utils/Modules.hpp"
 
 namespace Api::Links {
 

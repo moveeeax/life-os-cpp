@@ -5,7 +5,7 @@
 #include <opentelemetry/trace/tracer.h>
 #include <prometheus/client_metric.h>
 
-#include "observability/Observability.hpp"
+#include "platform/observability/Observability.hpp"
 #include "test_helpers.hpp"
 
 // --- Logger tests ---

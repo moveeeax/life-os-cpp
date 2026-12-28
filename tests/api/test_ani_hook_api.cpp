@@ -26,9 +26,9 @@
 #include "ani/data/AgentRepository.hpp"
 #include "ani/data/HookRepository.hpp"
 #include "ani/data/InboxRepository.hpp"
-#include "cache/Cache.hpp"
-#include "database/Database.hpp"
-#include "jobs/Jobs.hpp"
+#include "platform/cache/Cache.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/jobs/Jobs.hpp"
 #include "test_helpers.hpp"
 
 using json = nlohmann::json;

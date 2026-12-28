@@ -20,10 +20,10 @@
 
 #include <nlohmann/json.hpp>
 
-#include "database/Database.hpp"
 #include "modules/now/api/NowDayController.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/utils/Utf8.hpp"
 #include "test_helpers.hpp"
-#include "utils/Utf8.hpp"
 
 using json = nlohmann::json;
 using namespace drogon;

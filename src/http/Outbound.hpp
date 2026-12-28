@@ -18,8 +18,8 @@
 #include <drogon/HttpResponse.h>
 #include <spdlog/spdlog.h>
 
-#include "utils/BlockingPool.hpp"
-#include "utils/ErrorResponse.hpp"
+#include "platform/utils/BlockingPool.hpp"
+#include "platform/utils/ErrorResponse.hpp"
 
 namespace Api::Outbound {
 

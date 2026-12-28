@@ -14,10 +14,10 @@
 #include <gtest/gtest.h>
 
 #include "account/model/Role.hpp"
-#include "database/Database.hpp"
 #include "modules/habits/domain/Habits.hpp"
 #include "modules/metrics/data/Series.hpp"
 #include "modules/metrics/domain/Catalog.hpp"
+#include "platform/database/Database.hpp"
 #include "test_helpers.hpp"
 
 namespace {

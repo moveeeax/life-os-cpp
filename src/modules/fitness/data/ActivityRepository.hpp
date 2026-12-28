@@ -13,8 +13,8 @@
 #include <string>
 #include <vector>
 
-#include "database/Database.hpp"
 #include "modules/fitness/model/Health.hpp"
+#include "platform/database/Database.hpp"
 
 namespace Repositories {
 

@@ -14,12 +14,12 @@
 
 #include <nlohmann/json.hpp>
 
-#include "database/Database.hpp"
 #include "modules/calendar/data/LinkRepository.hpp"
 #include "modules/calendar/domain/Access.hpp"
-#include "net/Http.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/net/Http.hpp"
+#include "platform/utils/Seal.hpp"
 #include "test_helpers.hpp"
-#include "utils/Seal.hpp"
 
 namespace {
 

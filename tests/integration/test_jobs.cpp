@@ -5,7 +5,7 @@
  *          semantics (completed/failed jobs cannot be cancelled), including
  *          concurrent cancels of one job: exactly one of them wins; the
  *          worker's outcome mapping (Jobs::run_one), the lease heartbeat and
- *          the maintenance pass (jobs/Worker.hpp). Due times are checked with
+ *          the maintenance pass (platform/jobs/Worker.hpp). Due times are checked with
  *          an explicit clock passed to promote_due_jobs / reap_expired_leases
  *          rather than with sleeps.
  */
@@ -26,12 +26,12 @@
 
 #include <nlohmann/json.hpp>
 
-#include "jobs/Dispatcher.hpp"
-#include "jobs/Jobs.hpp"
-#include "jobs/Tick.hpp"
-#include "jobs/Worker.hpp"
+#include "platform/jobs/Dispatcher.hpp"
+#include "platform/jobs/Jobs.hpp"
+#include "platform/jobs/Tick.hpp"
+#include "platform/jobs/Worker.hpp"
+#include "platform/utils/Time.hpp"
 #include "test_helpers.hpp"
-#include "utils/Time.hpp"
 
 using json = nlohmann::json;
 

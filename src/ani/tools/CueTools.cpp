@@ -14,8 +14,8 @@
 #include "ani/data/CueRepository.hpp"
 #include "ani/tools/Cues.hpp"
 #include "ani/tools/ToolArgs.hpp"
-#include "security/Audit.hpp"
-#include "utils/Utf8.hpp"
+#include "platform/security/Audit.hpp"
+#include "platform/utils/Utf8.hpp"
 
 namespace Agent::CueTools {
 

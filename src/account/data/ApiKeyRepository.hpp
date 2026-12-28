@@ -1,7 +1,7 @@
 /**
  * @file ApiKeyRepository.hpp
  * @brief Owner-scoped access to the api_keys table (migration 005). The hot
- *        auth-by-hash lookup lives in security/ApiKeys.hpp; this repository is
+ *        auth-by-hash lookup lives in platform/security/ApiKeys.hpp; this repository is
  *        the management surface (create / list / revoke), always scoped to the
  *        owning user so one user can never see or revoke another's keys.
  */
@@ -13,7 +13,7 @@
 #include <vector>
 
 #include "account/model/ApiKey.hpp"
-#include "database/Database.hpp"
+#include "platform/database/Database.hpp"
 
 namespace Repositories {
 

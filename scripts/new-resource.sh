@@ -139,7 +139,7 @@ if [[ $OWNED -eq 1 ]]; then
     REPO_KOWNER="    static constexpr const char* kOwnerColumn = \"owner_id\";
 "
     REPO_BASE="CrudBase<${ENTITY}Repository, Domain::${ENTITY}, std::string>"
-    REPO_BASE_INCLUDE="#include \"repositories/CrudBase.hpp\""
+    REPO_BASE_INCLUDE="#include \"platform/database/CrudBase.hpp\""
     REPO_CREATE_SIG="create(const std::string& name, const std::string& owner_id)"
     REPO_CREATE_SQL="INSERT INTO ${PLURAL} (name, owner_id) VALUES (\$1, \$2) RETURNING "
     REPO_CREATE_ARGS="name, owner_id"
@@ -173,7 +173,7 @@ else
     REPO_COLUMNS="id, name, created_at"
     REPO_KOWNER=""
     REPO_BASE="CrudBase<${ENTITY}Repository, Domain::${ENTITY}, std::string>"
-    REPO_BASE_INCLUDE="#include \"repositories/CrudBase.hpp\""
+    REPO_BASE_INCLUDE="#include \"platform/database/CrudBase.hpp\""
     REPO_CREATE_SIG="create(const std::string& name)"
     REPO_CREATE_SQL="INSERT INTO ${PLURAL} (name) VALUES (\$1) RETURNING "
     REPO_CREATE_ARGS="name"
@@ -266,11 +266,11 @@ cat >"$REPO_FILE" <<EOF
 
 #include <pqxx/pqxx>
 
-#include "database/Database.hpp"
+#include "platform/database/Database.hpp"
 #include "domain/${ENTITY}.hpp"
 ${REPO_BASE_INCLUDE}
-#include "repositories/RepoErrors.hpp"
-#include "repositories/SqlErrors.hpp"
+#include "platform/database/RepoErrors.hpp"
+#include "platform/database/SqlErrors.hpp"
 
 namespace Repositories::${MODULE_NS} {
 
@@ -379,7 +379,7 @@ cat >"$CTRL_CPP" <<EOF
 #include "http/Validation.hpp"
 #include "domain/${ENTITY}.hpp"
 #include "repositories/${MODULE}/${ENTITY}Repository.hpp"
-#include "utils/ErrorResponse.hpp"
+#include "platform/utils/ErrorResponse.hpp"
 
 namespace Api {
 

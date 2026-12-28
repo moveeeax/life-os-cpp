@@ -35,7 +35,7 @@
  *
  * POST .../paypal/webhook — PayPal server-to-server notification, NOT a
  * user request:
- *   - Public (src/utils/Strings.hpp kDefaultPublicPathsCsv + config/config.json
+ *   - Public (src/platform/utils/Strings.hpp kDefaultPublicPathsCsv + config/config.json
  *     api.public_paths — BOTH, see that file's comment on why the config key
  *     overrides rather than merges) and CSRF-exempt by construction:
  *     Security::Csrf::passes() short-circuits on an empty access cookie, and
@@ -349,7 +349,7 @@ private:
     static json public_wallet_entry(const Domain::WalletEntry& e);
 
     // Config::parse_env_value<T> has no std::int64_t specialization (only
-    // int/long/double/bool/string — see utils/Config.hpp) and silently falls
+    // int/long/double/bool/string — see platform/utils/Config.hpp) and silently falls
     // back to T{} = 0 for an unknown T, so every money-shaped config read
     // goes through `long` (this codebase's existing convention, e.g.
     // server.max_body_bytes in main.cpp) and is narrowed to std::int64_t

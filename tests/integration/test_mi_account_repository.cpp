@@ -10,9 +10,9 @@
 
 #include <nlohmann/json.hpp>
 
-#include "database/Database.hpp"
 #include "modules/fitness/data/MiAccountRepository.hpp"
 #include "modules/fitness/xiaomi/Errors.hpp"
+#include "platform/database/Database.hpp"
 #include "test_helpers.hpp"
 
 namespace {

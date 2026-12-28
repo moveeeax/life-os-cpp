@@ -15,8 +15,8 @@
 #include <optional>
 #include <string>
 
-#include "database/Database.hpp"
-#include "utils/Crypto.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/utils/Crypto.hpp"
 
 namespace Repositories::Agent {
 

@@ -1,6 +1,6 @@
 /**
  * @file test_outbox.cpp
- * @brief Integration tests for the transactional outbox (src/jobs/Outbox.hpp
+ * @brief Integration tests for the transactional outbox (src/platform/jobs/Outbox.hpp
  *        + migration 010): enqueue rides the caller's Postgres transaction,
  *        drain relays committed rows to the Redis job queue.
  *
@@ -24,9 +24,9 @@
 
 #include <nlohmann/json.hpp>
 
-#include "database/Database.hpp"
-#include "jobs/Jobs.hpp"
-#include "jobs/Outbox.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/jobs/Jobs.hpp"
+#include "platform/jobs/Outbox.hpp"
 #include "test_helpers.hpp"
 
 using json = nlohmann::json;

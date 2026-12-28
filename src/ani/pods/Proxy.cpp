@@ -10,7 +10,7 @@
 
 #include <spdlog/spdlog.h>
 
-#include "utils/Crypto.hpp"
+#include "platform/utils/Crypto.hpp"
 
 namespace Agent::Proxy {
 

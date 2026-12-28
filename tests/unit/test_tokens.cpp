@@ -10,7 +10,7 @@
 
 #include <gtest/gtest.h>
 
-#include "security/Tokens.hpp"
+#include "platform/security/Tokens.hpp"
 
 namespace {
 

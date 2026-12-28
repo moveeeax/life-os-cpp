@@ -32,14 +32,14 @@
 
 #include <nlohmann/json.hpp>
 
-#include "llm/Chat.hpp"
 #include "modules/food/domain/Llm.hpp"
 #include "modules/food/domain/ParseAnswer.hpp"
 #include "modules/money/domain/Llm.hpp"
 #include "modules/money/domain/ParseAnswer.hpp"
 #include "modules/tasks/domain/Llm.hpp"
 #include "modules/tasks/domain/ParseAnswer.hpp"
-#include "utils/Modules.hpp"
+#include "platform/llm/Chat.hpp"
+#include "platform/utils/Modules.hpp"
 
 namespace UnifiedParse {
 

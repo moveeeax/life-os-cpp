@@ -20,14 +20,14 @@
 #include <nlohmann/json.hpp>
 
 #include "account/model/Role.hpp"
-#include "cache/Cache.hpp"
-#include "database/Database.hpp"
 #include "modules/now/api/TodayController.hpp"
 #include "modules/now/data/NoteRepository.hpp"
 #include "modules/now/domain/Weather.hpp"
-#include "net/Http.hpp"
+#include "platform/cache/Cache.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/net/Http.hpp"
+#include "platform/utils/Utf8.hpp"
 #include "test_helpers.hpp"
-#include "utils/Utf8.hpp"
 
 using json = nlohmann::json;
 using namespace drogon;

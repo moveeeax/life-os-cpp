@@ -12,10 +12,10 @@
 
 #include <nlohmann/json.hpp>
 
-#include "database/Database.hpp"
 #include "modules/travel/data/Errors.hpp"
 #include "modules/travel/domain/Days.hpp"
-#include "repositories/JsonRows.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/database/JsonRows.hpp"
 
 namespace Repositories::Travel {
 

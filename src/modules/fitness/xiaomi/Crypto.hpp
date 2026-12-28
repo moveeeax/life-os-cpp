@@ -8,7 +8,7 @@
  *
  * Declarations use std types only, bodies live in Crypto.cpp, so that OpenSSL
  * headers do not leak into every translation unit (same reason as
- * utils/Crypto.hpp).
+ * platform/utils/Crypto.hpp).
  */
 
 #pragma once

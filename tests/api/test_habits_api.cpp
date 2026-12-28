@@ -26,10 +26,10 @@
 #include <nlohmann/json.hpp>
 
 #include "account/model/Role.hpp"
-#include "database/Database.hpp"
 #include "modules/habits/api/HabitsController.hpp"
 #include "modules/habits/data/Days.hpp"
 #include "modules/now/api/TodayController.hpp"
+#include "platform/database/Database.hpp"
 #include "test_helpers.hpp"
 
 using json = nlohmann::json;

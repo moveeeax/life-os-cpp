@@ -21,7 +21,7 @@
 
 #include "modules/fitness/xiaomi/Crypto.hpp"
 #include "modules/fitness/xiaomi/Regions.hpp"
-#include "utils/Strings.hpp"
+#include "platform/utils/Strings.hpp"
 
 namespace Xiaomi {
 

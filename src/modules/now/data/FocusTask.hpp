@@ -11,10 +11,10 @@
 
 #include <nlohmann/json.hpp>
 
-#include "database/Database.hpp"
 #include "modules/now/data/FocusRepository.hpp"
 #include "modules/tasks/data/Errors.hpp"
 #include "modules/tasks/data/TaskRepository.hpp"
+#include "platform/database/Database.hpp"
 
 namespace Repositories::Now {
 

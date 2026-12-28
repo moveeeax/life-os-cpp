@@ -17,7 +17,7 @@
 
 #include "account/model/Role.hpp"
 #include "ani/api/AniLevelController.hpp"
-#include "database/Database.hpp"
+#include "platform/database/Database.hpp"
 #include "test_helpers.hpp"
 
 using json = nlohmann::json;

@@ -6,7 +6,7 @@
 
 #include <gtest/gtest.h>
 
-#include "utils/Pg.hpp"
+#include "platform/utils/Pg.hpp"
 
 TEST(PgConninfoTest, AssemblesAllParts) {
     // connect_timeout=5 is appended by default: an unbounded libpq connect

@@ -11,8 +11,8 @@
 
 #include <nlohmann/json.hpp>
 
-#include "database/Database.hpp"
-#include "utils/Crypto.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/utils/Crypto.hpp"
 
 namespace Repositories::Calendar {
 

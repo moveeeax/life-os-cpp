@@ -26,7 +26,7 @@
 #      helm-coverage direction — every knob reachable via helm — is the
 #      deferred registry's job; every ${VAR} placeholder in config.json has
 #      a `:-` default, so absence from helm is legitimate.)
-#   5. Registry: src/utils/ConfigKeys.hpp declares one `Keys::<name>` per
+#   5. Registry: src/platform/utils/ConfigKeys.hpp declares one `Keys::<name>` per
 #      knob; a site may read `cfg.get(Keys::name, default)` instead of the
 #      literal triple. Every literal triple has a registry entry, every
 #      entry is read somewhere (as Keys::name or as a literal triple), and
@@ -71,7 +71,7 @@ import sys
 repo = pathlib.Path(sys.argv[1])
 
 # --- 1. what the code reads --------------------------------------------------
-# The one blessed read pattern (utils/Config.hpp):
+# The one blessed read pattern (platform/utils/Config.hpp):
 #   cfg.get<T>("dot.path", "ENV_NAME", default)   [default optional]
 #   cfg.require<T>("dot.path", "ENV_NAME")
 # re.S because several call sites wrap the argument list across lines
@@ -79,7 +79,7 @@ repo = pathlib.Path(sys.argv[1])
 # WORKER_TYPES); the env name is always SHOUT_CASE by convention.
 TRIPLE_RE = re.compile(
     r'\.(get|require)<[^<>]*>\(\s*"([^"]*)"\s*,\s*"([A-Z][A-Z0-9_]*)"', re.S)
-# The registry form (utils/ConfigKeys.hpp): cfg.get(Keys::name, default) /
+# The registry form (platform/utils/ConfigKeys.hpp): cfg.get(Keys::name, default) /
 # cfg.get<T>(Config::Keys::name, default) / cfg.require<T>(Keys::name).
 KEYED_RE = re.compile(r'\.(get|require)(?:<[^<>]*>)?\(\s*(?:Config::)?Keys::([A-Za-z_][A-Za-z0-9_]*)\s*(,|\))', re.S)
 # Any other mention of a registry name (a switch passing Keys::x to a helper).
@@ -140,7 +140,7 @@ def default_argument(text, pos):
     return re.sub(r"\s+", " ", arg)
 
 
-registry_path = repo / "src" / "utils" / "ConfigKeys.hpp"
+registry_path = repo / "src" / "platform" / "utils" / "ConfigKeys.hpp"
 registry = {}     # name -> (json_key, env)
 if registry_path.is_file():
     for m in REGISTRY_RE.finditer(registry_path.read_text(encoding="utf-8")):
@@ -246,21 +246,21 @@ triples |= allow_triples
 
 # --- 2b. the registry: complete, used, and declared ---------------------------
 if not registry_path.is_file():
-    failures.append(f"src/utils/ConfigKeys.hpp is missing — the config-key registry "
+    failures.append(f"src/platform/utils/ConfigKeys.hpp is missing — the config-key registry "
                     f"(one Keys::<name> per knob) is gone")
 registry_keys = set(registry.values())
 read_names = {n for n in keyed_names if n in registry}
 for name, key in sorted(registry.items()):
     if name not in read_names and key not in literal_triples:
         failures.append(f"stale registry entry: Keys::{name} ({key[0]!r}, {key[1]}) in "
-                        f"src/utils/ConfigKeys.hpp is read nowhere in src/ — remove it")
+                        f"src/platform/utils/ConfigKeys.hpp is read nowhere in src/ — remove it")
 for key in sorted(literal_triples):
     if key not in registry_keys:
         failures.append(f"config key '{key[0]}' (env {key[1]}) is read as a literal triple but has no "
-                        f"entry in src/utils/ConfigKeys.hpp — add `inline constexpr ConfigKey "
+                        f"entry in src/platform/utils/ConfigKeys.hpp — add `inline constexpr ConfigKey "
                         f"<name>{{\"{key[0]}\", \"{key[1]}\"}};` to the registry")
 for where, name in unknown_names:
-    failures.append(f"{where}: Keys::{name} is not declared in src/utils/ConfigKeys.hpp")
+    failures.append(f"{where}: Keys::{name} is not declared in src/platform/utils/ConfigKeys.hpp")
 
 # --- 2c. one knob, one default -------------------------------------------------
 for key, by_default in sorted(defaults.items()):
@@ -440,7 +440,7 @@ if failures:
     print("Fix: a NEW key belongs in config/config.json AND config/config.sample.json")
     print("(as a '${ENV:-default}' placeholder matching the code default) AND as a row")
     print("in docs/CONFIG.md. A REMOVED/RENAMED key must also leave those copies and")
-    print("the helm env lists, and gets a Keys::<name> entry in src/utils/ConfigKeys.hpp.")
+    print("the helm env lists, and gets a Keys::<name> entry in src/platform/utils/ConfigKeys.hpp.")
     print("A read the extractor genuinely cannot see gets a commented entry in")
     print("docs/config-sync-allowlist.txt.")
     sys.exit(1)

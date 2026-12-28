@@ -19,7 +19,7 @@
 #include <nlohmann/json.hpp>
 
 #include "modules/goals/domain/Fields.hpp"
-#include "utils/Date.hpp"
+#include "platform/utils/Date.hpp"
 
 namespace Goals::Progress {
 

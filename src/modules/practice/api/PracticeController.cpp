@@ -29,8 +29,8 @@
 #include "modules/practice/data/DealRepository.hpp"
 #include "modules/practice/data/EntryRepository.hpp"
 #include "modules/practice/domain/Months.hpp"
-#include "utils/ErrorResponse.hpp"
-#include "utils/Modules.hpp"
+#include "platform/utils/ErrorResponse.hpp"
+#include "platform/utils/Modules.hpp"
 
 namespace Api {
 

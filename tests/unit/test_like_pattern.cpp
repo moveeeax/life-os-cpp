@@ -6,7 +6,7 @@
 
 #include <gtest/gtest.h>
 
-#include "repositories/LikePattern.hpp"
+#include "platform/database/LikePattern.hpp"
 
 TEST(LikePattern, QuotesPercentUnderscoreAndTheEscape) {
     EXPECT_EQ(Repositories::escape_like("50%_off\\now"), "50\\%\\_off\\\\now");

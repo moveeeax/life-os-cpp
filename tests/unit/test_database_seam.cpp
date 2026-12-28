@@ -20,7 +20,7 @@
 
 #include <gtest/gtest.h>
 
-#include "database/Database.hpp"
+#include "platform/database/Database.hpp"
 
 namespace {
 

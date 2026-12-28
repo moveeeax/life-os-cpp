@@ -13,7 +13,7 @@
 #include "modules/fitness/data/MiAccountRepository.hpp"
 #include "modules/food/data/GoalsRepository.hpp"
 #include "modules/now/domain/Today.hpp"
-#include "utils/Date.hpp"
+#include "platform/utils/Date.hpp"
 
 namespace Fitness {
 

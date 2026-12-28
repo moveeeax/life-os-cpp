@@ -12,9 +12,9 @@
 
 #include <nlohmann/json.hpp>
 
-#include "database/Database.hpp"
 #include "modules/money/data/Errors.hpp"
-#include "repositories/SqlTime.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/database/SqlTime.hpp"
 
 namespace Repositories::Money {
 

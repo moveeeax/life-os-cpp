@@ -25,9 +25,9 @@
 
 #include "http/RequestUtils.hpp"
 #include "http/Validation.hpp"
-#include "utils/Date.hpp"
-#include "utils/ErrorResponse.hpp"
-#include "utils/Utf8.hpp"
+#include "platform/utils/Date.hpp"
+#include "platform/utils/ErrorResponse.hpp"
+#include "platform/utils/Utf8.hpp"
 
 namespace Api::Fields {
 

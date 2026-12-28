@@ -22,17 +22,17 @@
 #include <nlohmann/json.hpp>
 
 #include "account/model/Role.hpp"
-#include "cache/Cache.hpp"
 #include "core/Core.hpp"
-#include "database/Database.hpp"
-#include "database/Migrations.hpp"
 #include "e2e/openapi_check.hpp"
-#include "jobs/Jobs.hpp"
 #include "modules/tasks/domain/Tasks.hpp"
-#include "observability/Observability.hpp"
-#include "security/Auth.hpp"
-#include "utils/Config.hpp"
-#include "utils/Retry.hpp"
+#include "platform/cache/Cache.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/database/Migrations.hpp"
+#include "platform/jobs/Jobs.hpp"
+#include "platform/observability/Observability.hpp"
+#include "platform/security/Auth.hpp"
+#include "platform/utils/Config.hpp"
+#include "platform/utils/Retry.hpp"
 
 namespace TestHelpers {
 

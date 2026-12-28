@@ -14,8 +14,8 @@
 #include <spdlog/spdlog.h>
 
 #include "account/data/BillingRepository.hpp"  // Repositories::PaymentNotFound
-#include "database/Database.hpp"
-#include "repositories/SqlErrors.hpp"  // Repositories::detail::translate_sql
+#include "platform/database/Database.hpp"
+#include "platform/database/SqlErrors.hpp"  // Repositories::detail::translate_sql
 
 namespace Billing {
 

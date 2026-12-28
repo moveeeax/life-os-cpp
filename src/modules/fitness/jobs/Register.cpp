@@ -9,8 +9,8 @@
 
 #include <nlohmann/json.hpp>
 
-#include "jobs/Dispatcher.hpp"
 #include "modules/fitness/jobs/SyncJob.hpp"
+#include "platform/jobs/Dispatcher.hpp"
 
 namespace Fitness {
 

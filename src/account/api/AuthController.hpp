@@ -29,7 +29,7 @@
 #include <nlohmann/json_fwd.hpp>
 
 #include "account/model/User.hpp"
-#include "security/Auth.hpp"
+#include "platform/security/Auth.hpp"
 
 namespace Api {
 

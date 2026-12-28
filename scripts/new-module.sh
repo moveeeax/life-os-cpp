@@ -4,8 +4,8 @@
 # notes modules are wired:
 #
 #   config/config.json + config.sample.json   {"<name>": {"enabled": "${<NAME>_ENABLED:-false}"}}
-#   src/utils/ConfigKeys.hpp                  Config::Keys::<name>_enabled (the key registry)
-#   src/utils/Modules.hpp                     Core::<name>_enabled()
+#   src/platform/utils/ConfigKeys.hpp                  Config::Keys::<name>_enabled (the key registry)
+#   src/platform/utils/Modules.hpp                     Core::<name>_enabled()
 #   docker/docker-compose.yml                 <NAME>_ENABLED on the app and worker services
 #   helm/life-os-cpp                          values key + deployment env
 #   helm/life-os-cpp-worker                   values key + deployment env
@@ -48,7 +48,7 @@ if python3 - "$ROOT/config/config.json" "$NAME" <<'PY'; then
 import json, sys
 sys.exit(0 if sys.argv[2] in json.load(open(sys.argv[1], encoding="utf-8")) else 1)
 PY
-    if grep -qF "inline bool ${NAME}_enabled()" "$ROOT/src/utils/Modules.hpp"; then
+    if grep -qF "inline bool ${NAME}_enabled()" "$ROOT/src/platform/utils/Modules.hpp"; then
         echo "==> '${NAME}' is already a module; re-checking its wiring"
     else
         die "'$NAME' is already a top-level key in config/config.json — pick another module name"
@@ -126,8 +126,8 @@ for rel in ("config/config.json", "config/config.sample.json"):
     patch(rel, f'"{name}": {{',
           before('  "worker": {', f'  "{name}": {{\n    "enabled": "${{{upper}_ENABLED:-false}}"\n  }},\n'))
 
-# 2. The key in the registry (utils/ConfigKeys.hpp, one section per top-level
-#    key, sorted) and Core::<name>_enabled() at the end of utils/Modules.hpp.
+# 2. The key in the registry (platform/utils/ConfigKeys.hpp, one section per top-level
+#    key, sorted) and Core::<name>_enabled() at the end of platform/utils/Modules.hpp.
 def registry_entry(text):
     entry = (f"// --- {name} ---\n"
              f'inline constexpr ConfigKey {name}_enabled{{"{name}.enabled", "{upper}_ENABLED"}};\n\n')
@@ -140,8 +140,8 @@ def registry_entry(text):
     return text.replace(end, entry + end, 1)
 
 
-patch("src/utils/ConfigKeys.hpp", f"ConfigKey {name}_enabled{{", registry_entry)
-patch("src/utils/Modules.hpp", f"inline bool {name}_enabled()",
+patch("src/platform/utils/ConfigKeys.hpp", f"ConfigKey {name}_enabled{{", registry_entry)
+patch("src/platform/utils/Modules.hpp", f"inline bool {name}_enabled()",
       before("}  // namespace Core",
              f"inline bool {name}_enabled() {{\n"
              f"    return module_enabled(Config::Keys::{name}_enabled);\n"

@@ -30,8 +30,6 @@
 
 #include <nlohmann/json.hpp>
 
-#include "jobs/RowJob.hpp"
-#include "llm/Chat.hpp"
 #include "modules/food/data/EntryRepository.hpp"
 #include "modules/food/data/ParseJobRepository.hpp"
 #include "modules/food/data/WaterRepository.hpp"
@@ -45,7 +43,9 @@
 #include "modules/tasks/data/TaskRepository.hpp"
 #include "modules/tasks/jobs/ParseApply.hpp"
 #include "modules/tasks/jobs/ParseJob.hpp"
-#include "net/Http.hpp"
+#include "platform/jobs/RowJob.hpp"
+#include "platform/llm/Chat.hpp"
+#include "platform/net/Http.hpp"
 
 namespace Jobs::UnifiedParse {
 

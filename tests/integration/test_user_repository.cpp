@@ -11,8 +11,8 @@
 #include <gtest/gtest.h>
 
 #include "account/data/UserRepository.hpp"
-#include "database/Database.hpp"
-#include "repositories/SqlErrors.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/database/SqlErrors.hpp"
 #include "test_helpers.hpp"
 
 namespace {

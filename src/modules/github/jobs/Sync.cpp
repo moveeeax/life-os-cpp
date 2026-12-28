@@ -13,12 +13,12 @@
 
 #include <spdlog/spdlog.h>
 
-#include "cache/Cache.hpp"
-#include "jobs/Jobs.hpp"
 #include "modules/github/data/LinkRepository.hpp"
 #include "modules/github/data/MuteRepository.hpp"
-#include "net/Http.hpp"
-#include "utils/Seal.hpp"
+#include "platform/cache/Cache.hpp"
+#include "platform/jobs/Jobs.hpp"
+#include "platform/net/Http.hpp"
+#include "platform/utils/Seal.hpp"
 
 namespace Github {
 

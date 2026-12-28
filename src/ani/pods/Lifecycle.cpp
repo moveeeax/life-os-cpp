@@ -18,12 +18,12 @@
 #include "ani/data/AgentRepository.hpp"
 #include "ani/pods/Kube.hpp"
 #include "ani/pods/Manifest.hpp"
-#include "cache/Lock.hpp"
-#include "jobs/Job.hpp"
-#include "jobs/Jobs.hpp"
-#include "net/Http.hpp"
-#include "storage/ObjectStore.hpp"
-#include "utils/Crypto.hpp"
+#include "platform/cache/Lock.hpp"
+#include "platform/jobs/Job.hpp"
+#include "platform/jobs/Jobs.hpp"
+#include "platform/net/Http.hpp"
+#include "platform/storage/ObjectStore.hpp"
+#include "platform/utils/Crypto.hpp"
 
 namespace Agent {
 

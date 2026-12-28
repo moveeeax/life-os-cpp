@@ -13,12 +13,12 @@
 #include <gtest/gtest.h>
 
 #include "modules/fitness/xiaomi/Regions.hpp"
-#include "utils/Base64.hpp"
-#include "utils/Crypto.hpp"
-#include "utils/Date.hpp"
-#include "utils/Strings.hpp"
-#include "utils/Time.hpp"
-#include "utils/Utf8.hpp"
+#include "platform/utils/Base64.hpp"
+#include "platform/utils/Crypto.hpp"
+#include "platform/utils/Date.hpp"
+#include "platform/utils/Strings.hpp"
+#include "platform/utils/Time.hpp"
+#include "platform/utils/Utf8.hpp"
 
 namespace {
 

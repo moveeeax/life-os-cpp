@@ -14,7 +14,7 @@
 #include "ani/chat/Reminders.hpp"
 #include "ani/data/InboxRepository.hpp"
 #include "ani/data/ReminderRepository.hpp"
-#include "database/Database.hpp"
+#include "platform/database/Database.hpp"
 #include "test_helpers.hpp"
 
 namespace {

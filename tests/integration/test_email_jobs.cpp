@@ -18,10 +18,10 @@
 
 #include "account/data/RoleRepository.hpp"
 #include "account/data/UserRepository.hpp"
-#include "cache/Cache.hpp"
-#include "email/AccountEmailWorker.hpp"
-#include "email/GenericEmail.hpp"
-#include "jobs/Jobs.hpp"
+#include "account/email/AccountEmailWorker.hpp"
+#include "platform/cache/Cache.hpp"
+#include "platform/email/GenericEmail.hpp"
+#include "platform/jobs/Jobs.hpp"
 #include "test_helpers.hpp"
 
 using json = nlohmann::json;

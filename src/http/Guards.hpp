@@ -15,9 +15,9 @@
 #include <drogon/HttpResponse.h>
 
 #include "http/RequestUtils.hpp"
-#include "security/Auth.hpp"
-#include "utils/ErrorResponse.hpp"
-#include "utils/Modules.hpp"
+#include "platform/security/Auth.hpp"
+#include "platform/utils/ErrorResponse.hpp"
+#include "platform/utils/Modules.hpp"
 
 /// Reject the request with 403 unless the principal is a full admin.
 /// No-op when auth is disabled (AUTH_MODE=none) — same as require_admin.
@@ -128,7 +128,7 @@
     API_REQUIRE_USER(req, callback, owner)
 
 /// Reject with 503 when the job queue is disabled. The includer must also
-/// include jobs/Jobs.hpp — the macro expands Jobs:: at the use site.
+/// include platform/jobs/Jobs.hpp — the macro expands Jobs:: at the use site.
 #define API_REQUIRE_JOBS_READY(callback)                                                            \
     do {                                                                                            \
         if (!Jobs::is_initialized()) {                                                              \

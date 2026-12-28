@@ -12,7 +12,7 @@
 #include <optional>
 #include <string>
 
-#include "utils/Config.hpp"
+#include "platform/utils/Config.hpp"
 
 namespace Agent {
 

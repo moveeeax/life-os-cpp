@@ -17,11 +17,11 @@
 #include <nlohmann/json.hpp>
 
 #include "account/model/Role.hpp"
-#include "database/Database.hpp"
-#include "jobs/Jobs.hpp"
-#include "jobs/Outbox.hpp"
 #include "modules/tasks/api/TasksController.hpp"
 #include "modules/tasks/data/ParseJobRepository.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/jobs/Jobs.hpp"
+#include "platform/jobs/Outbox.hpp"
 #include "test_helpers.hpp"
 
 using json = nlohmann::json;

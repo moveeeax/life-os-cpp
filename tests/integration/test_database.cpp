@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include "database/Database.hpp"
+#include "platform/database/Database.hpp"
 #include "test_helpers.hpp"
 
 static const std::string PG_CONN = TestHelpers::pg_conn_string();

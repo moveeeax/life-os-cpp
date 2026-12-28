@@ -9,7 +9,7 @@
 
 #include <string>
 
-#include "database/Database.hpp"
+#include "platform/database/Database.hpp"
 
 namespace Repositories {
 

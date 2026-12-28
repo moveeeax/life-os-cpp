@@ -12,7 +12,7 @@
 #include "modules/travel/data/DocumentRepository.hpp"
 #include "modules/travel/data/TripRepository.hpp"
 #include "modules/travel/domain/Documents.hpp"
-#include "utils/Config.hpp"
+#include "platform/utils/Config.hpp"
 
 namespace Travel {
 

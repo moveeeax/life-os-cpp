@@ -27,18 +27,18 @@
 #include <nlohmann/json.hpp>
 
 #include "ani/pods/ProxyRoute.hpp"
-#include "cache/Cache.hpp"
 #include "core/Core.hpp"
 #include "core/JobHandlers.hpp"
-#include "jobs/Dispatcher.hpp"
-#include "jobs/Jobs.hpp"
-#include "jobs/Worker.hpp"
-#include "observability/Observability.hpp"
-#include "observability/Trace.hpp"
-#include "observability/TraceOtel.hpp"
-#include "utils/Config.hpp"
-#include "utils/ConfigKeys.hpp"
-#include "utils/Strings.hpp"
+#include "platform/cache/Cache.hpp"
+#include "platform/jobs/Dispatcher.hpp"
+#include "platform/jobs/Jobs.hpp"
+#include "platform/jobs/Worker.hpp"
+#include "platform/observability/Observability.hpp"
+#include "platform/observability/Trace.hpp"
+#include "platform/observability/TraceOtel.hpp"
+#include "platform/utils/Config.hpp"
+#include "platform/utils/ConfigKeys.hpp"
+#include "platform/utils/Strings.hpp"
 
 using json = nlohmann::json;
 
@@ -170,7 +170,7 @@ void worker_loop(const std::string& worker_id, const std::vector<std::string>& t
 
             // The outcome mapping (defer / dead_letter / fail / complete, the
             // last outside the handler's try) and the lease heartbeat live in
-            // Jobs::run_one (jobs/Worker.hpp), where the tests drive them.
+            // Jobs::run_one (platform/jobs/Worker.hpp), where the tests drive them.
             const Jobs::RunResult run = Jobs::run_one(Jobs::get(), *job, process_job);
             switch (run.outcome) {
                 case Jobs::Outcome::success:

@@ -16,9 +16,7 @@
 #include <nlohmann/json.hpp>
 
 #include "account/model/Role.hpp"
-#include "database/Database.hpp"
 #include "fitness/FakeHttpTransport.hpp"
-#include "jobs/Jobs.hpp"
 #include "modules/fitness/api/FitnessController.hpp"
 #include "modules/fitness/data/ActivityRepository.hpp"
 #include "modules/fitness/data/GoalsRepository.hpp"
@@ -28,6 +26,8 @@
 #include "modules/fitness/data/SyncRunRepository.hpp"
 #include "modules/fitness/domain/Export.hpp"
 #include "modules/fitness/xiaomi/Service.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/jobs/Jobs.hpp"
 #include "test_helpers.hpp"
 
 using json = nlohmann::json;

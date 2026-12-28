@@ -31,19 +31,19 @@
 #include <spdlog/spdlog.h>
 
 #include "http/RequestUtils.hpp"
-#include "observability/Observability.hpp"
-#include "observability/Trace.hpp"
-#include "observability/TraceOtel.hpp"
-#include "security/ApiKeys.hpp"
-#include "security/Auth.hpp"
-#include "security/Csrf.hpp"
-#include "security/Idempotency.hpp"
-#include "security/RateLimit.hpp"
-#include "security/SessionStore.hpp"
-#include "utils/Config.hpp"
-#include "utils/Crypto.hpp"
-#include "utils/ErrorResponse.hpp"
-#include "utils/Strings.hpp"
+#include "platform/observability/Observability.hpp"
+#include "platform/observability/Trace.hpp"
+#include "platform/observability/TraceOtel.hpp"
+#include "platform/security/ApiKeys.hpp"
+#include "platform/security/Auth.hpp"
+#include "platform/security/Csrf.hpp"
+#include "platform/security/Idempotency.hpp"
+#include "platform/security/RateLimit.hpp"
+#include "platform/security/SessionStore.hpp"
+#include "platform/utils/Config.hpp"
+#include "platform/utils/Crypto.hpp"
+#include "platform/utils/ErrorResponse.hpp"
+#include "platform/utils/Strings.hpp"
 
 namespace Api {
 

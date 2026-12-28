@@ -20,10 +20,10 @@
 #include "ani/hook/Intake.hpp"
 #include "ani/pods/Lifecycle.hpp"
 #include "ani/pods/Manifest.hpp"
-#include "cache/Lock.hpp"
-#include "jobs/Job.hpp"
-#include "jobs/Jobs.hpp"
-#include "utils/Utf8.hpp"
+#include "platform/cache/Lock.hpp"
+#include "platform/jobs/Job.hpp"
+#include "platform/jobs/Jobs.hpp"
+#include "platform/utils/Utf8.hpp"
 
 namespace Agent {
 

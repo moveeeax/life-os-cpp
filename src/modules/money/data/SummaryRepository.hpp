@@ -17,10 +17,10 @@
 
 #include <nlohmann/json.hpp>
 
-#include "database/Database.hpp"
 #include "modules/money/data/AccountRepository.hpp"
 #include "modules/money/domain/Period.hpp"
 #include "modules/money/domain/Summary.hpp"
+#include "platform/database/Database.hpp"
 
 namespace Repositories::Money {
 

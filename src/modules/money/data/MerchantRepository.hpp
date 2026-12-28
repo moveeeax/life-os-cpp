@@ -12,11 +12,11 @@
 
 #include <nlohmann/json.hpp>
 
-#include "database/Database.hpp"
 #include "modules/money/data/CategoryRepository.hpp"
 #include "modules/money/data/Errors.hpp"
 #include "modules/money/domain/Merchant.hpp"
-#include "repositories/LikePattern.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/database/LikePattern.hpp"
 
 namespace Repositories::Money {
 

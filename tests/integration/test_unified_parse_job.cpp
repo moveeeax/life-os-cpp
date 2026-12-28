@@ -16,8 +16,6 @@
 #include <nlohmann/json.hpp>
 
 #include "core/JobHandlers.hpp"
-#include "database/Database.hpp"
-#include "jobs/Dispatcher.hpp"
 #include "modules/food/data/ParseJobRepository.hpp"
 #include "modules/food/data/WaterRepository.hpp"
 #include "modules/money/data/AccountRepository.hpp"
@@ -27,7 +25,9 @@
 #include "modules/parse/data/ParseJobRepository.hpp"
 #include "modules/parse/jobs/ParseJob.hpp"
 #include "modules/tasks/data/ParseJobRepository.hpp"
-#include "net/Http.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/jobs/Dispatcher.hpp"
+#include "platform/net/Http.hpp"
 #include "test_helpers.hpp"
 
 using json = nlohmann::json;

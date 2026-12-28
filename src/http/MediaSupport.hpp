@@ -20,9 +20,9 @@
 #include <nlohmann/json.hpp>
 
 #include "http/HandlerSupport.hpp"
-#include "storage/ObjectStore.hpp"
-#include "utils/ErrorResponse.hpp"
-#include "utils/Modules.hpp"
+#include "platform/storage/ObjectStore.hpp"
+#include "platform/utils/ErrorResponse.hpp"
+#include "platform/utils/Modules.hpp"
 
 namespace Api::Media {
 

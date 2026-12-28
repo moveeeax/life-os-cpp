@@ -5,7 +5,7 @@
  *        request. Oracle: never crash/UB on arbitrary bytes; anything the
  *        parser ACCEPTS must be canonical (documented component sizes,
  *        lowercase hex) and must round-trip through format_traceparent.
- *        Compiled with src/observability/Trace.cpp only (std-only TU — see
+ *        Compiled with src/platform/observability/Trace.cpp only (std-only TU — see
  *        tests/fuzz/CMakeLists.txt for the no-vcpkg rationale).
  */
 
@@ -13,7 +13,7 @@
 #include <cstdint>
 #include <string_view>
 
-#include "observability/Trace.hpp"
+#include "platform/observability/Trace.hpp"
 
 namespace {
 

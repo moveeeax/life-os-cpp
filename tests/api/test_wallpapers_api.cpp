@@ -20,10 +20,10 @@
 #include <nlohmann/json.hpp>
 
 #include "account/model/Role.hpp"
-#include "database/Database.hpp"
 #include "modules/now/api/WallpapersController.hpp"
 #include "modules/now/jobs/MediaSweep.hpp"
-#include "storage/ObjectStore.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/storage/ObjectStore.hpp"
 #include "test_helpers.hpp"
 
 using json = nlohmann::json;

@@ -28,12 +28,12 @@
 
 #include "account/api/AuthController.hpp"
 #include "account/data/UserRepository.hpp"
-#include "database/Database.hpp"
-#include "security/Jwt.hpp"
-#include "security/Password.hpp"
-#include "security/SessionStore.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/security/Jwt.hpp"
+#include "platform/security/Password.hpp"
+#include "platform/security/SessionStore.hpp"
+#include "platform/utils/Time.hpp"
 #include "test_helpers.hpp"
-#include "utils/Time.hpp"
 
 using json = nlohmann::json;
 using namespace drogon;

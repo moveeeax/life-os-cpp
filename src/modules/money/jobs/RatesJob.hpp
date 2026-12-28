@@ -24,13 +24,13 @@
 
 #include <nlohmann/json.hpp>
 
-#include "jobs/Jobs.hpp"
 #include "modules/money/data/FxRateRepository.hpp"
 #include "modules/money/domain/DigestCache.hpp"
 #include "modules/money/domain/Period.hpp"
 #include "modules/money/domain/RatesSource.hpp"
-#include "net/Http.hpp"
-#include "utils/Modules.hpp"
+#include "platform/jobs/Jobs.hpp"
+#include "platform/net/Http.hpp"
+#include "platform/utils/Modules.hpp"
 
 namespace Jobs::MoneyRates {
 

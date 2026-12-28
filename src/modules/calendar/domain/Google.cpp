@@ -10,10 +10,10 @@
 #include <ctime>
 #include <exception>
 
-#include "utils/Base64.hpp"
-#include "utils/Config.hpp"
-#include "utils/Strings.hpp"
-#include "utils/Time.hpp"
+#include "platform/utils/Base64.hpp"
+#include "platform/utils/Config.hpp"
+#include "platform/utils/Strings.hpp"
+#include "platform/utils/Time.hpp"
 
 namespace Calendar {
 

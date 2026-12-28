@@ -3,7 +3,7 @@
  * @brief The pure byte-facing parser helpers of Billing::detail — split out
  *        of PayPalClient.cpp so this TU is std-only (no curl/spdlog/json):
  *        the fuzz_decimal_cents libFuzzer harness in tests/fuzz compiles it
- *        directly (with the std-only utils/Strings.cpp), with no vcpkg
+ *        directly (with the std-only platform/utils/Strings.cpp), with no vcpkg
  *        dependencies. Contracts are documented on
  *        the declarations in PayPalClient.hpp; keep network-touching or
  *        json-touching code (describe_error_body, the curl callback) in
@@ -16,7 +16,7 @@
 #include <stdexcept>
 
 #include "account/billing/PayPalClient.hpp"
-#include "utils/Strings.hpp"
+#include "platform/utils/Strings.hpp"
 
 namespace Billing {
 

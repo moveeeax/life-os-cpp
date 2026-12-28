@@ -21,7 +21,6 @@
 #include <nlohmann/json.hpp>
 
 #include "account/model/Role.hpp"
-#include "cache/Cache.hpp"
 #include "http/FieldChecks.hpp"
 #include "http/Guards.hpp"
 #include "http/HandlerSupport.hpp"
@@ -46,12 +45,13 @@
 #include "modules/tasks/data/TaskRepository.hpp"
 #include "modules/tasks/now/Digest.hpp"
 #include "modules/travel/now/Digest.hpp"
-#include "net/Http.hpp"
-#include "repositories/Zones.hpp"
-#include "security/Auth.hpp"
-#include "utils/BlockingPool.hpp"
-#include "utils/ErrorResponse.hpp"
-#include "utils/Modules.hpp"
+#include "platform/cache/Cache.hpp"
+#include "platform/database/Zones.hpp"
+#include "platform/net/Http.hpp"
+#include "platform/security/Auth.hpp"
+#include "platform/utils/BlockingPool.hpp"
+#include "platform/utils/ErrorResponse.hpp"
+#include "platform/utils/Modules.hpp"
 
 namespace Api {
 

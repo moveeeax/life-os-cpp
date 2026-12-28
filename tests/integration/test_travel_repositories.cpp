@@ -15,12 +15,12 @@
 
 #include <nlohmann/json.hpp>
 
-#include "database/Database.hpp"
 #include "modules/travel/data/CrossingRepository.hpp"
 #include "modules/travel/data/Errors.hpp"
 #include "modules/travel/data/RuleRepository.hpp"
 #include "modules/travel/data/SettingsRepository.hpp"
 #include "modules/travel/data/TripRepository.hpp"
+#include "platform/database/Database.hpp"
 #include "test_helpers.hpp"
 
 namespace {

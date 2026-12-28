@@ -11,12 +11,12 @@
 #include "ani/tools/SiteApi.hpp"
 #include "ani/tools/TelegramTools.hpp"
 #include "ani/tools/ToolArgs.hpp"
-#include "security/ApiKeys.hpp"
-#include "security/Auth.hpp"
-#include "security/Jwt.hpp"
-#include "utils/Date.hpp"
-#include "utils/Time.hpp"
-#include "utils/Utf8.hpp"
+#include "platform/security/ApiKeys.hpp"
+#include "platform/security/Auth.hpp"
+#include "platform/security/Jwt.hpp"
+#include "platform/utils/Date.hpp"
+#include "platform/utils/Time.hpp"
+#include "platform/utils/Utf8.hpp"
 
 namespace Agent::Tools {
 

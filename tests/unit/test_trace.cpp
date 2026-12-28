@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include "observability/Trace.hpp"
+#include "platform/observability/Trace.hpp"
 
 namespace T = Observability::Trace;
 

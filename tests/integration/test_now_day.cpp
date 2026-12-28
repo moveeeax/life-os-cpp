@@ -12,9 +12,9 @@
 
 #include <nlohmann/json.hpp>
 
-#include "database/Database.hpp"
 #include "modules/now/data/DayRepository.hpp"
 #include "modules/tasks/data/TaskRepository.hpp"
+#include "platform/database/Database.hpp"
 #include "test_helpers.hpp"
 
 namespace {

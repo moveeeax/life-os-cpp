@@ -16,12 +16,12 @@
 
 #include <nlohmann/json.hpp>
 
-#include "database/Database.hpp"
 #include "modules/tasks/data/Errors.hpp"
 #include "modules/tasks/data/InboxRepository.hpp"
 #include "modules/tasks/data/TaskRepository.hpp"
-#include "repositories/JobRows.hpp"
-#include "repositories/SqlTime.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/database/JobRows.hpp"
+#include "platform/database/SqlTime.hpp"
 
 namespace Repositories::Tasks {
 

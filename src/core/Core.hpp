@@ -10,7 +10,7 @@
  * including TU — those includes moved to Core.cpp. Only the binary entry
  * points and api/HealthController.hpp may include this header
  * (check-module-deps rule 2); everyone else consults the tiny
- * utils/Modules.hpp for the module switches / shutdown flag.
+ * platform/utils/Modules.hpp for the module switches / shutdown flag.
  */
 
 #pragma once
@@ -23,8 +23,8 @@
 #include <utility>
 #include <vector>
 
-#include "utils/Config.hpp"
-#include "utils/Modules.hpp"
+#include "platform/utils/Config.hpp"
+#include "platform/utils/Modules.hpp"
 
 namespace Core {
 
@@ -241,7 +241,7 @@ public:
 // ---------------------------------------------------------------------------
 // The global Application instance (global_app) lives in Core.cpp; these
 // functions are its only doorway — mirrors Jobs::'s singleton shape in
-// src/jobs/Jobs.cpp.
+// src/platform/jobs/Jobs.cpp.
 
 void initialize(const std::string& config_path, InitMode mode = InitMode::Full);
 
@@ -254,7 +254,7 @@ void shutdown();
 bool health_check();
 
 // Feature-module switches (the Core::<module>_enabled() accessors) and
-// the shutdown flag (Core::is_shutting_down) live in utils/Modules.hpp —
+// the shutdown flag (Core::is_shutting_down) live in platform/utils/Modules.hpp —
 // included above — so controllers can consult them without pulling in this
 // composition root.
 

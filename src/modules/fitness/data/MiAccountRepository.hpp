@@ -22,13 +22,13 @@
 
 #include <nlohmann/json.hpp>
 
-#include "database/Database.hpp"
+#include "modules/fitness/data/FitnessData.hpp"
 #include "modules/fitness/xiaomi/Credentials.hpp"
 #include "modules/fitness/xiaomi/Crypto.hpp"
 #include "modules/fitness/xiaomi/Regions.hpp"
-#include "repositories/FitnessData.hpp"
-#include "repositories/RepoErrors.hpp"
-#include "repositories/SqlTime.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/database/RepoErrors.hpp"
+#include "platform/database/SqlTime.hpp"
 
 namespace Repositories {
 

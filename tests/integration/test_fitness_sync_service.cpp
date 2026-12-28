@@ -14,7 +14,6 @@
 
 #include <nlohmann/json.hpp>
 
-#include "database/Database.hpp"
 #include "fitness/FakeHttpTransport.hpp"
 #include "modules/fitness/data/RawRepository.hpp"
 #include "modules/fitness/data/SyncRunRepository.hpp"
@@ -22,6 +21,7 @@
 #include "modules/fitness/sync/SyncService.hpp"
 #include "modules/fitness/xiaomi/Crypto.hpp"
 #include "modules/fitness/xiaomi/Regions.hpp"
+#include "platform/database/Database.hpp"
 #include "test_helpers.hpp"
 
 namespace {

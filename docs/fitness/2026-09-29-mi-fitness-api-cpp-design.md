@@ -29,7 +29,7 @@ Hence a two-tier storage scheme:
 2. The `xiaomi_credentials` table holds the current live token, encrypted with `crypto_secretbox_easy` from libsodium. The key never reaches the database.
 3. On start the service takes the token from the database. If the row is missing, it seeds it from the Secret. If `MI_FITNESS_RESEED=1` is set, it overwrites the database with the value from the Secret.
 
-A bonus: libsodium is already wired into the service and used in `src/security/Password.hpp`, and the pod needs no write access to cluster secrets.
+A bonus: libsodium is already wired into the service and used in `src/platform/security/Password.hpp`, and the pod needs no write access to cluster secrets.
 
 ## Architecture
 

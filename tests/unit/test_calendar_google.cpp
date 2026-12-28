@@ -2,7 +2,7 @@
  * @file test_calendar_google.cpp
  * @brief Google Calendar's pure parts (modules/calendar/domain/Google.hpp): the consent URL,
  *        RFC 3339 times, events of a list, free slots around busy events, and
- *        the seal that keeps refresh tokens (utils/Seal.hpp).
+ *        the seal that keeps refresh tokens (platform/utils/Seal.hpp).
  */
 
 #include <string>
@@ -12,7 +12,7 @@
 #include <nlohmann/json.hpp>
 
 #include "modules/calendar/domain/Google.hpp"
-#include "utils/Seal.hpp"
+#include "platform/utils/Seal.hpp"
 
 namespace {
 

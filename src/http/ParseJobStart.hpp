@@ -25,10 +25,10 @@
 #include <nlohmann/json.hpp>
 
 #include "http/HandlerSupport.hpp"
-#include "jobs/Jobs.hpp"
-#include "jobs/Outbox.hpp"
-#include "repositories/JobRows.hpp"
-#include "utils/ErrorResponse.hpp"
+#include "platform/database/JobRows.hpp"
+#include "platform/jobs/Jobs.hpp"
+#include "platform/jobs/Outbox.hpp"
+#include "platform/utils/ErrorResponse.hpp"
 
 namespace Api {
 

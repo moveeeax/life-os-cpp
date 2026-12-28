@@ -23,7 +23,7 @@
 # the placeholder JWT key — tokens signed with a string published in this repo
 # verified against a live API (cyber-accountant e19985b). Empty defaults turn
 # that silent takeover into a visible fail-close: the API refuses to boot on an
-# empty/short JWT secret (src/security/Auth.hpp), and scripts/check-helm-render.sh
+# empty/short JWT secret (src/platform/security/Auth.hpp), and scripts/check-helm-render.sh
 # asserts no tracked overlay ever carries a non-empty credential again.
 #
 # Everything else (DB rw/ro URLs, Redis Sentinel, OTLP, Mailpit,

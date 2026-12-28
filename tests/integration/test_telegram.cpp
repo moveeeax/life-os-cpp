@@ -22,10 +22,10 @@
 #include "ani/data/ActionRepository.hpp"
 #include "ani/data/InboxRepository.hpp"
 #include "ani/data/TurnRepository.hpp"
-#include "cache/Cache.hpp"
-#include "database/Database.hpp"
 #include "modules/telegram/data/LinkRepository.hpp"
-#include "net/Http.hpp"
+#include "platform/cache/Cache.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/net/Http.hpp"
 #include "test_helpers.hpp"
 
 namespace {

@@ -23,7 +23,7 @@
 #include "ani/pods/Presence.hpp"
 #include "http/Guards.hpp"
 #include "http/HandlerSupport.hpp"
-#include "utils/ErrorResponse.hpp"
+#include "platform/utils/ErrorResponse.hpp"
 
 namespace Api {
 

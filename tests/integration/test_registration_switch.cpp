@@ -19,8 +19,8 @@
 #include "account/api/AuthController.hpp"
 #include "account/data/RoleRepository.hpp"
 #include "account/data/UserRepository.hpp"
-#include "security/Auth.hpp"
-#include "security/Tokens.hpp"
+#include "platform/security/Auth.hpp"
+#include "platform/security/Tokens.hpp"
 #include "test_helpers.hpp"
 
 using json = nlohmann::json;

@@ -18,7 +18,7 @@
 #include "ani/tools/SiteApi.hpp"
 #include "modules/money/domain/Currencies.hpp"
 #include "modules/money/domain/Merchant.hpp"
-#include "utils/Crypto.hpp"
+#include "platform/utils/Crypto.hpp"
 
 namespace Agent::Actions::detail {
 

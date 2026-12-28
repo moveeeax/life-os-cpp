@@ -31,8 +31,6 @@
 #include "http/ParseJobStart.hpp"
 #include "http/RequestUtils.hpp"
 #include "http/Validation.hpp"
-#include "jobs/Jobs.hpp"
-#include "jobs/Outbox.hpp"
 #include "modules/money/data/AccountRepository.hpp"
 #include "modules/money/data/AdvisorReportRepository.hpp"
 #include "modules/money/data/CategoryRepository.hpp"
@@ -55,10 +53,12 @@
 #include "modules/money/jobs/AdvisorJob.hpp"
 #include "modules/money/jobs/ParseJob.hpp"
 #include "modules/money/jobs/RatesJob.hpp"
-#include "repositories/JobRows.hpp"
-#include "repositories/Zones.hpp"
-#include "utils/ErrorResponse.hpp"
-#include "utils/Modules.hpp"
+#include "platform/database/JobRows.hpp"
+#include "platform/database/Zones.hpp"
+#include "platform/jobs/Jobs.hpp"
+#include "platform/jobs/Outbox.hpp"
+#include "platform/utils/ErrorResponse.hpp"
+#include "platform/utils/Modules.hpp"
 
 namespace Api {
 

@@ -114,7 +114,7 @@ find_package(OpenSSL REQUIRED)  # Used directly for HMAC-SHA256 (Auth) and SHA-2
 # vcpkg's libsodium port fails to build on arm64-linux, so we route
 # through pkg-config which works on every platform we care about.
 pkg_check_modules(SODIUM REQUIRED IMPORTED_TARGET libsodium)
-# libcurl from the OS for SMTP in src/email/Mailer.hpp. We use the
+# libcurl from the OS for SMTP in src/platform/email/Mailer.hpp. We use the
 # upstream FindCURL module (not CONFIG) so this works against the
 # apt-installed package — no vcpkg curl port needed.
 find_package(CURL REQUIRED)
