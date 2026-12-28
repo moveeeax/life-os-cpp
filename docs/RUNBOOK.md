@@ -164,6 +164,29 @@ and `POST /api/v1/jobs`; they carry no data.
 
 ---
 
+## Fitness data layout {#fitness-data}
+
+The sync keeps what Xiaomi sent in `mi.raw_record` and writes the parsed rows
+to `health.*` (migration 087). The API reads the `health` views, whose columns
+are those of the old tables (`health.heart_rate_samples`,
+`health.sleep_sessions`, ...). The tables of migration 012 in `public` are no
+longer written.
+
+A change in parsing takes a bump of `kNormalizerVersion`
+(`src/fitness/sync/Rebuild.hpp`): the next sync of each account parses its
+stored records again. Rows are upserted, never deleted.
+
+Rows copied from the old tables have no raw records. After the upgrade to this
+layout, sync the whole history once (`POST /api/v1/fitness/sync` with `from` set
+to the first day with data, at most 366 days a request) and check that the run
+succeeded. A type that ran out of its 180 s budget failed: run it again with a
+shorter range. Upgrade the worker right after the API: until then it writes the
+old tables, which nothing reads, and the next sync by the new worker fetches the
+same days again.
+
+A rollback to a release before migration 087 reads the old tables, which stop at
+the upgrade: run a sync afterwards to fill the gap.
+
 ## Private files {#private-files}
 
 The scans of medical records and travel documents live in the same bucket as

@@ -31,7 +31,7 @@ protected:
         exec("DROP TABLE IF EXISTS user_remove_test_ref");
         exec("DELETE FROM wallet_balances WHERE user_id IN ('" + std::string(kLeaver) + "', '" + kStayer + "')");
         exec("DELETE FROM mi_accounts WHERE owner_id IN ('" + std::string(kLeaver) + "', '" + kStayer + "')");
-        exec("DELETE FROM daily_activity WHERE user_id IN ('4100000001', '4100000002')");
+        exec("DELETE FROM health.daily_activity WHERE user_id IN ('4100000001', '4100000002')");
         exec("DELETE FROM sync_runs WHERE xiaomi_user_id IN ('4100000001', '4100000002')");
         for (const char* id : {kLeaver, kStayer}) {
             exec(std::string("INSERT INTO users (id, email, confirmed, role_id) VALUES ('") + id + "', '" + id +
@@ -45,7 +45,7 @@ protected:
                 exec("DROP TABLE IF EXISTS user_remove_test_ref");
                 exec("DELETE FROM wallet_balances WHERE user_id IN ('" + std::string(kLeaver) + "', '" + kStayer +
                      "')");
-                exec("DELETE FROM daily_activity WHERE user_id IN ('4100000001', '4100000002')");
+                exec("DELETE FROM health.daily_activity WHERE user_id IN ('4100000001', '4100000002')");
                 exec("DELETE FROM sync_runs WHERE xiaomi_user_id IN ('4100000001', '4100000002')");
                 exec("DELETE FROM users WHERE id IN ('" + std::string(kLeaver) + "', '" + kStayer + "')");
             } catch (...) {}
@@ -77,7 +77,7 @@ TEST_F(UserRepositoryRemoveTest, TheFitnessRowsOfTheLinkedAccountGoWithTheUser) 
     link(kLeaver, "4100000001");
     link(kStayer, "4100000002");
     exec(
-        "INSERT INTO daily_activity (user_id, date, steps) VALUES "
+        "INSERT INTO health.daily_activity (user_id, date, steps) VALUES "
         "('4100000001', '2026-10-01', 9000), ('4100000002', '2026-10-01', 7000)");
     exec(
         "INSERT INTO sync_runs (status, finished_at, xiaomi_user_id) VALUES "
@@ -85,11 +85,12 @@ TEST_F(UserRepositoryRemoveTest, TheFitnessRowsOfTheLinkedAccountGoWithTheUser) 
 
     Repositories::UserRepository().remove(kLeaver);
 
-    EXPECT_EQ(count("SELECT count(*) FROM daily_activity WHERE user_id = '4100000001'"), 0)
+    EXPECT_EQ(count("SELECT count(*) FROM health.daily_activity WHERE user_id = '4100000001'"), 0)
         << "the health rows are keyed by the Xiaomi id and must not outlive the user";
     EXPECT_EQ(count("SELECT count(*) FROM sync_runs WHERE xiaomi_user_id = '4100000001'"), 0);
     EXPECT_EQ(count(std::string("SELECT count(*) FROM mi_accounts WHERE owner_id = '") + kLeaver + "'"), 0);
-    EXPECT_EQ(count("SELECT count(*) FROM daily_activity WHERE user_id = '4100000002'"), 1) << "another account stays";
+    EXPECT_EQ(count("SELECT count(*) FROM health.daily_activity WHERE user_id = '4100000002'"), 1)
+        << "another account stays";
     EXPECT_EQ(count("SELECT count(*) FROM sync_runs WHERE xiaomi_user_id = '4100000002'"), 1);
 }
 

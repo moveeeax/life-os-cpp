@@ -127,10 +127,9 @@ protected:
 
 }  // namespace
 
-TEST_F(MetricsSeriesTest, StepsSumOverDevices) {
-    sql(std::string("INSERT INTO daily_activity (user_id, date, device_id, steps, distance_m) VALUES ('") + kAnnaMi +
-        "', '2026-10-01', 'band', 5000, 3500), ('" + kAnnaMi + "', '2026-10-01', 'phone', 3000, NULL), ('" + kAnnaMi +
-        "', '2026-10-03', 'band', 0, NULL)");
+TEST_F(MetricsSeriesTest, StepsByDay) {
+    sql(std::string("INSERT INTO health.daily_activity (user_id, date, steps, distance_m) VALUES ('") + kAnnaMi +
+        "', '2026-10-01', 8000, 3500), ('" + kAnnaMi + "', '2026-10-03', 0, NULL)");
     const std::map<std::string, double> steps{{"2026-10-01", 8000}, {"2026-10-03", 0}};
     EXPECT_EQ(values("fitness:steps", "2026-10-01", "2026-10-03"), steps);
     EXPECT_EQ(values("steps", "2026-10-01", "2026-10-03"), steps) << "the legacy name reads the same";
@@ -142,7 +141,7 @@ TEST_F(MetricsSeriesTest, StepsSumOverDevices) {
 
 TEST_F(MetricsSeriesTest, SleepLatestNightByLocalEnd) {
     // Ends 2026-10-01 19:30 UTC = 2026-10-02 00:30 in Almaty (UTC+5): the night of the 2nd there.
-    sql(std::string("INSERT INTO sleep_sessions (user_id, sleep_id, start_at, end_at, duration_minutes, "
+    sql(std::string("INSERT INTO health.sleep_sessions (user_id, sleep_id, start_at, end_at, duration_minutes, "
                     "time_asleep_minutes, time_awake_minutes, sleep_score, is_nap) VALUES ('") +
         kAnnaMi + "', 'n1', '2026-10-01 12:30Z', '2026-10-01 19:30Z', 420, 390, 30, 80, false), ('" + kAnnaMi +
         "', 'nap', '2026-10-02 08:00Z', '2026-10-02 09:00Z', 60, 60, 0, NULL, true), ('" + kAnnaMi +
@@ -164,7 +163,8 @@ TEST_F(MetricsSeriesTest, SleepLatestNightByLocalEnd) {
 }
 
 TEST_F(MetricsSeriesTest, WeightLastOfDay) {
-    sql(std::string("INSERT INTO body_measurements (user_id, timestamp, weight_kg, bmi, body_fat_pct) VALUES ('") +
+    sql(std::string(
+            "INSERT INTO health.body_measurements (user_id, timestamp, weight_kg, bmi, body_fat_pct) VALUES ('") +
         kAnnaMi + "', '2026-10-01 06:00Z', 81.0, 25.1, 20.0), ('" + kAnnaMi +
         "', '2026-10-01 18:00Z', 80.4, NULL, 19.5), ('" + kAnnaMi + "', '2026-10-03 06:00Z', 80.0, 24.9, NULL)");
     const std::map<std::string, double> weight{{"2026-10-01", 80.4}, {"2026-10-03", 80.0}};
@@ -176,9 +176,10 @@ TEST_F(MetricsSeriesTest, WeightLastOfDay) {
 }
 
 TEST_F(MetricsSeriesTest, RestingHrLast) {
-    sql(std::string("INSERT INTO heart_rate_samples (user_id, timestamp, bpm, sample_type) VALUES ('") + kAnnaMi +
-        "', '2026-10-01 06:00Z', 58, 'resting'), ('" + kAnnaMi + "', '2026-10-01 20:00Z', 55, 'resting'), ('" +
-        kAnnaMi + "', '2026-10-01 10:00Z', 70, 'passive'), ('" + kAnnaMi + "', '2026-10-01 11:00Z', 130, 'active')");
+    sql(std::string("INSERT INTO health.heart_rate_samples (user_id, timestamp, bpm, sample_type) VALUES ('") +
+        kAnnaMi + "', '2026-10-01 06:00Z', 58, 'resting'), ('" + kAnnaMi +
+        "', '2026-10-01 20:00Z', 55, 'resting'), ('" + kAnnaMi + "', '2026-10-01 10:00Z', 70, 'passive'), ('" +
+        kAnnaMi + "', '2026-10-01 11:00Z', 130, 'active')");
     EXPECT_DOUBLE_EQ(values("fitness:resting_hr", "2026-10-01", "2026-10-01").at("2026-10-01"), 55);
     EXPECT_DOUBLE_EQ(values("fitness:hr_avg", "2026-10-01", "2026-10-01").at("2026-10-01"), 100)
         << "(70 + 130) / 2, resting samples left out";
@@ -186,25 +187,26 @@ TEST_F(MetricsSeriesTest, RestingHrLast) {
 }
 
 TEST_F(MetricsSeriesTest, Spo2AvgAndMin) {
-    sql(std::string("INSERT INTO spo2_samples (user_id, timestamp, spo2_pct) VALUES ('") + kAnnaMi +
+    sql(std::string("INSERT INTO health.spo2_samples (user_id, timestamp, spo2_pct) VALUES ('") + kAnnaMi +
         "', '2026-10-01 01:00Z', 97), ('" + kAnnaMi + "', '2026-10-01 02:00Z', 93), ('" + kAnnaMi +
         "', '2026-10-02 02:00Z', 99)");
     const std::map<std::string, double> avg{{"2026-10-01", 95}, {"2026-10-02", 99}};
     EXPECT_EQ(values("fitness:spo2", "2026-10-01", "2026-10-02"), avg);
     EXPECT_DOUBLE_EQ(values("fitness:spo2_min", "2026-10-01", "2026-10-01").at("2026-10-01"), 93);
-    sql(std::string("INSERT INTO stress_samples (user_id, timestamp, stress_score, level) VALUES ('") + kAnnaMi +
+    sql(std::string("INSERT INTO health.stress_samples (user_id, timestamp, stress_score, level) VALUES ('") + kAnnaMi +
         "', '2026-10-01 10:00Z', 20, 'low'), ('" + kAnnaMi + "', '2026-10-01 11:00Z', 60, 'medium')");
     EXPECT_DOUBLE_EQ(values("fitness:stress", "2026-10-01", "2026-10-01").at("2026-10-01"), 40);
     EXPECT_DOUBLE_EQ(values("fitness:stress_max", "2026-10-01", "2026-10-01").at("2026-10-01"), 60);
-    sql(std::string("INSERT INTO abnormal_heart_beat_events (user_id, event_id, start_at, end_at) VALUES ('") +
+    sql(std::string("INSERT INTO health.abnormal_heart_beat_events (user_id, event_id, start_at, end_at) VALUES ('") +
         kAnnaMi + "', 'e1', '2026-10-01 10:00Z', '2026-10-01 10:01Z'), ('" + kAnnaMi +
         "', 'e2', '2026-10-01 12:00Z', '2026-10-01 12:01Z')");
     EXPECT_DOUBLE_EQ(values("fitness:abnormal_hr", "2026-10-01", "2026-10-01").at("2026-10-01"), 2);
 }
 
 TEST_F(MetricsSeriesTest, BandWorkoutSums) {
-    sql(std::string("INSERT INTO workouts (user_id, workout_id, activity_type, start_at, end_at, duration_minutes, "
-                    "distance_m, calories_kcal) VALUES ('") +
+    sql(std::string(
+            "INSERT INTO health.workouts (user_id, workout_id, activity_type, start_at, end_at, duration_minutes, "
+            "distance_m, calories_kcal) VALUES ('") +
         kAnnaMi + "', 'w1', 'run', '2026-10-01 06:00Z', '2026-10-01 06:30Z', 30, 5000, 300), ('" + kAnnaMi +
         "', 'w2', 'walk', '2026-10-01 18:00Z', '2026-10-01 18:45Z', 45, NULL, 150)");
     EXPECT_DOUBLE_EQ(values("fitness:band_workouts", "2026-10-01", "2026-10-01").at("2026-10-01"), 2);
@@ -451,14 +453,14 @@ TEST_F(MetricsSeriesTest, DstDayInBerlin) {
     // 2026-10-25: Berlin leaves summer time at 01:00 UTC (03:00 CEST -> 02:00 CET), a 25-hour day.
     // 2026-10-24 22:30 UTC = 00:30 CEST on the 25th; 2026-10-25 22:30 UTC = 23:30 CET on the 25th;
     // 2026-10-25 23:30 UTC = 00:30 CET on the 26th.
-    sql(std::string("INSERT INTO body_measurements (user_id, timestamp, weight_kg) VALUES ('") + kAnnaMi +
+    sql(std::string("INSERT INTO health.body_measurements (user_id, timestamp, weight_kg) VALUES ('") + kAnnaMi +
         "', '2026-10-24 22:30Z', 80.0), ('" + kAnnaMi + "', '2026-10-25 22:30Z', 79.5), ('" + kAnnaMi +
         "', '2026-10-25 23:30Z', 79.0)");
     const std::map<std::string, double> berlin{{"2026-10-25", 79.5}, {"2026-10-26", 79.0}};
     EXPECT_EQ(values("fitness:weight", "2026-10-24", "2026-10-26", "Europe/Berlin"), berlin);
     const std::map<std::string, double> utc{{"2026-10-24", 80.0}, {"2026-10-25", 79.0}};
     EXPECT_EQ(values("fitness:weight", "2026-10-24", "2026-10-26", "UTC"), utc);
-    sql(std::string("INSERT INTO sleep_sessions (user_id, sleep_id, start_at, end_at, duration_minutes, "
+    sql(std::string("INSERT INTO health.sleep_sessions (user_id, sleep_id, start_at, end_at, duration_minutes, "
                     "time_asleep_minutes, time_awake_minutes, is_nap) VALUES ('") +
         kAnnaMi + "', 'dst', '2026-10-24 21:00Z', '2026-10-25 05:00Z', 480, 480, 0, false)");
     const std::map<std::string, double> night{{"2026-10-25", 8.0}};

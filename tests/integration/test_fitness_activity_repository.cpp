@@ -25,14 +25,15 @@ protected:
         if (::testing::Test::IsSkipped())
             return;
         Database::get().execute_write([](auto& txn) {
-            txn.exec("TRUNCATE TABLE daily_activity");
+            txn.exec("TRUNCATE TABLE health.source CASCADE");
+            txn.exec("TRUNCATE TABLE mi.raw_record");
             return true;
         });
     }
 
     static long count_rows() {
         return Database::get().execute_read([](auto& txn) {
-            auto r = txn.exec("SELECT COUNT(*) FROM daily_activity");
+            auto r = txn.exec("SELECT COUNT(*) FROM health.daily_activity");
             return r[0][0].template as<long>();
         });
     }
@@ -73,7 +74,7 @@ TEST_F(ActivityRepositoryTest, LaterCorrectionOverwritesTheDay) {
     repo.upsert({day("2026-09-28", 2303)});
 
     const long steps = Database::get().execute_read([](auto& txn) {
-        auto r = txn.exec("SELECT steps FROM daily_activity WHERE date = '2026-09-28'");
+        auto r = txn.exec("SELECT steps FROM health.daily_activity WHERE date = '2026-09-28'");
         return r[0][0].template as<long>();
     });
     EXPECT_EQ(steps, 2303);
@@ -90,7 +91,7 @@ TEST_F(ActivityRepositoryTest, MissingOptionalsAreStoredAsNull) {
     repo.upsert({sparse});
 
     const bool distance_null = Database::get().execute_read([](auto& txn) {
-        auto r = txn.exec("SELECT distance_m IS NULL FROM daily_activity WHERE date = '2026-09-24'");
+        auto r = txn.exec("SELECT distance_m IS NULL FROM health.daily_activity WHERE date = '2026-09-24'");
         return r[0][0].template as<bool>();
     });
     EXPECT_TRUE(distance_null);
@@ -113,7 +114,8 @@ constexpr const char* kUpdatedAtFormat = "to_char(updated_at, 'YYYY-MM-DD HH24:M
 TEST_F(ActivityRepositoryTest, ReSyncMovesUpdatedAtByTheTriggerAlone) {
     Repositories::ActivityRepository repo;
     repo.upsert({day("2026-09-22", 100)});
-    const std::string sql = std::string("SELECT ") + kUpdatedAtFormat + " FROM daily_activity WHERE date = $1::date";
+    const std::string sql =
+        std::string("SELECT ") + kUpdatedAtFormat + " FROM health.daily_activity WHERE date = $1::date";
     const std::string before = updated_at_of(sql, "2026-09-22");
     std::this_thread::sleep_for(std::chrono::milliseconds(2));
     repo.upsert({day("2026-09-22", 2303)});

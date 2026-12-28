@@ -41,9 +41,9 @@ protected:
         if (::testing::Test::IsSkipped())
             return;
         Database::get().execute_write([](auto& txn) {
-            txn.exec(
-                "TRUNCATE TABLE food_entries, food_items, food_goals, food_parse_jobs, mi_accounts, "
-                "body_measurements, daily_activity");
+            txn.exec("TRUNCATE TABLE food_entries, food_items, food_goals, food_parse_jobs, mi_accounts");
+            txn.exec("TRUNCATE TABLE health.source CASCADE");
+            txn.exec("TRUNCATE TABLE mi.raw_record");
             for (const char* id : {kAnna, kBoris}) {
                 txn.exec_params(
                     "INSERT INTO users (id, email, confirmed, role_id) "
@@ -346,9 +346,9 @@ TEST_F(FoodRepositoriesTest, GoalsProfileRoundTrips) {
 TEST_F(FoodRepositoriesTest, ScaleWeightAndActiveKcalComeFromTheOwnersMiAccount) {
     sql(std::string("INSERT INTO mi_accounts (owner_id, xiaomi_user_id, pass_token_sealed, nonce) VALUES ('") + kAnna +
         "', 'fa', 'x', 'x')");
-    sql("INSERT INTO body_measurements (user_id, timestamp, weight_kg) VALUES "
+    sql("INSERT INTO health.body_measurements (user_id, timestamp, weight_kg) VALUES "
         "('fa', now() - interval '2 days', 90), ('fa', now(), 91.9), ('fb', now(), 70)");
-    sql("INSERT INTO daily_activity (user_id, date, steps, active_kcal) VALUES "
+    sql("INSERT INTO health.daily_activity (user_id, date, steps, active_kcal) VALUES "
         "('fa', '2026-10-06', 1000, 321), ('fb', '2026-10-06', 1, 999)");
 
     EXPECT_DOUBLE_EQ(goals.scale_weight(kAnna).value(), 91.9);

@@ -439,7 +439,9 @@ protected:
             return;
         Database::get().execute_write([](auto& txn) {
             txn.exec("TRUNCATE TABLE workout_sessions CASCADE");
-            txn.exec("TRUNCATE TABLE heart_rate_samples, workouts, body_measurements, mi_accounts");
+            txn.exec("TRUNCATE TABLE mi_accounts");
+            txn.exec("TRUNCATE TABLE health.source CASCADE");
+            txn.exec("TRUNCATE TABLE mi.raw_record");
             // Band data belongs to a Mi account: the owner's is 't', the
             // stranger's is 's'. The token is not read here, a dummy will do.
             for (const auto& [id, account] : {std::pair<const char*, const char*>{kOwner, "t"}, {kStranger, "s"}}) {
@@ -574,7 +576,8 @@ protected:
 }  // namespace
 
 TEST_F(WorkoutSessionsTest, StartFromRoutineCopiesExercisesTargetsAndBodyWeight) {
-    sql("INSERT INTO body_measurements (user_id, timestamp, weight_kg) VALUES ('t', now() - interval '1 day', 80.5)");
+    sql("INSERT INTO health.body_measurements (user_id, timestamp, weight_kg) VALUES ('t', now() - interval '1 day', "
+        "80.5)");
     ASSERT_EQ(put_routine(owner(), kRoutineId, pull_day())->statusCode(), k200OK);
 
     const auto resp = start(owner(), json{{"routine_id", kRoutineId}});
@@ -819,7 +822,7 @@ TEST_F(WorkoutSessionsTest, ReconciliationGoesFromPendingToNoDataToMatched) {
     EXPECT_EQ(body_of(moved)["data"]["hr_samples"], 0);
 
     // The band synced past the session's end and brought nothing inside it.
-    sql("INSERT INTO heart_rate_samples (user_id, timestamp, bpm, sample_type) "
+    sql("INSERT INTO health.heart_rate_samples (user_id, timestamp, bpm, sample_type) "
         "VALUES ('t', '2026-09-01T12:00:00Z', 60, 'passive')");
     const auto after_sync = reconcile(syncer(), window);
     ASSERT_EQ(after_sync->statusCode(), k200OK);
@@ -827,7 +830,7 @@ TEST_F(WorkoutSessionsTest, ReconciliationGoesFromPendingToNoDataToMatched) {
     EXPECT_EQ(body_of(get_session(owner(), id))["data"]["health_status"], "no_data");
 
     // Samples inside the session: mean and maximum come from them.
-    sql("INSERT INTO heart_rate_samples (user_id, timestamp, bpm, sample_type) VALUES "
+    sql("INSERT INTO health.heart_rate_samples (user_id, timestamp, bpm, sample_type) VALUES "
         "('t', '2026-09-01T10:10:00Z', 100, 'active'), ('t', '2026-09-01T10:20:00Z', 140, 'active')");
     ASSERT_EQ(reconcile(syncer(), window)->statusCode(), k200OK);
     json s = body_of(get_session(owner(), id))["data"];
@@ -840,7 +843,7 @@ TEST_F(WorkoutSessionsTest, ReconciliationGoesFromPendingToNoDataToMatched) {
 
     // A band workout over most of the session: its own heart rate wins. One
     // that only touches the session's edge is not a match.
-    sql("INSERT INTO workouts (user_id, workout_id, activity_type, start_at, end_at, duration_minutes, "
+    sql("INSERT INTO health.workouts (user_id, workout_id, activity_type, start_at, end_at, duration_minutes, "
         "calories_kcal, avg_heart_rate_bpm, max_heart_rate_bpm) VALUES "
         "('t', 'band-edge', 'walking', '2026-09-01T10:50:00Z', '2026-09-01T12:00:00Z', 70, 90, 95, 110), "
         "('t', 'band-main', 'strength', '2026-09-01T10:05:00Z', '2026-09-01T10:55:00Z', 50, 300, 130, 150)");
@@ -885,7 +888,7 @@ TEST_F(WorkoutSessionsTest, RestingHeartRateStaysOutOfTheSession) {
                   owner(), id, json{{"started_at", "2026-09-01T10:00:00Z"}, {"finished_at", "2026-09-01T11:00:00Z"}})
                   ->statusCode(),
               k200OK);
-    sql("INSERT INTO heart_rate_samples (user_id, timestamp, bpm, sample_type) VALUES "
+    sql("INSERT INTO health.heart_rate_samples (user_id, timestamp, bpm, sample_type) VALUES "
         "('t', '2026-09-01T10:10:00Z', 120, 'active'), ('t', '2026-09-01T10:30:00Z', 52, 'resting')");
     ASSERT_EQ(reconcile(syncer(), json{{"from", "2026-09-01"}, {"to", "2026-09-01"}})->statusCode(), k200OK);
 
@@ -933,9 +936,10 @@ TEST_F(WorkoutSessionsTest, ReadinessReturnsNullsWithoutDataAndNumbersWithIt) {
     EXPECT_TRUE(none["resting_bpm"].is_null());
     EXPECT_TRUE(none["bodyweight_kg"].is_null());
 
-    sql("INSERT INTO heart_rate_samples (user_id, timestamp, bpm, sample_type) VALUES "
+    sql("INSERT INTO health.heart_rate_samples (user_id, timestamp, bpm, sample_type) VALUES "
         "('t', now() - interval '2 hours', 52, 'resting'), ('t', now() - interval '10 days', 58, 'resting')");
-    sql("INSERT INTO body_measurements (user_id, timestamp, weight_kg) VALUES ('t', now() - interval '1 day', 80.5)");
+    sql("INSERT INTO health.body_measurements (user_id, timestamp, weight_kg) VALUES ('t', now() - interval '1 day', "
+        "80.5)");
     HttpResponsePtr filled;
     controller.readiness(TestHelpers::authed(owner(), Get), [&](const HttpResponsePtr& r) { filled = r; });
     ASSERT_EQ(filled->statusCode(), k200OK);
@@ -948,11 +952,12 @@ TEST_F(WorkoutSessionsTest, ReadinessReturnsNullsWithoutDataAndNumbersWithIt) {
 // Band data of another user's Mi account never reaches this user's workout.
 TEST_F(WorkoutSessionsTest, HealthLinksUseOnlyTheOwnersAccount) {
     // Everything below belongs to the stranger's account 's'.
-    sql("INSERT INTO body_measurements (user_id, timestamp, weight_kg) VALUES ('s', now() - interval '1 day', 60.5)");
-    sql("INSERT INTO heart_rate_samples (user_id, timestamp, bpm, sample_type) VALUES "
+    sql("INSERT INTO health.body_measurements (user_id, timestamp, weight_kg) VALUES ('s', now() - interval '1 day', "
+        "60.5)");
+    sql("INSERT INTO health.heart_rate_samples (user_id, timestamp, bpm, sample_type) VALUES "
         "('s', '2026-09-01T10:10:00Z', 100, 'active'), ('s', '2026-09-01T12:00:00Z', 60, 'passive'), "
         "('s', now() - interval '2 hours', 49, 'resting')");
-    sql("INSERT INTO workouts (user_id, workout_id, activity_type, start_at, end_at, duration_minutes, "
+    sql("INSERT INTO health.workouts (user_id, workout_id, activity_type, start_at, end_at, duration_minutes, "
         "calories_kcal, avg_heart_rate_bpm, max_heart_rate_bpm) VALUES "
         "('s', 'band-of-s', 'strength', '2026-09-01T10:05:00Z', '2026-09-01T10:55:00Z', 50, 300, 130, 150)");
 
@@ -993,7 +998,7 @@ TEST_F(WorkoutSessionsTest, ReconcileTouchesOnlyTheCallersSessions) {
                   owner(), id, json{{"started_at", "2026-09-01T10:00:00Z"}, {"finished_at", "2026-09-01T11:00:00Z"}})
                   ->statusCode(),
               k200OK);
-    sql("INSERT INTO heart_rate_samples (user_id, timestamp, bpm, sample_type) VALUES "
+    sql("INSERT INTO health.heart_rate_samples (user_id, timestamp, bpm, sample_type) VALUES "
         "('t', '2026-09-01T10:10:00Z', 100, 'active')");
 
     // The stranger re-runs the match for that day: the owner's session is not theirs to touch.
@@ -1012,8 +1017,10 @@ TEST_F(WorkoutSessionsTest, ReconcileTouchesOnlyTheCallersSessions) {
 // Logging works without a band; the Health links are simply empty.
 TEST_F(WorkoutSessionsTest, UserWithoutALinkedAccountGetsNullsAndPending) {
     sql("TRUNCATE TABLE mi_accounts");
-    sql("INSERT INTO body_measurements (user_id, timestamp, weight_kg) VALUES ('t', now() - interval '1 day', 80.5)");
-    sql("INSERT INTO heart_rate_samples (user_id, timestamp, bpm, sample_type) VALUES ('t', now(), 60, 'resting')");
+    sql("INSERT INTO health.body_measurements (user_id, timestamp, weight_kg) VALUES ('t', now() - interval '1 day', "
+        "80.5)");
+    sql("INSERT INTO health.heart_rate_samples (user_id, timestamp, bpm, sample_type) VALUES ('t', now(), 60, "
+        "'resting')");
 
     const auto started = start(owner());
     ASSERT_EQ(started->statusCode(), k201Created);

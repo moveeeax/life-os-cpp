@@ -402,9 +402,8 @@ public:
         try {
             Database::get().execute_write([&](auto& txn) {
                 auto linked = txn.exec_params("SELECT xiaomi_user_id FROM mi_accounts WHERE owner_id = $1::uuid", id);
-                if (!linked.empty()) {
-                    FitnessData::delete_in(txn, linked[0][0].template as<std::string>());
-                }
+                FitnessData::delete_in(
+                    txn, linked.empty() ? std::string() : linked[0][0].template as<std::string>(), id);
                 for (const char* table : kOwnedTables) {
                     txn.exec_params(std::string("DELETE FROM ") + table + " WHERE owner_id = $1::uuid", id);
                 }

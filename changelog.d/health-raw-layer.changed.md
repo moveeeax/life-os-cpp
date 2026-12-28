@@ -1,0 +1,1 @@
+Mi Fitness data is stored in two layers: the cloud's records as they arrived (`mi.raw_record`) and a normalized model (`health.*`, migration 087) that every screen now reads. A change in parsing is applied from the stored records on the next sync. History stays in one piece when another Mi account is linked. The old fitness tables are kept and no longer written.

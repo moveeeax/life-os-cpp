@@ -69,7 +69,9 @@ protected:
             return;
         Xiaomi::Service::install_for_testing(&transport);
         Database::get().execute_write([](auto& txn) {
-            txn.exec("TRUNCATE TABLE mi_accounts, sync_runs, heart_rate_samples");
+            txn.exec("TRUNCATE TABLE mi_accounts, sync_runs");
+            txn.exec("TRUNCATE TABLE health.source CASCADE");
+            txn.exec("TRUNCATE TABLE mi.raw_record");
             for (const char* id : {kAnna, kBoris}) {
                 txn.exec_params(
                     "INSERT INTO users (id, email, confirmed, role_id) "
@@ -398,7 +400,7 @@ TEST_F(MiAccountApiTest, UnlinkKeepsOrDeletesTheData) {
     link_directly(kBoris, "5555555555");
     Database::get().execute_write([](auto& txn) {
         txn.exec(
-            "INSERT INTO heart_rate_samples (user_id, timestamp, bpm, sample_type) VALUES "
+            "INSERT INTO health.heart_rate_samples (user_id, timestamp, bpm, sample_type) VALUES "
             "('1234567890', now(), 60, 'passive'), ('5555555555', now(), 70, 'passive')");
         return true;
     });
@@ -418,12 +420,12 @@ TEST_F(MiAccountApiTest, UnlinkKeepsOrDeletesTheData) {
 
     ASSERT_EQ(unlink(user(kAnna))->statusCode(), k200OK);
     EXPECT_EQ(body_of(status(user(kAnna)))["data"]["status"], "none");
-    EXPECT_EQ(count("SELECT COUNT(*) FROM heart_rate_samples"), 2) << "data stays without delete_data";
+    EXPECT_EQ(count("SELECT COUNT(*) FROM health.heart_rate_samples"), 2) << "data stays without delete_data";
 
     link_directly(kAnna, kXiaomiId);
     ASSERT_EQ(unlink(user(kAnna), json{{"delete_data", true}})->statusCode(), k200OK);
-    EXPECT_EQ(count("SELECT COUNT(*) FROM heart_rate_samples WHERE user_id = '1234567890'"), 0);
-    EXPECT_EQ(count("SELECT COUNT(*) FROM heart_rate_samples WHERE user_id = '5555555555'"), 1);
+    EXPECT_EQ(count("SELECT COUNT(*) FROM health.heart_rate_samples WHERE user_id = '1234567890'"), 0);
+    EXPECT_EQ(count("SELECT COUNT(*) FROM health.heart_rate_samples WHERE user_id = '5555555555'"), 1);
     EXPECT_EQ(body_of(status(user(kBoris)))["data"]["status"], "ok");
 }
 

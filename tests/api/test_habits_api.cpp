@@ -103,9 +103,9 @@ protected:
                     o + "@example.test");
             }
             const std::string mi = kAnnaMi;
-            txn.exec_params("DELETE FROM daily_activity WHERE user_id = $1", mi);
-            txn.exec_params("DELETE FROM sleep_sessions WHERE user_id = $1", mi);
-            txn.exec_params("DELETE FROM body_measurements WHERE user_id = $1", mi);
+            txn.exec_params("DELETE FROM health.daily_activity WHERE user_id = $1", mi);
+            txn.exec_params("DELETE FROM health.sleep_sessions WHERE user_id = $1", mi);
+            txn.exec_params("DELETE FROM health.body_measurements WHERE user_id = $1", mi);
             return true;
         });
     }
@@ -569,7 +569,7 @@ TEST_F(HabitsApiTest, AnOldRangeDoesNotCutTheStreakOffAtTheRowCap) {
     // ago, so the streak lost its newest days. Each window is read on its own now.
     sql(std::string("INSERT INTO mi_accounts (owner_id, xiaomi_user_id, pass_token_sealed, nonce, region) VALUES ('") +
         kAnna + "', '" + kAnnaMi + "', 'x', 'x', 'sg')");
-    sql(std::string("INSERT INTO daily_activity (user_id, date, steps) SELECT '") + kAnnaMi +
+    sql(std::string("INSERT INTO health.daily_activity (user_id, date, steps) SELECT '") + kAnnaMi +
         "', d::date, 9000 FROM generate_series((now() AT TIME ZONE 'UTC')::date - 2100, "
         "(now() AT TIME ZONE 'UTC')::date - 1, interval '1 day') AS d");
     const auto steps =
@@ -634,9 +634,9 @@ TEST_F(HabitsApiTest, TheRangeIsChecked) {
 TEST_F(HabitsApiTest, TheDaysCarryAutoValuesFromHealthAndTraining) {
     sql(std::string("INSERT INTO mi_accounts (owner_id, xiaomi_user_id, pass_token_sealed, nonce, region) VALUES ('") +
         kAnna + "', '" + kAnnaMi + "', 'x', 'x', 'cn')");
-    sql(std::string("INSERT INTO daily_activity (user_id, date, steps, active_kcal) VALUES ('") + kAnnaMi +
+    sql(std::string("INSERT INTO health.daily_activity (user_id, date, steps, active_kcal) VALUES ('") + kAnnaMi +
         "', '2026-09-14', 9312, 512), ('" + kAnnaMi + "', '2026-09-15', 7999, 499)");
-    sql(std::string("INSERT INTO sleep_sessions (user_id, sleep_id, start_at, end_at, duration_minutes, "
+    sql(std::string("INSERT INTO health.sleep_sessions (user_id, sleep_id, start_at, end_at, duration_minutes, "
                     "time_asleep_minutes, time_awake_minutes) VALUES ('") +
         kAnnaMi + "', 'n1', '2026-09-14T15:00:00Z', '2026-09-14T23:30:00Z', 510, 462, 48), ('" + kAnnaMi +
         "', 'n2', '2026-09-15T14:30:00Z', '2026-09-15T22:00:00Z', 450, 430, 20)");
@@ -705,8 +705,8 @@ TEST_F(HabitsApiTest, TheDaysCarryAutoValuesFromHealthAndTraining) {
 TEST_F(HabitsApiTest, WeightWithGoalAtMost) {
     sql(std::string("INSERT INTO mi_accounts (owner_id, xiaomi_user_id, pass_token_sealed, nonce, region) VALUES ('") +
         kAnna + "', '" + kAnnaMi + "', 'x', 'x', 'sg')");
-    sql(std::string("INSERT INTO body_measurements (user_id, timestamp, weight_kg) VALUES ('") + kAnnaMi + "', '" +
-        utc_day(-3) + "T08:00:00Z', 79.6), ('" + kAnnaMi + "', '" + utc_day(-2) + "T08:00:00Z', 80.4)");
+    sql(std::string("INSERT INTO health.body_measurements (user_id, timestamp, weight_kg) VALUES ('") + kAnnaMi +
+        "', '" + utc_day(-3) + "T08:00:00Z', 79.6), ('" + kAnnaMi + "', '" + utc_day(-2) + "T08:00:00Z', 80.4)");
     const auto target = created(
         kAnna,
         json{
@@ -752,8 +752,8 @@ TEST_F(HabitsApiTest, AWeighInTicksItsLocalDayFromThePast) {
     sql(std::string("INSERT INTO mi_accounts (owner_id, xiaomi_user_id, pass_token_sealed, nonce, region) VALUES ('") +
         kAnna + "', '" + kAnnaMi + "', 'x', 'x', 'sg')");
     const auto weigh = [&](int shift, const char* time, double kg) {
-        sql(std::string("INSERT INTO body_measurements (user_id, timestamp, weight_kg) VALUES ('") + kAnnaMi + "', '" +
-            utc_day(shift) + "T" + time + "Z', " + std::to_string(kg) + ")");
+        sql(std::string("INSERT INTO health.body_measurements (user_id, timestamp, weight_kg) VALUES ('") + kAnnaMi +
+            "', '" + utc_day(shift) + "T" + time + "Z', " + std::to_string(kg) + ")");
     };
     weigh(-6, "22:00:00", 72.4);
     weigh(-5, "04:00:00", 72.1);
