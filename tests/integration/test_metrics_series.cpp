@@ -74,16 +74,7 @@ protected:
                 }
             }
             const std::string mi = kAnnaMi;
-            for (const char* table : {"daily_activity",
-                                      "sleep_sessions",
-                                      "body_measurements",
-                                      "heart_rate_samples",
-                                      "spo2_samples",
-                                      "stress_samples",
-                                      "abnormal_heart_beat_events",
-                                      "workouts"}) {
-                txn.exec_params(std::string("DELETE FROM ") + table + " WHERE user_id = $1", mi);
-            }
+            txn.exec_params("DELETE FROM health.source WHERE external_account = $1", mi);  // cascades
             return true;
         });
     }
