@@ -1,0 +1,64 @@
+{
+  "// note": "For the DevPod workspace in Kubernetes (docs/DEVPOD.md). Copy to launch.json (not committed). The build/ directory is build/devcontainer/ because the workspace sets PRESET=devcontainer. The database, Redis and secrets come from the pod's environment (.devcontainer/k8s/devcontainer.json + --workspace-env-file), so nothing sensitive is listed here. The pod already has gdb.",
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "API (gdb)",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/devcontainer/life_os_cpp",
+      "args": ["config/config.json"],
+      "cwd": "${workspaceFolder}",
+      "stopAtEntry": false,
+      "MIMode": "gdb",
+      "preLaunchTask": "make: build-local",
+      "setupCommands": [
+        { "text": "-enable-pretty-printing", "ignoreFailures": true }
+      ]
+    },
+    {
+      "name": "Worker (gdb)",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/devcontainer/life_os_cpp_worker",
+      "args": ["config/worker.json"],
+      "cwd": "${workspaceFolder}",
+      "stopAtEntry": false,
+      "MIMode": "gdb",
+      "preLaunchTask": "make: build-local",
+      "environment": [{ "name": "JOBS_ENABLED", "value": "true" }],
+      "setupCommands": [
+        { "text": "-enable-pretty-printing", "ignoreFailures": true }
+      ]
+    },
+    {
+      "name": "Unit tests (gdb, filter via prompt)",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/devcontainer/life_os_cpp_tests_unit",
+      "args": ["--gtest_color=yes", "--gtest_filter=${input:gtestFilter}"],
+      "cwd": "${workspaceFolder}",
+      "MIMode": "gdb",
+      "preLaunchTask": "make: build-local",
+      "setupCommands": [
+        { "text": "-enable-pretty-printing", "ignoreFailures": true }
+      ]
+    },
+    {
+      "name": "Attach to the running API (needs SYS_PTRACE)",
+      "type": "cppdbg",
+      "request": "attach",
+      "program": "${workspaceFolder}/build/devcontainer/life_os_cpp",
+      "processId": "${command:pickProcess}",
+      "MIMode": "gdb"
+    }
+  ],
+  "inputs": [
+    {
+      "id": "gtestFilter",
+      "type": "promptString",
+      "description": "gtest filter (e.g. PaginationTest.* or *)",
+      "default": "*"
+    }
+  ]
+}

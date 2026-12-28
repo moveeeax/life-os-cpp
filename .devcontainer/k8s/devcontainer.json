@@ -1,0 +1,61 @@
+{
+  "name": "life-os-cpp (DevPod, Kubernetes, arm64)",
+
+  "// image": "The `devbox` stage of docker/Dockerfile, built natively for arm64 by .github/workflows/devbox-image.yml: the builder (gcc-13, cmake, ninja, /opt/vcpkg and the prebuilt vcpkg world at /app/build/vcpkg_installed) plus gdb, gdbserver and the psql/redis-cli clients. A ready image, so DevPod pulls it and does not build anything in the cluster. Not the amd64 `builder:cache` of the sibling devcontainer: the cluster nodes are arm64.",
+  "image": "ghcr.io/moveeeax/life-os-cpp/devbox:arm64",
+
+  "// workspaceFolder": "Left to DevPod (/workspaces/<workspace id>, on the workspace PVC). The checkout and build/ live on that volume, so rebuilds are incremental across pod restarts. No bind or named-volume mounts here: those are Docker-only and mean nothing on the Kubernetes provider.",
+
+  "// containerEnv": "PRESET=devcontainer makes every Makefile local target use the `devcontainer` CMake preset (Debug, toolchain pointed at the vcpkg world already in the image). The rest wires the process to the services of the per-env namespace (helm/cpp-env + values-devpod.yaml): the workspace pod runs in the SAME namespace, so the short service names resolve. The three secrets are not here; scripts/devpod-up.sh passes them with --workspace-env-file.",
+  "containerEnv": {
+    "VCPKG_ROOT": "/opt/vcpkg",
+    "PRESET": "devcontainer",
+
+    "DATABASE_HOST": "pg-rw",
+    "DATABASE_PORT": "5432",
+    "DATABASE_USER": "app",
+    "DATABASE_NAME": "app",
+    "DB_MIGRATIONS_ENABLED": "true",
+
+    "REDIS_URL": "tcp://redis:6379",
+    "REDIS_USE_SENTINEL": "true",
+    "REDIS_MASTER_NAME": "mymaster",
+    "REDIS_SENTINEL_NODES": "redis-sentinel:26379",
+
+    "MAIL_SMTP_HOST": "mailpit",
+    "MAIL_SMTP_PORT": "1025",
+
+    "AUTH_MODE": "none",
+    "LOG_LEVEL": "debug"
+  },
+
+  "remoteUser": "root",
+
+  "// capAdd": "SYS_PTRACE lets gdb attach to a process it did not start (attach-by-pid launch configs, gdbserver). Launching a binary under gdb needs nothing extra.",
+  "capAdd": ["SYS_PTRACE"],
+
+  "// postCreateCommand": "Configure only (the vcpkg install step no-ops against the prebaked world) and link compile_commands.json for clangd. The first full build is `make build-local`.",
+  "postCreateCommand": "make compile-commands",
+
+  "forwardPorts": [8080, 9090],
+
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-vscode.cpptools",
+        "llvm-vs-code-extensions.vscode-clangd",
+        "ms-vscode.cmake-tools",
+        "twxs.cmake",
+        "redhat.vscode-yaml"
+      ],
+      "settings": {
+        "C_Cpp.intelliSenseEngine": "disabled",
+        "clangd.arguments": ["--background-index", "--header-insertion=never"],
+        "cmake.configureOnOpen": false,
+        "files.associations": {
+          "*.hpp": "cpp"
+        }
+      }
+    }
+  }
+}
