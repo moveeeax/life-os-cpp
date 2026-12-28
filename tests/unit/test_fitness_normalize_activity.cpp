@@ -14,7 +14,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "fitness/xiaomi/Normalize.hpp"
+#include "modules/fitness/xiaomi/Normalize.hpp"
 
 namespace {
 

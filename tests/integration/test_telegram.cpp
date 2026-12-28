@@ -21,11 +21,11 @@
 #include "agent/TelegramPoll.hpp"
 #include "cache/Cache.hpp"
 #include "database/Database.hpp"
+#include "modules/telegram/data/LinkRepository.hpp"
 #include "net/Http.hpp"
 #include "repositories/agent/ActionRepository.hpp"
 #include "repositories/agent/InboxRepository.hpp"
 #include "repositories/agent/TurnRepository.hpp"
-#include "repositories/telegram/LinkRepository.hpp"
 #include "test_helpers.hpp"
 
 namespace {

@@ -1,6 +1,6 @@
 /**
  * @file test_metrics_series.cpp
- * @brief The series reader (src/repositories/metrics/Series.hpp) against a real
+ * @brief The series reader (src/modules/metrics/data/Series.hpp) against a real
  *        database: each family of the catalog seeded and read by local day
  *        (a night ending 00:30 in Asia/Almaty lands on that day, a weigh-in on
  *        the Berlin DST day stays on its day), the owner scope of money and
@@ -15,9 +15,9 @@
 
 #include "database/Database.hpp"
 #include "domain/Role.hpp"
-#include "habits/Habits.hpp"
-#include "metrics/Catalog.hpp"
-#include "repositories/metrics/Series.hpp"
+#include "modules/habits/domain/Habits.hpp"
+#include "modules/metrics/data/Series.hpp"
+#include "modules/metrics/domain/Catalog.hpp"
 #include "test_helpers.hpp"
 
 namespace {

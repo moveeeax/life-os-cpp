@@ -17,9 +17,9 @@
 
 #include <nlohmann/json.hpp>
 
-#include "api/MeasurementsController.hpp"
 #include "database/Database.hpp"
 #include "domain/Role.hpp"
+#include "modules/fitness/api/MeasurementsController.hpp"
 #include "test_helpers.hpp"
 
 using json = nlohmann::json;

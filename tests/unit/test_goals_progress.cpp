@@ -5,8 +5,8 @@
 
 #include <gtest/gtest.h>
 
-#include "goals/Fields.hpp"
-#include "goals/Progress.hpp"
+#include "modules/goals/domain/Fields.hpp"
+#include "modules/goals/domain/Progress.hpp"
 
 using Goals::Progress::Checkin;
 using Goals::Progress::compute;

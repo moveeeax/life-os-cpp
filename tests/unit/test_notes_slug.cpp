@@ -10,7 +10,7 @@
 
 #include <gtest/gtest.h>
 
-#include "notes/Slug.hpp"
+#include "modules/notes/domain/Slug.hpp"
 
 TEST(NotesSlug, FromAnEnglishTitle) {
     EXPECT_EQ(Notes::slug_of("VPC design: transit gateway vs peering"), "vpc-design-transit-gateway-vs-peering");

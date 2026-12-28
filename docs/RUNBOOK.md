@@ -149,7 +149,7 @@ to the six without mail and webhooks.
 | `unified_parse` | `POST /api/v1/parse` | `{job_id, owner_id, max_attempts}` | As `money_parse`, row in `parse_jobs`. One model call for the food, money and tasks parses that are on and set up (the money provider, else the tasks one, else the food one; their prompts as sections of one). When the row closes, each kind's lines are filed as a `done` row of `food_parse_jobs`, `money_parse_jobs` or `task_parse_jobs` in the same transaction, and with `apply` the rows are created there too (spends, open tasks, diary entries, water). A part of the answer that breaks its module's rules is dropped into `result.errors`; nothing usable fails the row as `invalid_answer` |
 | `now_media_sweep` | The `now_media_sweep_schedule` timer in the API pod, hourly while `NOW_ENABLED` is on | `{}` | Deletes wallpaper and sound rows still `pending` an hour after their create (an upload the browser never finished, or a delete whose store call failed), objects first. A row the store would not clear stays for the next tick. Skipped without `S3_*` on the worker |
 | `files_sweep` | The `files_sweep_schedule` timer in the API pod, hourly while `MEDICAL_ENABLED` or `TRAVEL_ENABLED` is on | `{}` | Deletes `private_files` rows still `pending` an hour after their create, then removes the object of every `private_file_purges` entry older than an hour (a file, record, document or account deleted) and forgets the entry. An object the store would not remove keeps its entry for the next tick. Skipped without `S3_*` on the worker. See [Private files](#private-files) |
-| `github_sync` | The `github_sync` schedule in the API pod every six hours for every linked user (`Github::kSyncEveryHours`), the first link (the OAuth callback), and `POST /api/v1/github/sync` (at most once a minute per user, 429 `sync_too_soon` sooner) | `{owner_id}` | Unseals the user's token with `GITHUB_TOKEN_KEY`, pulls their repositories (own and organisations') over GitHub's GraphQL API, upserts `github_repos` by node id with the attention verdict of `src/github/Rules.hpp` after the mutes, and deletes the rows GitHub no longer returns. A success sets `github_links.synced_at`; a failure writes the reason into `sync_error` (200 characters) and keeps the last list. A duplicate runs the same sync again. Needs the three `GITHUB_*` keys on the worker (`src/github/Settings.hpp`). See [GitHub section](#github) |
+| `github_sync` | The `github_sync` schedule in the API pod every six hours for every linked user (`Github::kSyncEveryHours`), the first link (the OAuth callback), and `POST /api/v1/github/sync` (at most once a minute per user, 429 `sync_too_soon` sooner) | `{owner_id}` | Unseals the user's token with `GITHUB_TOKEN_KEY`, pulls their repositories (own and organisations') over GitHub's GraphQL API, upserts `github_repos` by node id with the attention verdict of `src/modules/github/domain/Rules.hpp` after the mutes, and deletes the rows GitHub no longer returns. A success sets `github_links.synced_at`; a failure writes the reason into `sync_error` (200 characters) and keeps the last list. A duplicate runs the same sync again. Needs the three `GITHUB_*` keys on the worker (`src/modules/github/domain/Settings.hpp`). See [GitHub section](#github) |
 
 The four LLM rows are written through the transactional outbox when
 `OUTBOX_DRAIN_INTERVAL_SEC` is above zero (production: 5 s on the API
@@ -172,7 +172,7 @@ are those of the old tables (`health.heart_rate_samples`,
 `health.sleep_sessions`, ...).
 
 A change in parsing takes a bump of `kNormalizerVersion`
-(`src/fitness/sync/Rebuild.hpp`): the next sync of each account parses its
+(`src/modules/fitness/sync/Rebuild.hpp`): the next sync of each account parses its
 stored records again. Rows are upserted, never deleted.
 
 A full history is loaded again with `POST /api/v1/fitness/sync`, `from` set to
@@ -317,7 +317,7 @@ change.
 ### Link an account {#github-link}
 
 Account > GitHub > Connect. The browser goes to GitHub's consent page with
-the scopes `repo` and `read:org` (`src/github/Settings.hpp`); GitHub comes
+the scopes `repo` and `read:org` (`src/modules/github/domain/Settings.hpp`); GitHub comes
 back to the callback, the token is sealed, a first sync is queued, and the
 page returns to Account with the outcome (`?github=ok`, `denied`, `expired`
 after ten minutes, or `error`). The card then shows the login, the scopes
@@ -803,7 +803,7 @@ suspected leaked.
 tokens in `calendar_links` (`src/utils/Seal.hpp`); the API and the ani
 worker (Ani's calendar tools) open them. Same as the Mi key, there is no
 re-keying path: after a rotation a sealed token does not open
-(`src/calendar/Access.cpp`), the link is marked broken, the calendar
+(`src/modules/calendar/domain/Access.cpp`), the link is marked broken, the calendar
 routes answer 409 `calendar_disconnected` and each user connects Google
 again on the Calendar card. Generate the key as 32 random bytes,
 base64url without padding (`openssl rand -base64 32 | tr '+/' '-_' | tr -d '='`),

@@ -17,8 +17,8 @@
 #include "database/Migrations.hpp"
 #include "jobs/Jobs.hpp"
 #include "jobs/Worker.hpp"
+#include "modules/tasks/domain/Tasks.hpp"
 #include "repositories/SqlErrors.hpp"
-#include "tasks/Tasks.hpp"
 
 namespace {
 

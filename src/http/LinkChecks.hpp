@@ -14,10 +14,10 @@
 #include <nlohmann/json.hpp>
 
 #include "http/Validation.hpp"
-#include "repositories/practice/DealRepository.hpp"
-#include "repositories/tasks/ProjectRepository.hpp"
-#include "repositories/tasks/TaskRepository.hpp"
-#include "repositories/travel/TripRepository.hpp"
+#include "modules/practice/data/DealRepository.hpp"
+#include "modules/tasks/data/ProjectRepository.hpp"
+#include "modules/tasks/data/TaskRepository.hpp"
+#include "modules/travel/data/TripRepository.hpp"
 #include "utils/Modules.hpp"
 
 namespace Api::Links {

@@ -8,17 +8,17 @@
 
 #include "agent/jobs/Register.hpp"
 #include "email/jobs/Register.hpp"
-#include "files/jobs/Register.hpp"
-#include "fitness/jobs/Register.hpp"
-#include "food/jobs/Register.hpp"
-#include "github/jobs/Register.hpp"
 #include "jobs/BuiltinHandlers.hpp"
 #include "jobs/Dispatcher.hpp"
-#include "leetcode/jobs/Register.hpp"
+#include "modules/files/jobs/Register.hpp"
+#include "modules/fitness/jobs/Register.hpp"
+#include "modules/food/jobs/Register.hpp"
+#include "modules/github/jobs/Register.hpp"
+#include "modules/leetcode/jobs/Register.hpp"
 #include "modules/money/jobs/Register.hpp"
-#include "now/jobs/Register.hpp"
-#include "parse/jobs/Register.hpp"
-#include "tasks/jobs/Register.hpp"
+#include "modules/now/jobs/Register.hpp"
+#include "modules/parse/jobs/Register.hpp"
+#include "modules/tasks/jobs/Register.hpp"
 
 namespace Core {
 

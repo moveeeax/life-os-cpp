@@ -17,17 +17,17 @@
 
 #include <nlohmann/json.hpp>
 
-#include "api/GithubController.hpp"
 #include "cache/Cache.hpp"
 #include "database/Database.hpp"
 #include "domain/Role.hpp"
-#include "github/Settings.hpp"
 #include "jobs/Job.hpp"
 #include "jobs/Jobs.hpp"
+#include "modules/github/api/GithubController.hpp"
+#include "modules/github/data/LinkRepository.hpp"
+#include "modules/github/data/MuteRepository.hpp"
+#include "modules/github/data/RepoRepository.hpp"
+#include "modules/github/domain/Settings.hpp"
 #include "net/Http.hpp"
-#include "repositories/github/LinkRepository.hpp"
-#include "repositories/github/MuteRepository.hpp"
-#include "repositories/github/RepoRepository.hpp"
 #include "security/Jwt.hpp"
 #include "test_helpers.hpp"
 #include "utils/Seal.hpp"

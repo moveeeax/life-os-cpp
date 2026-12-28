@@ -11,8 +11,8 @@
 #include <nlohmann/json.hpp>
 
 #include "database/Database.hpp"
-#include "fitness/xiaomi/Errors.hpp"
-#include "repositories/fitness/MiAccountRepository.hpp"
+#include "modules/fitness/data/MiAccountRepository.hpp"
+#include "modules/fitness/xiaomi/Errors.hpp"
 #include "test_helpers.hpp"
 
 namespace {

@@ -9,7 +9,7 @@
 
 #include "agent/ActionKit.hpp"
 #include "agent/SiteApi.hpp"
-#include "telegram/Gateway.hpp"
+#include "modules/telegram/domain/Gateway.hpp"
 #include "utils/Crypto.hpp"
 
 namespace Agent::Actions::detail {

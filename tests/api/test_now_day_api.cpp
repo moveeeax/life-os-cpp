@@ -1,6 +1,6 @@
 /**
  * @file test_now_day_api.cpp
- * @brief The day ribbon routes (api/NowDayController.cpp): a focus label is
+ * @brief The day ribbon routes (modules/now/api/NowDayController.cpp): a focus label is
  *        cut at 200 characters, never inside a character, so a mixed or
  *        Cyrillic label is kept and valid; fields of the wrong JSON type and
  *        a ?tz= that names no zone are answered 400, not 500 and not a silent
@@ -20,8 +20,8 @@
 
 #include <nlohmann/json.hpp>
 
-#include "api/NowDayController.hpp"
 #include "database/Database.hpp"
+#include "modules/now/api/NowDayController.hpp"
 #include "test_helpers.hpp"
 #include "utils/Utf8.hpp"
 

@@ -24,13 +24,13 @@
 
 #include <nlohmann/json.hpp>
 
-#include "api/GithubController.hpp"
-#include "api/TodayController.hpp"
 #include "database/Database.hpp"
 #include "domain/Role.hpp"
-#include "github/Rules.hpp"
-#include "repositories/github/LinkRepository.hpp"
-#include "repositories/github/RepoRepository.hpp"
+#include "modules/github/api/GithubController.hpp"
+#include "modules/github/data/LinkRepository.hpp"
+#include "modules/github/data/RepoRepository.hpp"
+#include "modules/github/domain/Rules.hpp"
+#include "modules/now/api/TodayController.hpp"
 #include "test_helpers.hpp"
 #include "utils/Time.hpp"
 

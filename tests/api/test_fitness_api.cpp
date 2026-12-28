@@ -15,19 +15,19 @@
 
 #include <nlohmann/json.hpp>
 
-#include "api/FitnessController.hpp"
 #include "database/Database.hpp"
 #include "domain/Role.hpp"
-#include "fitness/Export.hpp"
 #include "fitness/FakeHttpTransport.hpp"
-#include "fitness/xiaomi/Service.hpp"
 #include "jobs/Jobs.hpp"
-#include "repositories/fitness/ActivityRepository.hpp"
-#include "repositories/fitness/GoalsRepository.hpp"
-#include "repositories/fitness/MiAccountRepository.hpp"
-#include "repositories/fitness/SamplesRepository.hpp"
-#include "repositories/fitness/SleepRepository.hpp"
-#include "repositories/fitness/SyncRunRepository.hpp"
+#include "modules/fitness/api/FitnessController.hpp"
+#include "modules/fitness/data/ActivityRepository.hpp"
+#include "modules/fitness/data/GoalsRepository.hpp"
+#include "modules/fitness/data/MiAccountRepository.hpp"
+#include "modules/fitness/data/SamplesRepository.hpp"
+#include "modules/fitness/data/SleepRepository.hpp"
+#include "modules/fitness/data/SyncRunRepository.hpp"
+#include "modules/fitness/domain/Export.hpp"
+#include "modules/fitness/xiaomi/Service.hpp"
 #include "test_helpers.hpp"
 
 using json = nlohmann::json;

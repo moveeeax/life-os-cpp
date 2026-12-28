@@ -11,8 +11,8 @@
 
 #include <nlohmann/json.hpp>
 
-#include "now/Settings.hpp"
-#include "now/Weather.hpp"
+#include "modules/now/domain/Settings.hpp"
+#include "modules/now/domain/Weather.hpp"
 
 using json = nlohmann::json;
 

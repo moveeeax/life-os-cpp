@@ -11,7 +11,7 @@
 #include <nlohmann/json.hpp>
 
 #include "database/Database.hpp"
-#include "repositories/fitness/SyncRunRepository.hpp"
+#include "modules/fitness/data/SyncRunRepository.hpp"
 #include "test_helpers.hpp"
 
 namespace {

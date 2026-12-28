@@ -16,12 +16,12 @@
 #include "core/JobHandlers.hpp"
 #include "database/Database.hpp"
 #include "jobs/Dispatcher.hpp"
+#include "modules/tasks/data/Errors.hpp"
+#include "modules/tasks/data/InboxRepository.hpp"
+#include "modules/tasks/data/ParseJobRepository.hpp"
+#include "modules/tasks/data/TaskRepository.hpp"
+#include "modules/tasks/jobs/ParseJob.hpp"
 #include "net/Http.hpp"
-#include "repositories/tasks/Errors.hpp"
-#include "repositories/tasks/InboxRepository.hpp"
-#include "repositories/tasks/ParseJobRepository.hpp"
-#include "repositories/tasks/TaskRepository.hpp"
-#include "tasks/jobs/ParseJob.hpp"
 #include "test_helpers.hpp"
 
 using json = nlohmann::json;

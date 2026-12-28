@@ -2,7 +2,7 @@
  * @file Hook.hpp
  * @brief What Ani's personal webhook takes (api/AniHookController.hpp): one
  *        item per request, checked here without any I/O.
- *          say:    {"type":"say","text":<a spoken line, now/Voice.hpp line_ok>}
+ *          say:    {"type":"say","text":<a spoken line, modules/now/domain/Voice.hpp line_ok>}
  *          outfit: {"type":"outfit","outfit":"p1"|"p2"}
  *          act:    {"type":"act","name":<one of kActs>}
  *          event:  {"type":"event","text":1-2000,"source"?:1-60,"title"?:1-60}
@@ -45,7 +45,7 @@ inline constexpr int kTtlMax = 604800;
 inline constexpr std::size_t kEventTextMax = 2000;
 inline constexpr std::size_t kLabelMax = 60;
 inline constexpr std::size_t kIdMax = 200;
-/// The longest spoken line (say, remind, ask): now/Voice.hpp kLineCharsMax.
+/// The longest spoken line (say, remind, ask): modules/now/domain/Voice.hpp kLineCharsMax.
 inline constexpr std::size_t kLineCharsMax = 200;
 
 /// Her moves a hook may ask for: the gestures she plays on her ledge (the

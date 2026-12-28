@@ -15,9 +15,9 @@
 
 #include "core/JobHandlers.hpp"
 #include "email/AccountEmailWorker.hpp"  // Email::AccountEmails::kJobType
-#include "fitness/jobs/SyncJob.hpp"
 #include "jobs/Dispatcher.hpp"
 #include "jobs/Job.hpp"
+#include "modules/fitness/jobs/SyncJob.hpp"
 
 using nlohmann::json;
 

@@ -14,10 +14,10 @@
 
 #include <nlohmann/json.hpp>
 
-#include "calendar/Access.hpp"
 #include "database/Database.hpp"
+#include "modules/calendar/data/LinkRepository.hpp"
+#include "modules/calendar/domain/Access.hpp"
 #include "net/Http.hpp"
-#include "repositories/calendar/LinkRepository.hpp"
 #include "test_helpers.hpp"
 #include "utils/Seal.hpp"
 

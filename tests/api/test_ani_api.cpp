@@ -25,8 +25,8 @@
 
 #include "agent/Actions.hpp"
 #include "api/AniController.hpp"
-#include "api/FoodController.hpp"
 #include "database/Database.hpp"
+#include "modules/food/api/FoodController.hpp"
 #include "modules/money/api/MoneyController.hpp"
 #include "net/Http.hpp"
 #include "repositories/agent/ActionRepository.hpp"

@@ -21,11 +21,11 @@
 #include <nlohmann/json.hpp>
 
 #include "InMemoryCache.hpp"
-#include "api/TodayController.hpp"
 #include "cache/Cache.hpp"
 #include "database/Database.hpp"
 #include "domain/Role.hpp"
 #include "modules/money/domain/DigestCache.hpp"
+#include "modules/now/api/TodayController.hpp"
 #include "test_helpers.hpp"
 
 using json = nlohmann::json;

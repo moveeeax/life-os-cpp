@@ -13,14 +13,14 @@
 
 #include "agent/ActionKit.hpp"
 #include "agent/SiteApi.hpp"
-#include "calendar/Google.hpp"
+#include "modules/calendar/domain/Google.hpp"
 #include "utils/Crypto.hpp"
 
 namespace Agent::Actions::detail {
 
 namespace {
 
-/// The longest event the calendar route takes (api/CalendarController.cpp, span_of).
+/// The longest event the calendar route takes (modules/calendar/api/CalendarController.cpp, span_of).
 constexpr long long kMaxEventSeconds = 24 * 3600;
 
 const json kTime = {{"type", "string"},

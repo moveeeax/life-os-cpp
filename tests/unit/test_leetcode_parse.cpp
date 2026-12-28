@@ -9,7 +9,7 @@
 
 #include <gtest/gtest.h>
 
-#include "leetcode/Sync.hpp"
+#include "modules/leetcode/domain/Sync.hpp"
 
 TEST(LeetCodeParse, SolvedCounts) {
     const std::string body = R"({"data":{"matchedUser":{"username":"moveeeax","submitStatsGlobal":{"acSubmissionNum":[)"

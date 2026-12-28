@@ -31,11 +31,12 @@ answers 404 from its handlers. There are no plugins, no `dlopen`, no per-feature
 A single program keeps one init/shutdown lifecycle, whole-program sanitizers
 and LTO, and one chart per binary.
 
-A module can keep all its code in one place, `src/modules/<name>/`, with
-`api/` (controllers), `data/` (repositories), `domain/`, `jobs/` and `now/`
-(its part of the Now digest). `money` is laid out this way; the other modules
-are still spread over `src/api/`, `src/repositories/<name>/` and `src/<name>/`.
-A module's controllers are linked through `src/app/ModuleControllers.hpp`.
+Each feature module keeps its code in `src/modules/<name>/`: `api/`
+(controllers), `data/` (repositories), `domain/`, `jobs/` and `now/` (its part
+of the Now digest). Fitness also has `model/` (the record types its repositories
+share) and its `xiaomi/` and `sync/` subsystems. A module's controllers are
+linked through `src/app/ModuleControllers.hpp`; the helpers controllers share
+are in `src/http/`.
 
 Allowed include edges between `src/` directories are declared in
 `docs/module-deps.txt` and enforced by `scripts/check-module-deps.sh`. Three
@@ -119,8 +120,8 @@ the include graph (`docs/module-deps.txt`):
   nothing above them; `repositories/<module>/` depends on it, not the
   reverse.
 - `src/repositories/<module>/`: the SQL of the module.
-- `src/<module>/jobs/`: the module's job handlers (`food/jobs/ParseJob.hpp`,
-  `modules/money/jobs/RatesJob.hpp`, `fitness/jobs/SyncJob.hpp`, ...) and a
+- `src/<module>/jobs/`: the module's job handlers (`modules/food/jobs/ParseJob.hpp`,
+  `modules/money/jobs/RatesJob.hpp`, `modules/fitness/jobs/SyncJob.hpp`, ...) and a
   `Register.hpp` declaring `<Module>::register_jobs(Jobs::Dispatcher&)`.
   Handlers depend on `jobs/` (the queue), on the module's domain and its
   repositories. `src/jobs/` itself holds the queue, the dispatcher, the
@@ -133,10 +134,10 @@ the include graph (`docs/module-deps.txt`):
   handler in this shape.
 - `src/<module>/now/Digest.hpp`: the module's part of the Now screen's
   digest, one function (`<Module>::digest(owner, day, ...)`) returning the
-  JSON block of `GET /api/v1/today`. `api/TodayController.cpp` calls these
+  JSON block of `GET /api/v1/today`. `modules/now/api/TodayController.cpp` calls these
   facades and `Now::Today::assemble()`; it composes no module's repositories
   itself. The block shapes (`Now::Today::tasks_block` and the others) stay
-  in `src/now/Today.hpp`, the words of the Now screen.
+  in `src/modules/now/domain/Today.hpp`, the words of the Now screen.
 - `src/api/<Module>Controller.hpp` + `.cpp`: the routes (declarations in the
   header, bodies in the `.cpp`).
 
@@ -216,7 +217,7 @@ controller method.
 Substitution in tests goes through an `install_for_testing` function on the
 modules that talk to the outside world: `Database`, `Cache`, `Security::Auth`,
 `Billing` (the PayPal client) and the Xiaomi transport in
-`src/fitness/xiaomi/Service.hpp`. A new module with external I/O follows the
+`src/modules/fitness/xiaomi/Service.hpp`. A new module with external I/O follows the
 same shape. Tests that need the real thing call `initialize()` against the
 compose Postgres and Redis.
 

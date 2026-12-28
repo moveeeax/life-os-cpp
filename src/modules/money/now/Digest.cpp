@@ -13,7 +13,7 @@
 #include "modules/money/data/TransactionRepository.hpp"
 #include "modules/money/domain/DigestCache.hpp"
 #include "modules/money/domain/Period.hpp"
-#include "now/Today.hpp"
+#include "modules/now/domain/Today.hpp"
 
 namespace Money {
 

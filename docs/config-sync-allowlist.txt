@@ -32,7 +32,7 @@ absent-json rate_limit.protected_paths
 
 # llm/Chat.hpp read_settings() builds the key and env names from a prefix,
 # one reader for every module that talks to an LLM; the call site passes
-# "food.llm" / "FOOD_LLM" (food/Llm.hpp).
+# "food.llm" / "FOOD_LLM" (modules/food/domain/Llm.hpp).
 triple food.llm.base_url FOOD_LLM_BASE_URL
 triple food.llm.api_key FOOD_LLM_API_KEY
 triple food.llm.model FOOD_LLM_MODEL
@@ -49,7 +49,7 @@ triple money.llm.timeout_seconds MONEY_LLM_TIMEOUT_SECONDS
 triple money.llm.max_tokens MONEY_LLM_MAX_TOKENS
 triple money.llm.prompt_advisor MONEY_LLM_PROMPT_ADVISOR
 
-# The same prefix reader for the tasks module (tasks/Llm.hpp).
+# The same prefix reader for the tasks module (modules/tasks/domain/Llm.hpp).
 triple tasks.llm.base_url TASKS_LLM_BASE_URL
 triple tasks.llm.api_key TASKS_LLM_API_KEY
 triple tasks.llm.model TASKS_LLM_MODEL

@@ -11,7 +11,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "github/Rules.hpp"
+#include "modules/github/domain/Rules.hpp"
 
 namespace {
 

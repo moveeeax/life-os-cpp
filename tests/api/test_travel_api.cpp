@@ -18,10 +18,10 @@
 
 #include <nlohmann/json.hpp>
 
-#include "api/TasksController.hpp"
-#include "api/TravelController.hpp"
 #include "database/Database.hpp"
 #include "domain/Role.hpp"
+#include "modules/tasks/api/TasksController.hpp"
+#include "modules/travel/api/TravelController.hpp"
 #include "test_helpers.hpp"
 
 using json = nlohmann::json;

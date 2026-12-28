@@ -19,10 +19,10 @@
 
 #include <nlohmann/json.hpp>
 
-#include "api/WallpapersController.hpp"
 #include "database/Database.hpp"
 #include "domain/Role.hpp"
-#include "now/jobs/MediaSweep.hpp"
+#include "modules/now/api/WallpapersController.hpp"
+#include "modules/now/jobs/MediaSweep.hpp"
 #include "storage/ObjectStore.hpp"
 #include "test_helpers.hpp"
 

@@ -11,7 +11,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "food/Llm.hpp"
+#include "modules/food/domain/Llm.hpp"
 #include "test_helpers.hpp"
 #include "utils/Config.hpp"
 

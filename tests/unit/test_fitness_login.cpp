@@ -15,7 +15,7 @@
 #include <gtest/gtest.h>
 
 #include "fitness/FakeHttpTransport.hpp"
-#include "fitness/xiaomi/CloudClient.hpp"
+#include "modules/fitness/xiaomi/CloudClient.hpp"
 
 namespace {
 

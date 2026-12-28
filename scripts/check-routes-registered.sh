@@ -18,9 +18,8 @@ set -euo pipefail
 REPO="${REPO_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
 ENDPOINTS="$REPO/src/api/Endpoints.hpp"
 API_DIR="$REPO/src/api"
-# Controller headers: src/api and each module's own api/ directory.
-shopt -s nullglob
-HEADERS=("$API_DIR"/*.hpp "$REPO"/src/modules/*/api/*.hpp)
+# Controller headers: every header under src/ that declares a method list.
+mapfile -t HEADERS < <(grep -rlE 'METHOD_LIST_BEGIN' "$REPO/src" --include='*.hpp' | sort)
 
 [[ -f "$ENDPOINTS" ]] || {
     echo "error: $ENDPOINTS not found" >&2
@@ -60,10 +59,10 @@ fi
 # call it directly, and answers 404 in production (the tasks routes in 1.16.0).
 # Module controllers are pulled in by src/app/ModuleControllers.hpp instead.
 unlinked=""
-for header in $(grep -lE 'METHOD_LIST_BEGIN' "${HEADERS[@]}"); do
+for header in "${HEADERS[@]}"; do
     name="${header#"$REPO/src/"}"
     linker="$API_DIR/Api.hpp"
-    [[ "$name" == modules/* ]] && linker="$REPO/src/app/ModuleControllers.hpp"
+    [[ "$name" != api/* ]] && linker="$REPO/src/app/ModuleControllers.hpp"
     if ! grep -qF "#include \"$name\"" "$linker"; then
         unlinked+="  $name"$'\n'
     fi

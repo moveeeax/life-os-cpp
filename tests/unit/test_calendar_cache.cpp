@@ -12,9 +12,9 @@
 #include <gtest/gtest.h>
 
 #include "InMemoryCache.hpp"
-#include "api/CalendarCache.hpp"
 #include "cache/Cache.hpp"
-#include "calendar/Google.hpp"
+#include "modules/calendar/api/CalendarCache.hpp"
+#include "modules/calendar/domain/Google.hpp"
 
 namespace {
 

@@ -15,9 +15,9 @@
 #include <nlohmann/json.hpp>
 
 #include "database/Database.hpp"
-#include "repositories/goals/Errors.hpp"
-#include "repositories/goals/GoalRepository.hpp"
-#include "repositories/tasks/TaskRepository.hpp"
+#include "modules/goals/data/Errors.hpp"
+#include "modules/goals/data/GoalRepository.hpp"
+#include "modules/tasks/data/TaskRepository.hpp"
 #include "test_helpers.hpp"
 
 namespace {

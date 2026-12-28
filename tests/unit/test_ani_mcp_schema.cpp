@@ -18,7 +18,7 @@
 #include "agent/Actions.hpp"
 #include "agent/Hook.hpp"
 #include "mcp/AniTools.hpp"
-#include "now/Voice.hpp"
+#include "modules/now/domain/Voice.hpp"
 
 namespace {
 

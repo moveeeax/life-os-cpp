@@ -16,9 +16,9 @@
 #include <nlohmann/json.hpp>
 
 #include "database/Database.hpp"
-#include "repositories/tasks/Errors.hpp"
-#include "repositories/tasks/InboxRepository.hpp"
-#include "repositories/tasks/TaskRepository.hpp"
+#include "modules/tasks/data/Errors.hpp"
+#include "modules/tasks/data/InboxRepository.hpp"
+#include "modules/tasks/data/TaskRepository.hpp"
 #include "test_helpers.hpp"
 
 namespace {

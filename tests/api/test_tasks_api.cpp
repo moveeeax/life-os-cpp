@@ -16,12 +16,12 @@
 
 #include <nlohmann/json.hpp>
 
-#include "api/TasksController.hpp"
 #include "database/Database.hpp"
 #include "domain/Role.hpp"
 #include "jobs/Jobs.hpp"
 #include "jobs/Outbox.hpp"
-#include "repositories/tasks/ParseJobRepository.hpp"
+#include "modules/tasks/api/TasksController.hpp"
+#include "modules/tasks/data/ParseJobRepository.hpp"
 #include "test_helpers.hpp"
 
 using json = nlohmann::json;

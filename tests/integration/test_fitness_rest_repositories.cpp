@@ -9,9 +9,9 @@
 #include <gtest/gtest.h>
 
 #include "database/Database.hpp"
-#include "repositories/fitness/BodyRepository.hpp"
-#include "repositories/fitness/SamplesRepository.hpp"
-#include "repositories/fitness/WorkoutRepository.hpp"
+#include "modules/fitness/data/BodyRepository.hpp"
+#include "modules/fitness/data/SamplesRepository.hpp"
+#include "modules/fitness/data/WorkoutRepository.hpp"
 #include "test_helpers.hpp"
 
 namespace {

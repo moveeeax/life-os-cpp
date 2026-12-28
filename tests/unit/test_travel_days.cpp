@@ -12,8 +12,8 @@
 
 #include <gtest/gtest.h>
 
-#include "travel/Days.hpp"
-#include "travel/Schengen.hpp"
+#include "modules/travel/domain/Days.hpp"
+#include "modules/travel/domain/Schengen.hpp"
 
 using Travel::Crossing;
 using Travel::Rule;

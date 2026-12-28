@@ -9,8 +9,8 @@
 #include <gtest/gtest.h>
 
 #include "fitness/FakeHttpTransport.hpp"
-#include "fitness/xiaomi/Errors.hpp"
-#include "fitness/xiaomi/QrLogin.hpp"
+#include "modules/fitness/xiaomi/Errors.hpp"
+#include "modules/fitness/xiaomi/QrLogin.hpp"
 
 namespace {
 

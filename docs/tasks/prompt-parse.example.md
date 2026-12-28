@@ -2,7 +2,7 @@
 
 The system prompt of the `tasks_parse` job (`TASKS_LLM_PROMPT_PARSE`). The
 user message is JSON: `{"hint_date": "YYYY-MM-DD", "areas": [...], "text": "..."}`.
-The answer is checked by `src/tasks/ParseAnswer.hpp`: 1..20 lines, a title,
+The answer is checked by `src/modules/tasks/domain/ParseAnswer.hpp`: 1..20 lines, a title,
 one of the six areas, a calendar day or null for `due`; an effort outside the
 three is dropped.
 

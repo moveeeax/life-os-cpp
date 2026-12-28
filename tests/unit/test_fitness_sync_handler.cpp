@@ -10,8 +10,8 @@
 #include <gtest/gtest.h>
 
 #include "core/JobHandlers.hpp"
-#include "fitness/jobs/SyncJob.hpp"
 #include "jobs/Dispatcher.hpp"
+#include "modules/fitness/jobs/SyncJob.hpp"
 
 TEST(FitnessSyncHandler, IsRegisteredAmongBuiltins) {
     Core::register_job_handlers();

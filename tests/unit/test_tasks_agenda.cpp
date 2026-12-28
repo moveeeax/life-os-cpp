@@ -1,7 +1,7 @@
 #include <gtest/gtest.h>
 
-#include "tasks/Agenda.hpp"
-#include "tasks/Fields.hpp"
+#include "modules/tasks/domain/Agenda.hpp"
+#include "modules/tasks/domain/Fields.hpp"
 
 using Tasks::Agenda::Item;
 

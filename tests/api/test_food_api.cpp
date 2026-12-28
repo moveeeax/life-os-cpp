@@ -17,13 +17,13 @@
 
 #include <nlohmann/json.hpp>
 
-#include "api/FoodController.hpp"
 #include "cache/Cache.hpp"
 #include "database/Database.hpp"
 #include "domain/Role.hpp"
-#include "food/Http.hpp"
 #include "jobs/Jobs.hpp"
 #include "jobs/Outbox.hpp"
+#include "modules/food/api/FoodController.hpp"
+#include "modules/food/domain/Http.hpp"
 #include "test_helpers.hpp"
 
 using json = nlohmann::json;

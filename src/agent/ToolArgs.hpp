@@ -14,7 +14,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "telegram/Gateway.hpp"
+#include "modules/telegram/domain/Gateway.hpp"
 #include "utils/Date.hpp"
 
 namespace Agent::ToolArgs {

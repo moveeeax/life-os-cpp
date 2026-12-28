@@ -15,8 +15,8 @@
 
 #include <gtest/gtest.h>
 
-#include "fitness/xiaomi/CurlTransport.hpp"
-#include "fitness/xiaomi/Service.hpp"
+#include "modules/fitness/xiaomi/CurlTransport.hpp"
+#include "modules/fitness/xiaomi/Service.hpp"
 #include "test_helpers.hpp"
 #include "utils/Config.hpp"
 

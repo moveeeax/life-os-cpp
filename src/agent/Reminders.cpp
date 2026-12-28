@@ -7,7 +7,7 @@
 
 #include <regex>
 
-#include "now/Voice.hpp"
+#include "modules/now/domain/Voice.hpp"
 #include "repositories/Zones.hpp"
 #include "repositories/agent/InboxRepository.hpp"
 #include "repositories/agent/ReminderRepository.hpp"

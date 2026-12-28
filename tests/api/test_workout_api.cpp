@@ -20,9 +20,9 @@
 
 #include <nlohmann/json.hpp>
 
-#include "api/WorkoutController.hpp"
 #include "database/Database.hpp"
 #include "domain/Role.hpp"
+#include "modules/workout/api/WorkoutController.hpp"
 #include "test_helpers.hpp"
 
 using json = nlohmann::json;
