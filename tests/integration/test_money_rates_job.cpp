@@ -18,10 +18,10 @@
 #include "database/Database.hpp"
 #include "jobs/Dispatcher.hpp"
 #include "jobs/Jobs.hpp"
-#include "money/jobs/RatesJob.hpp"
+#include "modules/money/data/CurrencyRepository.hpp"
+#include "modules/money/data/FxRateRepository.hpp"
+#include "modules/money/jobs/RatesJob.hpp"
 #include "net/Http.hpp"
-#include "repositories/money/CurrencyRepository.hpp"
-#include "repositories/money/FxRateRepository.hpp"
 #include "test_helpers.hpp"
 
 namespace {

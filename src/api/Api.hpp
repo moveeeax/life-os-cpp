@@ -54,7 +54,6 @@
 #include "api/MedicalController.hpp"
 #include "api/MetricsController.hpp"
 #include "api/Middleware.hpp"
-#include "api/MoneyController.hpp"
 #include "api/NotesController.hpp"
 #include "api/NowDayController.hpp"
 #include "api/ParseController.hpp"

@@ -113,7 +113,10 @@ while IFS='|' read -r file edge inc; do
     fi
     edges_seen="$edges_seen$from -> $to"$'\n'
 done < <(
+    # version.hpp is generated from version.hpp.in and includes nothing, so it
+    # cannot close a cycle; counting it as `-> root` faked one through main.cpp.
     grep -rn --include='*.hpp' --include='*.cpp' '#include "' "$SRC" |
+        grep -v '#include "version.hpp"' |
         sed -E 's|^'"$SRC"'/([^:]+):[0-9]+:[[:space:]]*#include "([^"]+)".*|\1\|\2|' |
         awk -F'|' '{
             from = $1; sub(/\/[^\/]*$/, "", from)

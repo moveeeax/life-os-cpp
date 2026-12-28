@@ -32,7 +32,7 @@
 #include "github/now/Digest.hpp"
 #include "goals/now/Digest.hpp"
 #include "habits/now/Digest.hpp"
-#include "money/now/Digest.hpp"
+#include "modules/money/now/Digest.hpp"
 #include "net/Http.hpp"
 #include "now/Settings.hpp"
 #include "now/Today.hpp"

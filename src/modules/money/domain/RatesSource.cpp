@@ -1,4 +1,4 @@
-#include "money/RatesSource.hpp"
+#include "modules/money/domain/RatesSource.hpp"
 
 #include <cctype>
 #include <stdexcept>

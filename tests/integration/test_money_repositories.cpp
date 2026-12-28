@@ -19,15 +19,15 @@
 #include <nlohmann/json.hpp>
 
 #include "database/Database.hpp"
-#include "repositories/money/AccountRepository.hpp"
-#include "repositories/money/CategoryRepository.hpp"
-#include "repositories/money/CurrencyRepository.hpp"
-#include "repositories/money/Errors.hpp"
-#include "repositories/money/FxRateRepository.hpp"
-#include "repositories/money/MerchantRepository.hpp"
-#include "repositories/money/SettingsRepository.hpp"
-#include "repositories/money/TransactionRepository.hpp"
-#include "repositories/money/TransferRepository.hpp"
+#include "modules/money/data/AccountRepository.hpp"
+#include "modules/money/data/CategoryRepository.hpp"
+#include "modules/money/data/CurrencyRepository.hpp"
+#include "modules/money/data/Errors.hpp"
+#include "modules/money/data/FxRateRepository.hpp"
+#include "modules/money/data/MerchantRepository.hpp"
+#include "modules/money/data/SettingsRepository.hpp"
+#include "modules/money/data/TransactionRepository.hpp"
+#include "modules/money/data/TransferRepository.hpp"
 #include "test_helpers.hpp"
 
 namespace {

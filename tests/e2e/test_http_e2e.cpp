@@ -31,6 +31,7 @@
 #include <nlohmann/json.hpp>
 
 #include "api/Api.hpp"
+#include "app/ModuleControllers.hpp"
 #include "core/Core.hpp"
 #include "domain/Role.hpp"
 #include "openapi_check.hpp"

@@ -13,8 +13,8 @@
 #include <nlohmann/json.hpp>
 
 #include "database/Database.hpp"
-#include "money/Currencies.hpp"
-#include "repositories/money/Errors.hpp"
+#include "modules/money/data/Errors.hpp"
+#include "modules/money/domain/Currencies.hpp"
 
 namespace Repositories::Money {
 

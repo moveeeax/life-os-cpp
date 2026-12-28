@@ -16,8 +16,8 @@
 
 #include "agent/ActionKit.hpp"
 #include "agent/SiteApi.hpp"
-#include "money/Currencies.hpp"
-#include "money/Merchant.hpp"
+#include "modules/money/domain/Currencies.hpp"
+#include "modules/money/domain/Merchant.hpp"
 #include "utils/Crypto.hpp"
 
 namespace Agent::Actions::detail {

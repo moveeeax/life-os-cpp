@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include "money/Period.hpp"
+#include "modules/money/domain/Period.hpp"
 
 using Money::Period::Kind;
 using Money::Period::Range;

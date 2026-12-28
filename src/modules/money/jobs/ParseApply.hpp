@@ -25,10 +25,10 @@
 
 #include <nlohmann/json.hpp>
 
-#include "money/Merchant.hpp"
-#include "money/ParseAnswer.hpp"
-#include "repositories/money/Errors.hpp"
-#include "repositories/money/TransactionRepository.hpp"
+#include "modules/money/data/Errors.hpp"
+#include "modules/money/data/TransactionRepository.hpp"
+#include "modules/money/domain/Merchant.hpp"
+#include "modules/money/domain/ParseAnswer.hpp"
 
 namespace Jobs::MoneyParse {
 

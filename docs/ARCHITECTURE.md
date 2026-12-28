@@ -31,6 +31,12 @@ answers 404 from its handlers. There are no plugins, no `dlopen`, no per-feature
 A single program keeps one init/shutdown lifecycle, whole-program sanitizers
 and LTO, and one chart per binary.
 
+A module can keep all its code in one place, `src/modules/<name>/`, with
+`api/` (controllers), `data/` (repositories), `domain/`, `jobs/` and `now/`
+(its part of the Now digest). `money` is laid out this way; the other modules
+are still spread over `src/api/`, `src/repositories/<name>/` and `src/<name>/`.
+A module's controllers are linked through `src/app/ModuleControllers.hpp`.
+
 Allowed include edges between `src/` directories are declared in
 `docs/module-deps.txt` and enforced by `scripts/check-module-deps.sh`. Three
 rules are hard-coded in the gate: `utils/` includes nothing outside itself,
@@ -114,7 +120,7 @@ the include graph (`docs/module-deps.txt`):
   reverse.
 - `src/repositories/<module>/`: the SQL of the module.
 - `src/<module>/jobs/`: the module's job handlers (`food/jobs/ParseJob.hpp`,
-  `money/jobs/RatesJob.hpp`, `fitness/jobs/SyncJob.hpp`, ...) and a
+  `modules/money/jobs/RatesJob.hpp`, `fitness/jobs/SyncJob.hpp`, ...) and a
   `Register.hpp` declaring `<Module>::register_jobs(Jobs::Dispatcher&)`.
   Handlers depend on `jobs/` (the queue), on the module's domain and its
   repositories. `src/jobs/` itself holds the queue, the dispatcher, the

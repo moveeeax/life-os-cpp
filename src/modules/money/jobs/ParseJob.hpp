@@ -3,7 +3,7 @@
  * @brief money_parse job handler: a bank mail, a list or a receipt photo to
  *        the LLM, the checked lines into the job row. The user accepts the
  *        lines into the inbox afterwards, unless the text job was created
- *        with apply: then the worker posts them itself (money/jobs/ParseApply.hpp).
+ *        with apply: then the worker posts them itself (modules/money/jobs/ParseApply.hpp).
  *
  * Payload: {job_id, owner_id, max_attempts}. The request carries the user's
  * accounts (with the card's last four digits), categories and the merchants
@@ -28,14 +28,14 @@
 
 #include "jobs/RowJob.hpp"
 #include "llm/Chat.hpp"
-#include "money/Llm.hpp"
-#include "money/ParseAnswer.hpp"
-#include "money/jobs/ParseApply.hpp"
+#include "modules/money/data/AccountRepository.hpp"
+#include "modules/money/data/CategoryRepository.hpp"
+#include "modules/money/data/MerchantRepository.hpp"
+#include "modules/money/data/ParseJobRepository.hpp"
+#include "modules/money/domain/Llm.hpp"
+#include "modules/money/domain/ParseAnswer.hpp"
+#include "modules/money/jobs/ParseApply.hpp"
 #include "net/Http.hpp"
-#include "repositories/money/AccountRepository.hpp"
-#include "repositories/money/CategoryRepository.hpp"
-#include "repositories/money/MerchantRepository.hpp"
-#include "repositories/money/ParseJobRepository.hpp"
 #include "utils/Modules.hpp"
 
 namespace Jobs::MoneyParse {

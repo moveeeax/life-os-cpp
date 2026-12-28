@@ -17,14 +17,14 @@
 #include <nlohmann/json.hpp>
 
 #include "database/Database.hpp"
-#include "money/Merchant.hpp"
+#include "modules/money/data/AccountRepository.hpp"
+#include "modules/money/data/CategoryRepository.hpp"
+#include "modules/money/data/CurrencyRepository.hpp"
+#include "modules/money/data/Errors.hpp"
+#include "modules/money/data/ParseJobRepository.hpp"
+#include "modules/money/domain/Merchant.hpp"
 #include "repositories/LikePattern.hpp"
 #include "repositories/SqlTime.hpp"
-#include "repositories/money/AccountRepository.hpp"
-#include "repositories/money/CategoryRepository.hpp"
-#include "repositories/money/CurrencyRepository.hpp"
-#include "repositories/money/Errors.hpp"
-#include "repositories/money/ParseJobRepository.hpp"
 
 namespace Repositories::Money {
 

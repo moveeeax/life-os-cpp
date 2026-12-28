@@ -13,9 +13,9 @@
 #include <nlohmann/json.hpp>
 
 #include "database/Database.hpp"
+#include "modules/money/data/CurrencyRepository.hpp"
+#include "modules/money/data/Errors.hpp"
 #include "repositories/SqlTime.hpp"
-#include "repositories/money/CurrencyRepository.hpp"
-#include "repositories/money/Errors.hpp"
 
 namespace Repositories::Money {
 

@@ -24,7 +24,7 @@
 #include "api/LinkChecks.hpp"
 #include "api/RequestUtils.hpp"
 #include "api/Validation.hpp"
-#include "money/Currencies.hpp"
+#include "modules/money/domain/Currencies.hpp"
 #include "practice/Months.hpp"
 #include "repositories/practice/ClientRepository.hpp"
 #include "repositories/practice/DealRepository.hpp"

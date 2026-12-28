@@ -24,8 +24,8 @@
 #include "domain/Role.hpp"
 #include "habits/Habits.hpp"
 #include "metrics/Catalog.hpp"
+#include "modules/money/data/SummaryRepository.hpp"
 #include "repositories/leetcode/ProfileRepository.hpp"
-#include "repositories/money/SummaryRepository.hpp"
 #include "utils/Modules.hpp"
 
 namespace Repositories::Metrics {

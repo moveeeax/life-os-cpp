@@ -15,7 +15,7 @@
 #include "jobs/BuiltinHandlers.hpp"
 #include "jobs/Dispatcher.hpp"
 #include "leetcode/jobs/Register.hpp"
-#include "money/jobs/Register.hpp"
+#include "modules/money/jobs/Register.hpp"
 #include "now/jobs/Register.hpp"
 #include "parse/jobs/Register.hpp"
 #include "tasks/jobs/Register.hpp"

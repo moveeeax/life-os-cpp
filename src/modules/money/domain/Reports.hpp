@@ -17,7 +17,7 @@
 #include <string_view>
 #include <vector>
 
-#include "money/Period.hpp"
+#include "modules/money/domain/Period.hpp"
 
 namespace Money::Reports {
 

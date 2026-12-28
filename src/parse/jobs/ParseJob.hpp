@@ -12,7 +12,7 @@
  * that module's job table (food_parse_jobs, money_parse_jobs,
  * task_parse_jobs), so the module's accept route takes them as from its own
  * parse. A job created with apply also creates the rows in that transaction:
- * spends by the money rules (money/jobs/ParseApply.hpp), open tasks, diary
+ * spends by the money rules (modules/money/jobs/ParseApply.hpp), open tasks, diary
  * entries of the job's meal and date, the water of the day.
  *
  * Outcomes as in the module parses: a refusal, a bad answer, a missing
@@ -33,14 +33,14 @@
 #include "food/jobs/ParseJob.hpp"
 #include "jobs/RowJob.hpp"
 #include "llm/Chat.hpp"
-#include "money/jobs/ParseApply.hpp"
-#include "money/jobs/ParseJob.hpp"
+#include "modules/money/data/ParseJobRepository.hpp"
+#include "modules/money/jobs/ParseApply.hpp"
+#include "modules/money/jobs/ParseJob.hpp"
 #include "net/Http.hpp"
 #include "parse/Unified.hpp"
 #include "repositories/food/EntryRepository.hpp"
 #include "repositories/food/ParseJobRepository.hpp"
 #include "repositories/food/WaterRepository.hpp"
-#include "repositories/money/ParseJobRepository.hpp"
 #include "repositories/parse/ParseJobRepository.hpp"
 #include "repositories/tasks/ParseJobRepository.hpp"
 #include "repositories/tasks/TaskRepository.hpp"

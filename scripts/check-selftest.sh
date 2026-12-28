@@ -267,6 +267,20 @@ with open(path, "w", encoding="utf-8") as fh:
 PY
 }
 
+break_unlinked_module_controller() {
+    python3 - "$1/src/app/ModuleControllers.hpp" <<'PY'
+import sys
+path = sys.argv[1]
+line = '#include "modules/money/api/MoneyController.hpp"\n'
+with open(path, encoding="utf-8") as fh:
+    text = fh.read()
+if line not in text:
+    sys.exit("break_unlinked_module_controller: %s does not include MoneyController.hpp" % path)
+with open(path, "w", encoding="utf-8") as fh:
+    fh.write(text.replace(line, ""))
+PY
+}
+
 break_rogue_controller_route() {
     python3 - "$1/src/api/HealthController.hpp" <<'PY'
 import sys
@@ -861,17 +875,22 @@ else
 fi
 
 run_case rogue-controller-route check-routes-registered.sh break_rogue_controller_route \
-    "src/api" \
+    "src/api src/app src/modules" \
     'MISSING from Api::get_endpoints() (Endpoints.hpp): GET /api/v1/selftest-ghost' \
     'Add the missing route(s)'
 
 run_case unlinked-controller check-routes-registered.sh break_unlinked_controller \
-    "src/api" \
-    'not included by src/api/Api.hpp' \
+    "src/api src/app src/modules" \
+    'CONTROLLER(S) not included by src/api/Api.hpp' \
     'api/TasksController.hpp'
 
+run_case unlinked-module-controller check-routes-registered.sh break_unlinked_module_controller \
+    "src/api src/app src/modules" \
+    'not included by src/api/Api.hpp' \
+    'modules/money/api/MoneyController.hpp'
+
 run_case unversioned-registry-row check-routes-registered.sh break_unversioned_registry_row \
-    "src/api" \
+    "src/api src/app src/modules" \
     'UNVERSIONED API route(s)' \
     '/api/selftest-unversioned'
 
