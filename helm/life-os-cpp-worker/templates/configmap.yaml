@@ -57,6 +57,9 @@ data:
         "result_ttl": {{ .Values.jobs.resultTtl }},
         "max_retries": {{ .Values.jobs.maxRetries }}
       },
+      "outbox": {
+        "drain_interval_sec": {{ .Values.outbox.drainIntervalSec | default 0 }}
+      },
       "billing": {
         "enabled": {{ .Values.billing.enabled }}
       },

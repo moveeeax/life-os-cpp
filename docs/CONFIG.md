@@ -199,7 +199,7 @@ For URL components: `REDIS_HOST`, `REDIS_PORT`.
 | `JOBS_VISIBILITY_TIMEOUT_SEC` | `jobs.visibility_timeout_sec` | int | `0` | Processing lease: a job whose worker dies is re-queued after this many seconds. The worker renews the lease of a running job every third of it, so a handler may run longer. `0` disables leases (legacy behaviour). Helm: `jobs.visibilityTimeoutSec` on the worker chart; production sets `300` (`deploy/values-worker-prod.yaml`) |
 | `JOBS_DLQ_METRIC_REFRESH_SEC` | `jobs.dlq_metric_refresh_sec` | int | `10` | Exports `jobs_dlq_depth{type="..."}` plus an aggregate `type="_total"` |
 | `JOBS_QUEUE_METRIC_REFRESH_SEC` | `jobs.queue_metric_refresh_sec` | int | `10` | Same bookkeeping for the waiting queue: `jobs_queue_depth{type="..."}` plus `type="_total"` |
-| `OUTBOX_DRAIN_INTERVAL_SEC` | `outbox.drain_interval_sec` | int | `0` | Transactional outbox (`src/platform/jobs/Outbox.hpp`): how often the API pod relays `outbox` table rows to the job queue. `0` (default) disables draining — the pattern is opt-in; rows written via `Outbox::enqueue` sit in Postgres until a deploy enables this. Needs `jobs.enabled=true`. Helm: `outbox.drainIntervalSec` on the API chart; production sets `5` (`deploy/values-prod.yaml`) |
+| `OUTBOX_DRAIN_INTERVAL_SEC` | `outbox.drain_interval_sec` | int | `0` | Transactional outbox (`src/platform/jobs/Outbox.hpp`): how often the worker relays `outbox` table rows to the job queue. `0` (default) disables draining — the pattern is opt-in; rows written via `Outbox::enqueue` sit in Postgres until a deploy enables this. Needs `jobs.enabled=true`. Set the same value on the API (it writes the rows) and the worker (it relays them). Helm: `outbox.drainIntervalSec` on both charts; production sets `5` |
 | `DB_REPLICA_LAG_METRIC_REFRESH_SEC` | `database.replica_lag_metric_refresh_sec` | int | `15` | Refresh interval for the `db_replica_lag_seconds` gauge. Only registered when read replicas are configured (primary has no replay timestamp). |
 
 ## Billing module
@@ -241,7 +241,7 @@ outage can never affect the money path.
 | `MI_FITNESS_CHUNK_DAYS` | `fitness.xiaomi.sync_chunk_days` | int | `7` | Width of one sync window in days |
 | `MI_FITNESS_SYNC_TYPE_TIMEOUT` | `fitness.xiaomi.sync_type_timeout_seconds` | int | `180` | Wall-clock budget per data type, checked between chunks. Raise for deep backfills. daily_activity aggregates over the whole range and writes once at the end, so a budget overrun for that type stores nothing for the run |
 | `MI_FITNESS_HTTP_TIMEOUT` | `fitness.xiaomi.http_timeout_seconds` | int | `20` | libcurl budget for ONE cloud request. Deep backfill responses take longer than the default |
-| `MI_FITNESS_SYNC_SCHEDULE_HOURS` | `fitness.xiaomi.sync_schedule_hours` | int | `0` | Recurring sync period in hours, runs in the API pod and enqueues a job. `0` (default) disables the schedule |
+| `MI_FITNESS_SYNC_SCHEDULE_HOURS` | `fitness.xiaomi.sync_schedule_hours` | int | `0` | Recurring sync period in hours, runs in the worker and enqueues a job. `0` (default) disables the schedule |
 | `MI_FITNESS_SYNC_WINDOW_DAYS` | `fitness.xiaomi.sync_window_days` | int | `2` | How many recent days each scheduled sync covers, dates in the region zone |
 
 
@@ -261,14 +261,14 @@ outage can never affect the money path.
 | Env | JSON key | Type | Default | Notes |
 |---|---|---|---|---|
 | `MONEY_ENABLED` | `money.enabled` | bool | `false` | Master switch for the money module (`Core::money_enabled()`): currencies, accounts, the ledger, transfers, categories with budgets, merchant memory, reports per currency, daily rates (`money_rates` job). Routes stay registered, handlers 404 while off. Every confirmed user has it for their own data. |
-| `MONEY_RATES_SCHEDULE_HOURS` | `money.rates_schedule_hours` | int | `0` | Period in hours of the `money_rates` job that stores the day's quotes against the US dollar (runs in the API pod, enqueues the job). `0` (default) disables the schedule. |
+| `MONEY_RATES_SCHEDULE_HOURS` | `money.rates_schedule_hours` | int | `0` | Period in hours of the `money_rates` job that stores the day's quotes against the US dollar (runs in the worker, enqueues the job). `0` (default) disables the schedule. |
 | `MONEY_LLM_BASE_URL` | `money.llm.base_url` | string | `""` | Base URL of an OpenAI-compatible chat completions API for the `money_parse` job (and the advisor later). With any of base URL, key, model or the parse prompt empty the parse is `not_configured`. Prod: ConfigMap `life-os-money-llm` |
 | `MONEY_LLM_API_KEY` | `money.llm.api_key` | string | `""` | Bearer key of that API. Prod: Secret `life-os-money-llm` |
 | `MONEY_LLM_MODEL` | `money.llm.model` | string | `""` | Model of the money jobs |
 | `MONEY_LLM_MODEL_VISION` | `money.llm.model_vision` | string | `""` | Model for receipt photos; empty uses `MONEY_LLM_MODEL` |
 | `MONEY_LLM_PROMPT_PARSE` | `money.llm.prompt_parse` | string | `""` | System prompt of the parse job; example in `docs/money/prompt-parse.example.md` |
 | `MONEY_LLM_PROMPT_ADVISOR` | `money.llm.prompt_advisor` | string | `""` | System prompt of the weekly advisor (`money_advisor` job); example in `docs/money/prompt-advisor.example.md`. Empty: the advisor is not configured |
-| `MONEY_ADVISOR_HOUR_UTC` | `money.advisor_hour_utc` | int | `7` | Hour (UTC) the API pod enqueues each user's weekly review on their weekday; `-1` switches the schedule off ("Run now" still works) |
+| `MONEY_ADVISOR_HOUR_UTC` | `money.advisor_hour_utc` | int | `7` | Hour (UTC) the worker enqueues each user's weekly review on their weekday; `-1` switches the schedule off ("Run now" still works) |
 | `MONEY_LLM_TIMEOUT_SECONDS` | `money.llm.timeout_seconds` | int | `60` | Provider timeout per call (at least 5) |
 | `MONEY_LLM_MAX_TOKENS` | `money.llm.max_tokens` | int | `2500` | Token cap of an answer (at least 100) |
 

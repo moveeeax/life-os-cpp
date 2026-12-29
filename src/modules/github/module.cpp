@@ -19,6 +19,7 @@
 #include "modules/github/jobs/Register.hpp"
 #include "platform/database/Database.hpp"
 #include "platform/jobs/Jobs.hpp"
+#include "platform/jobs/Schedule.hpp"
 #include "platform/utils/Config.hpp"
 #include "platform/utils/Modules.hpp"
 #include "platform/utils/Tasks.hpp"
@@ -40,17 +41,12 @@ void register_github_schedule() {
     if (!Core::github_enabled())
         return;
     spdlog::info("github sync enabled: every hour, each user every {} hours", Github::kSyncEveryHours);
-    Tasks::schedule_recurring(
+    Jobs::Schedule::every(
         "github_sync_schedule",
         std::chrono::hours(1),
         [] {
-            if (!Jobs::is_initialized())
-                return;
-            try {
+            if (Jobs::is_initialized())
                 Jobs::get().submit(Github::kSyncJob, nlohmann::json::object());
-            } catch (const std::exception& e) {
-                spdlog::warn("github sync tick failed: {}", e.what());
-            }
         },
         std::chrono::milliseconds(std::chrono::minutes(2)));
 }

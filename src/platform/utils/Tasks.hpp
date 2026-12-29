@@ -2,10 +2,10 @@
  * @file Tasks.hpp
  * @brief Recurring background tasks scheduled on Drogon's event loop.
  *
- * Core schedules the metric refreshers, the outbox drain and the fitness,
- * money rates and money advisor ticks here. Kept as a thin facade so callers
- * don't reach into Drogon directly and so shutdown() can drain timers
- * cleanly on Core::shutdown().
+ * The API schedules its metric refreshers here; the worker its recurring
+ * work, through platform/jobs/Schedule.hpp. A thin facade so callers don't
+ * reach into Drogon directly and so shutdown() can drain timers cleanly on
+ * Core::shutdown().
  */
 
 #pragma once

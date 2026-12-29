@@ -26,7 +26,7 @@ extraEnvFrom:
   - secretRef:
       name: life-os-app
   # Sync knobs and schedule of the fitness module: deploy/sync-tuning-configmap.yaml.
-  # The scheduled sync timer lives in the API pod.
+  # The schedules run in the worker, which attaches the same ConfigMap.
   - configMapRef:
       name: life-os-sync-tuning
       optional: true
@@ -144,7 +144,8 @@ jobs:
   enabled: true
 
 # Outbox relay: rows the API writes into the outbox table inside the request's
-# transaction reach the Redis queue within this many seconds, so a crash
+# transaction reach the Redis queue within this many seconds (the worker
+# relays them), so a crash
 # between the row and the enqueue no longer leaves a job `queued` forever.
 outbox:
   drainIntervalSec: 5

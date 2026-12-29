@@ -19,6 +19,7 @@
 #include "modules/leetcode/jobs/Register.hpp"
 #include "platform/database/Database.hpp"
 #include "platform/jobs/Jobs.hpp"
+#include "platform/jobs/Schedule.hpp"
 #include "platform/utils/Config.hpp"
 #include "platform/utils/Modules.hpp"
 #include "platform/utils/Tasks.hpp"
@@ -37,14 +38,9 @@ void register_leetcode_schedule() {
     if (!Tasks::is_initialized() || !Database::is_initialized() || !Jobs::is_initialized())
         return;
     spdlog::info("leetcode sync enabled: every hour");
-    Tasks::schedule_recurring("leetcode_sync_schedule", std::chrono::hours(1), [] {
-        if (!Jobs::is_initialized())
-            return;
-        try {
+    Jobs::Schedule::every("leetcode_sync_schedule", std::chrono::hours(1), [] {
+        if (Jobs::is_initialized())
             Jobs::get().submit(LeetCode::kSyncJob, nlohmann::json::object());
-        } catch (const std::exception& e) {
-            spdlog::warn("leetcode sync tick failed: {}", e.what());
-        }
     });
 }
 

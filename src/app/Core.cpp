@@ -36,6 +36,7 @@
 #include "platform/files/jobs/Sweep.hpp"
 #include "platform/jobs/Jobs.hpp"
 #include "platform/jobs/Outbox.hpp"
+#include "platform/jobs/Schedule.hpp"
 #include "platform/observability/Observability.hpp"
 #include "platform/security/Auth.hpp"
 #include "platform/security/Idempotency.hpp"
@@ -103,14 +104,13 @@ void Application::initialize(const std::string& config_path, InitMode mode) {
         }
 
         init_cache_(cfg);
+        Tasks::initialize();
         if (mode != InitMode::Worker) {
-            Tasks::initialize();
-            register_token_reaper_();
             register_db_pool_metric_(cfg);
             register_replication_lag_metric_(cfg);
         }
         init_security_();
-        init_jobs_(cfg);
+        init_jobs_(cfg, mode);
         // Mailer comes up after Jobs because the typical flow is
         // Jobs::submit("email", payload) → worker → Mailer::send.
         // It's also useful in synchronous paths during dev.
@@ -125,6 +125,9 @@ void Application::initialize(const std::string& config_path, InitMode mode) {
         Billing::initialize();
         register_default_health_checks_();
         register_modules_();
+        if (mode == InitMode::Worker) {
+            register_schedules_(cfg);
+        }
 
         initialized = true;
         spdlog::info("=== Application Initialization Complete ===");
@@ -538,20 +541,28 @@ void Application::register_replication_lag_metric_(Config::AppConfig& cfg) {
     });
 }
 
-void Application::register_token_reaper_() {
-    if (!Tasks::is_initialized() || !Database::is_initialized())
+void Application::register_schedules_(Config::AppConfig& cfg) {
+    if (!Database::is_initialized()) {
         return;
-    Tasks::schedule_recurring("used_tokens_reaper", std::chrono::hours(1), [] {
+    }
+    register_token_reaper_();
+    if (!Jobs::is_initialized()) {
+        return;  // the rest only queue jobs
+    }
+    register_outbox_drain_(cfg);
+    register_media_sweep_schedule_();
+    register_files_sweep_schedule_();
+    register_module_schedules_(cfg);
+}
+
+void Application::register_token_reaper_() {
+    Jobs::Schedule::every("used_tokens_reaper", std::chrono::hours(1), [] {
         if (!Database::is_initialized())
             return;
-        try {
-            Database::get().execute_write([](auto& txn) {
-                txn.exec("DELETE FROM used_tokens WHERE expires_at < now()");
-                return 0;
-            });
-        } catch (const std::exception& e) {
-            spdlog::warn("used_tokens reaper failed: {}", e.what());
-        }
+        Database::get().execute_write([](auto& txn) {
+            txn.exec("DELETE FROM used_tokens WHERE expires_at < now()");
+            return 0;
+        });
     });
 }
 
@@ -571,7 +582,7 @@ void Application::register_default_health_checks_() {
     // modules expose a cheap connectivity check.
 }
 
-void Application::init_jobs_(Config::AppConfig& cfg) {
+void Application::init_jobs_(Config::AppConfig& cfg, InitMode mode) {
     if (!cfg.get<bool>("jobs.enabled", "JOBS_ENABLED", false))
         return;
     long ttl = cfg.get<int>("jobs.result_ttl", "JOBS_RESULT_TTL", 86400);
@@ -586,69 +597,41 @@ void Application::init_jobs_(Config::AppConfig& cfg) {
     const int visibility = cfg.get<int>("jobs.visibility_timeout_sec", "JOBS_VISIBILITY_TIMEOUT_SEC", 0);
     Jobs::get().set_retry_backoff(backoff_base, backoff_max);
     Jobs::get().set_visibility_timeout(visibility);
-    register_dlq_metric_(cfg);
-    register_queue_depth_metric_(cfg);
-    register_outbox_drain_(cfg);
-    register_media_sweep_schedule_();
-    register_files_sweep_schedule_();
-    register_module_schedules_(cfg);
+    if (mode != InitMode::Worker) {
+        register_dlq_metric_(cfg);
+        register_queue_depth_metric_(cfg);
+    }
 }
 
 void Application::register_media_sweep_schedule_() {
-    // Same shape as the rates schedule: an hourly tick in the API pod queues the sweep, the
-    // worker runs it. Rows only turn stale an hour after their create, so an hour is enough.
-    if (!Tasks::is_initialized() || !Database::is_initialized() || !Jobs::is_initialized())
-        return;
-    spdlog::info("now media sweep enabled: hourly");
-    Tasks::schedule_recurring("media_sweep_schedule", std::chrono::hours(1), [] {
-        if (!Jobs::is_initialized())
-            return;
-        try {
+    // Rows only turn stale an hour after their create, so an hour is enough.
+    spdlog::info("media sweep enabled: hourly");
+    Jobs::Schedule::every("media_sweep_schedule", std::chrono::hours(1), [] {
+        if (Jobs::is_initialized())
             Jobs::get().submit(Jobs::MediaSweep::kJobType, nlohmann::json::object());
-        } catch (const std::exception& e) {
-            spdlog::warn("now media sweep schedule tick failed: {}", e.what());
-        }
     });
 }
 
 void Application::register_files_sweep_schedule_() {
-    // Same shape as the media sweep: an hourly tick in the API pod queues files_sweep, the worker
-    // runs it.
-    if (!Tasks::is_initialized() || !Database::is_initialized() || !Jobs::is_initialized())
-        return;
     spdlog::info("files sweep enabled: hourly");
-    Tasks::schedule_recurring("files_sweep_schedule", std::chrono::hours(1), [] {
-        if (!Jobs::is_initialized())
-            return;
-        try {
+    Jobs::Schedule::every("files_sweep_schedule", std::chrono::hours(1), [] {
+        if (Jobs::is_initialized())
             Jobs::get().submit(Jobs::FilesSweep::kJobType, nlohmann::json::object());
-        } catch (const std::exception& e) {
-            spdlog::warn("files sweep schedule tick failed: {}", e.what());
-        }
     });
 }
 
 void Application::register_outbox_drain_(Config::AppConfig& cfg) {
-    // Tasks is only up in server mode (worker_main runs its own loop), and the
-    // drain needs both stores: rows come from Postgres, jobs land in Redis.
-    if (!Tasks::is_initialized() || !Database::is_initialized() || !Jobs::is_initialized())
-        return;
     const int interval_sec = cfg.get<int>("outbox.drain_interval_sec", "OUTBOX_DRAIN_INTERVAL_SEC", 0);
     if (interval_sec <= 0)
         return;  // opt-in: the outbox table sits inert until a deploy enables draining
     spdlog::info("Transactional outbox drain enabled: every {}s", interval_sec);
-    Tasks::schedule_recurring("outbox_drain", std::chrono::seconds(interval_sec), [] {
+    Jobs::Schedule::every("outbox_drain", std::chrono::seconds(interval_sec), [] {
         if (!Database::is_initialized() || !Jobs::is_initialized())
             return;
-        try {
-            auto stats = Jobs::Outbox::drain();
-            if (stats.failed > 0)
-                spdlog::warn("outbox drain: {} row(s) failed to submit (will retry)", stats.failed);
-        } catch (const std::exception& e) {
-            // DB hiccup — rows stay put, the next tick retries. Losing a tick
-            // never loses an event; that's the whole point of the table.
-            spdlog::warn("outbox drain failed: {}", e.what());
-        }
+        // A database hiccup throws: rows stay put and the next tick retries.
+        auto stats = Jobs::Outbox::drain();
+        if (stats.failed > 0)
+            spdlog::warn("outbox drain: {} row(s) failed to submit (will retry)", stats.failed);
     });
 }
 

@@ -18,7 +18,7 @@ namespace Github {
 
 /// The worker job that pulls every linked user's repositories (src/github/jobs/).
 inline constexpr const char* kSyncJob = "github_sync";
-/// The schedule of the job in the API pod, and the least gap between two "Sync now".
+/// The schedule of the job in the worker, and the least gap between two "Sync now".
 inline constexpr int kSyncEveryHours = 6;
 inline constexpr int kSyncMinSeconds = 60;
 /// The OAuth scopes asked: private repositories, issues, PRs and checks; org membership.

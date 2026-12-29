@@ -1,9 +1,15 @@
+#include <chrono>
 #include <filesystem>
 #include <fstream>
 
 #include <gtest/gtest.h>
 
+#include <nlohmann/json.hpp>
+
 #include "app/Core.hpp"
+#include "platform/cache/Cache.hpp"
+#include "platform/jobs/Schedule.hpp"
+#include "platform/utils/Tasks.hpp"
 #include "test_helpers.hpp"
 
 // ---------------------------------------------------------------------------
@@ -71,6 +77,56 @@ TEST_F(CoreTest, Version) {
 TEST_F(CoreTest, ReloadConfig) {
     Core::initialize(config_path);
     EXPECT_NO_THROW(Core::get().reload_config());
+}
+
+// The recurring work belongs to the worker (platform/jobs/Schedule.hpp).
+constexpr const char* kSchedules[] = {
+    "used_tokens_reaper", "outbox_drain", "media_sweep_schedule", "files_sweep_schedule", "leetcode_sync_schedule"};
+
+std::string schedule_config() {
+    auto cfg = nlohmann::json::parse(TestHelpers::minimal_config());
+    cfg["jobs"]["enabled"] = true;
+    cfg["outbox"]["drain_interval_sec"] = 5;
+    return TestHelpers::create_temp_config(cfg.dump(), "core_schedule_config.json");
+}
+
+TEST_F(CoreTest, ApiRegistersNoSchedule) {
+    const std::string path = schedule_config();
+    Core::initialize(path);
+    for (const char* id : kSchedules) {
+        EXPECT_FALSE(Tasks::cancel(id)) << id;
+    }
+    std::filesystem::remove(path);
+}
+
+TEST_F(CoreTest, WorkerRegistersTheSchedules) {
+    const std::string path = schedule_config();
+    Core::initialize(path, Core::InitMode::Worker);
+    for (const char* id : kSchedules) {
+        EXPECT_TRUE(Tasks::cancel(id)) << id;
+    }
+    std::filesystem::remove(path);
+}
+
+TEST_F(CoreTest, ScheduleTickRunsOncePerPeriodAcrossReplicas) {
+    Core::initialize(config_path);
+    const std::string id = "core-test-tick";
+    Cache::get().del("schedule:" + id);
+    int runs = 0;
+    const auto tick = [&runs] { ++runs; };
+    EXPECT_TRUE(Jobs::Schedule::run_once(id, std::chrono::hours(1), tick));
+    EXPECT_FALSE(Jobs::Schedule::run_once(id, std::chrono::hours(1), tick));
+    EXPECT_EQ(runs, 1);
+    Cache::get().del("schedule:" + id);
+}
+
+TEST_F(CoreTest, FailedScheduleTickGivesUpItsPeriod) {
+    Core::initialize(config_path);
+    const std::string id = "core-test-failing-tick";
+    Cache::get().del("schedule:" + id);
+    EXPECT_FALSE(Jobs::Schedule::run_once(id, std::chrono::hours(1), [] { throw std::runtime_error("down"); }));
+    EXPECT_TRUE(Jobs::Schedule::run_once(id, std::chrono::hours(1), [] {}));
+    Cache::get().del("schedule:" + id);
 }
 
 // ---------------------------------------------------------------------------
