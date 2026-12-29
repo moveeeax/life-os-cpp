@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   gate-selftest:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -28,30 +28,30 @@ jobs:
         # executed whatever helm's main branch served that minute.
         env:
           HELM_VERSION: v3.22.0
-          HELM_SHA256: 1e4ab49e429626cf6c6958d914248b78c9730803c2751b87627e171dc800e7bb
+          HELM_SHA256: f14e804dfee240f55525b667488fe9adca349e63e00c9af634c0beb1421ac310
           YQ_VERSION: v4.44.6
-          YQ_SHA256: 0c2b24e645b57d8e7c0566d18643a6d4f5580feeea3878127354a46f2a1e4598
+          YQ_SHA256: 9477ac3cc447b6c083986129e35af8122eb2b938fe55c9c3e40436fb966e5813
         run: |
           set -euo pipefail
-          curl -fsSL -o /tmp/helm.tgz "https://get.helm.sh/helm-${HELM_VERSION}-linux-amd64.tar.gz"
+          curl -fsSL -o /tmp/helm.tgz "https://get.helm.sh/helm-${HELM_VERSION}-linux-arm64.tar.gz"
           echo "${HELM_SHA256}  /tmp/helm.tgz" | sha256sum -c -
-          tar -xzf /tmp/helm.tgz -C /tmp linux-amd64/helm
-          sudo install -m 0755 /tmp/linux-amd64/helm /usr/local/bin/helm
-          curl -fsSL -o /tmp/yq "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/yq_linux_amd64"
+          tar -xzf /tmp/helm.tgz -C /tmp linux-arm64/helm
+          sudo install -m 0755 /tmp/linux-arm64/helm /usr/local/bin/helm
+          curl -fsSL -o /tmp/yq "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/yq_linux_arm64"
           echo "${YQ_SHA256}  /tmp/yq" | sha256sum -c -
           sudo install -m 0755 /tmp/yq /usr/local/bin/yq
           helm version --short
           yq --version
       - name: Install oasdiff
-        # Pinned by version AND sha256 (the linux_amd64 line of the
+        # Pinned by version AND sha256 (the linux_arm64 line of the
         # release's checksums.txt); without it the two oasdiff selftest
         # cases print SELFTEST SKIP instead of proving the gate bites.
         env:
           OASDIFF_VERSION: 1.33.0
-          OASDIFF_SHA256: 43a4e328e2d13ba1552d760aa68d2485c75c5621f309f6ff64ae895188345247
+          OASDIFF_SHA256: 4ae3c362d6074d919aada2dea82d0ee84366591600384455d0bdc658ddf8f7ae
         run: |
           set -euo pipefail
-          curl -fsSL -o /tmp/oasdiff.tgz "https://github.com/oasdiff/oasdiff/releases/download/v${OASDIFF_VERSION}/oasdiff_${OASDIFF_VERSION}_linux_amd64.tar.gz"
+          curl -fsSL -o /tmp/oasdiff.tgz "https://github.com/oasdiff/oasdiff/releases/download/v${OASDIFF_VERSION}/oasdiff_${OASDIFF_VERSION}_linux_arm64.tar.gz"
           echo "${OASDIFF_SHA256}  /tmp/oasdiff.tgz" | sha256sum -c -
           tar -xzf /tmp/oasdiff.tgz -C /tmp oasdiff
           sudo install -m 0755 /tmp/oasdiff /usr/local/bin/oasdiff
@@ -69,7 +69,7 @@ jobs:
   # bytes for a version it already served (which would be an incident, not a
   # chore). Re-pin instructions live in the comment at the pin.
   swagger-sri-guard:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

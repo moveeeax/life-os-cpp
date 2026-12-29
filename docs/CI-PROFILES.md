@@ -98,23 +98,11 @@ incident):
    with exit 127. Install the small tools (`make`, `jq`, …) in an early step
    or bake them into the runner image.
 
-## arm64: build on real hardware or not at all
+## arm64 only
 
-A C++ build of this dependency world under QEMU emulation (buildx
-`linux/arm64` on an amd64 hosted runner) takes HOURS, not minutes — it never
-fit any CI budget. Do not add a QEMU arm64 leg to CI — it will time out.
-
-Release images are multi-arch (`linux/amd64` + `linux/arm64`) and each
-architecture builds on native hardware: `release.yml` runs a `build-staging`
-matrix on `ubuntu-latest` and the hosted arm64 runner `ubuntu-24.04-arm`,
-pushes each leg by digest, and `merge-staging` stitches the digests into one
-`:<version>-staging` index with `docker buildx imagetools create`. A cold
-arm64 leg rebuilds the whole vcpkg world first, hence its 90-minute timeout.
-To add arm64 to an already released version, run the workflow manually
-(`workflow_dispatch`) with that tag.
-
-When you do build multi-arch on native hardware, keep the
-`id=vcpkg-downloads-${TARGETARCH}` scoping on the BuildKit cache mounts in
-`docker/Dockerfile`: both platform legs run concurrently, and an unscoped
-cache mount is shared between them — vcpkg then extracts its tools (ninja)
-into the same path from both legs and one leg executes the other's binary.
+CI, the nightly workflows and the release run on the hosted `ubuntu-24.04-arm`
+runner, and images are published for `linux/arm64` alone: the cluster nodes are
+arm64. Do not build C++ under QEMU emulation, it takes hours. `release.yml`
+reads the Actions cache that CI fills on `master`; a cold build rebuilds the
+whole vcpkg world first, hence the 90-minute timeouts. Tags up to v1.68.1 also
+carried `linux/amd64` images.

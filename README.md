@@ -265,8 +265,8 @@ helm --kube-context oci-k3s upgrade --install life-os-cpp-frontend ./helm/cpp-fr
   -n life-os -f deploy/values-frontend-prod.yaml
 ```
 
-Release images are multi-arch (`linux/amd64` and `linux/arm64`), built
-natively per architecture by `release.yml` on `v*` tags. The workflow
+Release images are `linux/arm64` only, built natively by `release.yml` on `v*`
+tags, and CI runs on arm64 runners. The workflow
 refuses a tag that is not on `master` or whose commit has no green CI run,
 and promotes the images only after a Trivy scan and cosign signing. Prod
 runs only these images. Alerts and what to do when they fire are in

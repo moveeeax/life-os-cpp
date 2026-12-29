@@ -10,9 +10,9 @@ Layout:
 - `docker/Dockerfile`, stage `devbox`: the builder (gcc-13, cmake, ninja, the
   prebuilt vcpkg world) plus gdb, gdbserver, psql and redis-cli.
 - `.github/workflows/devbox-image.yml`: builds that stage natively on an arm64
-  runner and pushes `ghcr.io/moveeeax/life-os-cpp/devbox:arm64`. The amd64
-  `builder:cache` of `.devcontainer/devcontainer.json` is not used here: the
-  cluster nodes are arm64.
+  runner and pushes `ghcr.io/moveeeax/life-os-cpp/devbox:arm64`. The
+  `builder:cache` of `.devcontainer/devcontainer.json` is not used here: it has
+  no debugging tools.
 - `.devcontainer/k8s/devcontainer.json`: the workspace definition (image,
   `PRESET=devcontainer`, service names, `SYS_PTRACE`).
 - `helm/cpp-env/values-devpod.yaml`: the `cpp-env` umbrella with only the

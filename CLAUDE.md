@@ -56,8 +56,7 @@ fragments and docs in this repository are in English.
 
 - `scripts/release.sh X.Y.Z` bumps every version point and folds the
   changelog; the release PR, then the tag `vX.Y.Z` on master, triggers
-  `release.yml` (amd64 + arm64 images; the cluster nodes are arm64, so only
-  release images can be deployed).
+  `release.yml` (arm64 images only; the cluster nodes are arm64).
 - Deploying needs the private kubeconfig (context `oci-k3s`, namespace
   `life-os`) and is done from the owner's machine, in the order API, worker,
   frontend (`docs/RUNBOOK.md`). A cloud session prepares the release up to the
