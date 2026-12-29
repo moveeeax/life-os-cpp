@@ -2,9 +2,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 
-import { useGoals } from '@/hooks/useGoals';
-import { useHabits } from '@/hooks/useHabits';
-import { useTrips } from '@/hooks/useTravel';
+import { useGoals } from '@/modules/goals/hooks/useGoals';
+import { useHabits } from '@/modules/habits/hooks/useHabits';
+import { useTrips } from '@/modules/travel/hooks/useTravel';
 import { api } from '@/lib/api/client';
 import { formatDay, todayLocal } from '@/lib/dates';
 import {

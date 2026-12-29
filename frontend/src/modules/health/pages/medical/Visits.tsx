@@ -1,0 +1,122 @@
+import { useState } from 'react';
+
+import { useConfirmDelete } from '@/hooks/useConfirmDelete';
+import { useDeleteVisit, usePeople, useVisits } from '@/modules/health/hooks/useMedical';
+import { useErrorToast } from '@/hooks/useErrorToast';
+import { formatDay, todayLocal } from '@/lib/dates';
+import { upcomingFollowUps, type MedicalVisit } from '@/modules/health/lib/medical';
+import { Group, Row } from '@/shell/kit';
+
+import { LoadError, MedicalFrame, NewButton, Placeholder } from './frame';
+import { VisitSheet } from './Sheets';
+
+/** The task made for a date before the two sections were separated. */
+export function DateTask({ taskId }: { taskId: string | null }) {
+  return taskId ? <span className="k-muted">In tasks</span> : null;
+}
+
+/** Visits to doctors, the newest first, with the follow-ups still ahead on top. */
+export function MedicalVisitsPage() {
+  const today = todayLocal();
+  const visits = useVisits();
+  const people = usePeople();
+  const [editing, setEditing] = useState<MedicalVisit | 'new' | null>(null);
+  const deleting = useConfirmDelete<MedicalVisit>();
+  const remove = useDeleteVisit(deleting.close);
+  useErrorToast(remove.error);
+  const list = visits.data ?? [];
+  const ahead = upcomingFollowUps(list, today);
+  const noPeople = people.isSuccess && people.data.length === 0;
+  const day = (d: string) => <span data-num-ok>{formatDay(d, { yearUnless: today })}</span>;
+
+  const details = (v: MedicalVisit) => (
+    <>
+      {v.provider_name && <span>{v.provider_name}</span>}
+      {v.outcome && <span className="k-pre num">{v.outcome}</span>}
+      {v.follow_up && (
+        <span className="k-actions">
+          <span>Follow-up {day(v.follow_up)}</span>
+          <DateTask taskId={v.follow_up_task_id} />
+        </span>
+      )}
+      <span className="k-actions">
+        <button type="button" className="k-link" onClick={() => setEditing(v)}>
+          Edit
+        </button>
+        <button type="button" className="k-link k-error-text" onClick={() => deleting.ask(v)}>
+          Delete
+        </button>
+      </span>
+    </>
+  );
+
+  return (
+    <MedicalFrame
+      headline={
+        ahead.length === 0 ? (
+          'Visits'
+        ) : (
+          <>
+            {`${ahead[0].person_name}: follow-up `}
+            {day(ahead[0].follow_up ?? '')}
+          </>
+        )
+      }
+      sub="who saw whom, what they said, when to come back"
+      actions={!noPeople && <NewButton label="New visit" onClick={() => setEditing('new')} />}
+    >
+      {visits.isPending ? (
+        <Placeholder />
+      ) : visits.isError ? (
+        <LoadError error={visits.error} onRetry={() => void visits.refetch()} />
+      ) : noPeople ? (
+        <p className="k-empty">Add the people of the family on Family first.</p>
+      ) : list.length === 0 ? (
+        <p className="k-empty">No visits yet.</p>
+      ) : (
+        <>
+          {ahead.length > 0 && (
+            <Group label="Coming up">
+              {ahead.map((v) => (
+                <Row
+                  key={`ahead-${v.id}`}
+                  dot="var(--g-warn)"
+                  title={<span data-num-ok>{`${v.person_name}: ${v.reason}`}</span>}
+                  sub={<>follow-up {day(v.follow_up ?? '')}</>}
+                >
+                  {details(v)}
+                </Row>
+              ))}
+            </Group>
+          )}
+          <Group label="Visits">
+            {list.map((v) => (
+              <Row
+                key={v.id}
+                title={<span data-num-ok>{v.reason}</span>}
+                sub={
+                  <>
+                    {`${v.person_name} · `}
+                    {day(v.date)}
+                  </>
+                }
+              >
+                {details(v)}
+              </Row>
+            ))}
+          </Group>
+        </>
+      )}
+      {editing && (
+        <VisitSheet
+          visit={editing === 'new' ? undefined : editing}
+          onClose={() => setEditing(null)}
+        />
+      )}
+      {deleting.dialog(remove, (d) => ({
+        title: `Delete the visit “${d.reason}”?`,
+        description: 'Records from it stay, without the link. This cannot be undone.',
+      }))}
+    </MedicalFrame>
+  );
+}

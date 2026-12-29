@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ToastProvider } from '@/components/ui/toaster';
-import type { Account, BalanceGroup, Currency } from '@/lib/ledger/types';
+import type { Account, BalanceGroup, Currency } from '@/modules/money/lib/types';
 import type { components } from '@/lib/api/schema.gen';
 import type {
   BodyMeasurement,
@@ -14,7 +14,7 @@ import type {
   DaySummary,
   Spo2Sample,
   Workout,
-} from '@/lib/health/types';
+} from '@/modules/health/lib/body/types';
 
 /**
  * The Hide numbers guard: with the mask on, every text that holds a digit on
@@ -119,8 +119,10 @@ const summary: components['schemas']['MoneySummary'] = {
   ],
 };
 
-vi.mock('@/hooks/useMoney', async () => {
-  const actual = await vi.importActual<typeof import('@/hooks/useMoney')>('@/hooks/useMoney');
+vi.mock('@/modules/money/hooks/useMoney', async () => {
+  const actual = await vi.importActual<typeof import('@/modules/money/hooks/useMoney')>(
+    '@/modules/money/hooks/useMoney',
+  );
   return {
     ...actual,
     useBalances: () => ok(balances),
@@ -197,8 +199,10 @@ const workouts: Workout[] = [
 ];
 const spo2: Spo2Sample[] = [{ timestamp: '2026-10-15T03:00:00Z', spo2_pct: 97 }];
 
-vi.mock('@/hooks/useHealth', async () => {
-  const actual = await vi.importActual<typeof import('@/hooks/useHealth')>('@/hooks/useHealth');
+vi.mock('@/modules/health/hooks/useHealth', async () => {
+  const actual = await vi.importActual<typeof import('@/modules/health/hooks/useHealth')>(
+    '@/modules/health/hooks/useHealth',
+  );
   return {
     ...actual,
     useSummary: () => ok(daySummary),
@@ -212,7 +216,7 @@ vi.mock('@/hooks/useHealth', async () => {
   };
 });
 
-vi.mock('@/hooks/useMeasurements', () => ({
+vi.mock('@/modules/health/hooks/useMeasurements', () => ({
   useMeasurements: () =>
     ok([
       {
@@ -246,18 +250,18 @@ vi.mock('@/hooks/useMe', () => ({
     }),
 }));
 
-vi.mock('@/hooks/useMiAccount', () => ({
+vi.mock('@/modules/health/hooks/useMiAccount', () => ({
   useMiAccount: () => ok({ status: 'ok' }),
 }));
 
 // The chart library stays out: the chart draws into .num-chart, blurred as a whole.
-vi.mock('./health/LazyTimeChart', () => ({
+vi.mock('@/modules/health/pages/body/LazyTimeChart', () => ({
   TimeChart: () => <div className="num-chart" />,
 }));
 
-import { HealthPage } from './Health';
-import { MoneyAccountsPage } from './money/Accounts';
-import { MoneySummaryPage } from './money/Summary';
+import { HealthPage } from '@/modules/health/pages/Health';
+import { MoneyAccountsPage } from '@/modules/money/pages/Accounts';
+import { MoneySummaryPage } from '@/modules/money/pages/Summary';
 
 const MARKED = '.num, .num-chart, .k-review, [data-num-ok]';
 

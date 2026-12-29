@@ -2,8 +2,7 @@
 // person at the same device does not see it. Device choices (theme, hidden
 // numbers) stay.
 import { browserStore, keysWhere, type ListableStore } from '@/lib/browserStore';
-import { LAST_ACCOUNT_KEY } from '@/lib/ledger';
-import { QUEUE_KEY } from '@/lib/workout/session';
+import { LAST_ACCOUNT_KEY, QUEUE_KEY } from '@/lib/storageKeys';
 
 const EXACT = new Set([LAST_ACCOUNT_KEY, QUEUE_KEY]);
 

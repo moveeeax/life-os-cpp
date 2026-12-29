@@ -15,7 +15,9 @@
 # Arguments:
 #   PageName      PascalCase component stem; the component is <PageName>Page.
 #   route-path    The URL path. Its first segment names the section folder:
-#                 /reading/:id -> src/pages/reading/<PageName>.tsx.
+#                 /reading/:id -> src/pages/reading/<PageName>.tsx. When
+#                 src/modules/<segment>/routes.tsx exists, the page and the
+#                 route go into that module instead.
 #
 # Flags:
 #   --guard <g>      public|auth|confirmed|admin (default: confirmed, as every
@@ -110,6 +112,13 @@ COMPONENT="${PAGE_NAME}Page"
 PAGE_DIR="$FRONTEND/src/pages/${AREA}"
 PAGE_FILE="$PAGE_DIR/${PAGE_NAME}.tsx"
 IMPORT_PATH="@/pages/${AREA}/${PAGE_NAME}"
+# A section that is a module keeps its pages and routes in its own folder.
+if [[ -f "$FRONTEND/src/modules/${AREA}/routes.tsx" ]]; then
+    MANIFEST="$FRONTEND/src/modules/${AREA}/routes.tsx"
+    PAGE_DIR="$FRONTEND/src/modules/${AREA}/pages"
+    PAGE_FILE="$PAGE_DIR/${PAGE_NAME}.tsx"
+    IMPORT_PATH="@/modules/${AREA}/pages/${PAGE_NAME}"
+fi
 
 # ── 1. The page ─────────────────────────────────────────────────────────
 mkdir -p "$PAGE_DIR"
