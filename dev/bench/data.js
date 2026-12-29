@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798544487187,
+  "lastUpdate": 1798544489259,
   "repoUrl": "https://github.com/moveeeax/life-os-cpp",
   "entries": {
     "Throughput": [
@@ -6441,6 +6441,63 @@ window.BENCHMARK_DATA = {
           {
             "name": "idle RSS",
             "value": 5.4,
+            "unit": "MB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "Michael Tarassov",
+            "username": "moveeeax",
+            "email": "michael@tarassov.me"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "f423de8478b0cea4296da2f0e62f6b23f191af16",
+          "message": "chore(release): 1.68.1 (#305)",
+          "timestamp": "2026-12-29T07:44:34Z",
+          "url": "https://github.com/moveeeax/life-os-cpp/commit/f423de8478b0cea4296da2f0e62f6b23f191af16"
+        },
+        "date": 1798544488962,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "healthz p50",
+            "value": 1.73,
+            "unit": "ms"
+          },
+          {
+            "name": "healthz p99",
+            "value": 5.3,
+            "unit": "ms"
+          },
+          {
+            "name": "jobs p50",
+            "value": 8.09,
+            "unit": "ms"
+          },
+          {
+            "name": "jobs p99",
+            "value": 16.15,
+            "unit": "ms"
+          },
+          {
+            "name": "runtime image size",
+            "value": 54.9,
+            "unit": "MB"
+          },
+          {
+            "name": "cold start to /ready",
+            "value": 778,
+            "unit": "ms"
+          },
+          {
+            "name": "idle RSS",
+            "value": 5.1,
             "unit": "MB"
           }
         ]
