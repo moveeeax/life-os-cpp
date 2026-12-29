@@ -262,18 +262,15 @@ void AuthController::modules(const HttpRequestPtr& req, std::function<void(const
     // The same switches API_REQUIRE_MODULE reads, so an answer here matches a 404 there.
     callback(Response::ok({{"data",
                             {{"billing", Core::billing_enabled()},
-                             {"fitness", Core::fitness_enabled()},
-                             {"food", Core::food_enabled()},
                              {"github", Core::github_enabled()},
                              {"goals", Core::goals_enabled()},
                              {"habits", Core::habits_enabled()},
-                             {"medical", Core::medical_enabled()},
+                             {"health", Core::health_enabled()},
                              {"money", Core::money_enabled()},
                              {"notes", Core::notes_enabled()},
                              {"freelance", Core::freelance_enabled()},
                              {"tasks", Core::tasks_enabled()},
-                             {"travel", Core::travel_enabled()},
-                             {"workout", Core::workout_enabled()}}}}));
+                             {"travel", Core::travel_enabled()}}}}));
 }
 
 bool AuthController::registration_open() {

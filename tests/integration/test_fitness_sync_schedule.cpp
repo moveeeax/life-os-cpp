@@ -15,10 +15,10 @@
 
 #include <nlohmann/json.hpp>
 
-#include "modules/fitness/data/MiAccountRepository.hpp"
-#include "modules/fitness/data/SyncRunRepository.hpp"
-#include "modules/fitness/jobs/SyncJob.hpp"
-#include "modules/fitness/sync/SyncService.hpp"
+#include "modules/health/metrics/data/MiAccountRepository.hpp"
+#include "modules/health/metrics/data/SyncRunRepository.hpp"
+#include "modules/health/metrics/jobs/SyncJob.hpp"
+#include "modules/health/metrics/sync/SyncService.hpp"
 #include "platform/database/Database.hpp"
 #include "platform/jobs/Job.hpp"
 #include "platform/jobs/Jobs.hpp"
@@ -39,7 +39,7 @@ protected:
     void config_overrides(nlohmann::json& cfg) override {
         cfg["jobs"]["enabled"] = true;
         cfg["jobs"]["result_ttl"] = 3600;
-        cfg["fitness"]["enabled"] = true;
+        cfg["health"]["enabled"] = true;
         cfg["fitness"]["xiaomi"]["token_key"] = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
     }
 
@@ -319,7 +319,7 @@ protected:
 
     void config_overrides(nlohmann::json& cfg) override {
         cfg["jobs"]["enabled"] = true;
-        cfg["fitness"]["enabled"] = false;
+        cfg["health"]["enabled"] = false;
     }
 
     void SetUp() override {

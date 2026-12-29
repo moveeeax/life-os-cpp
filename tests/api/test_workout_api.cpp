@@ -21,7 +21,7 @@
 #include <nlohmann/json.hpp>
 
 #include "account/model/Role.hpp"
-#include "modules/workout/api/WorkoutController.hpp"
+#include "modules/health/workout/api/WorkoutController.hpp"
 #include "platform/database/Database.hpp"
 #include "test_helpers.hpp"
 
@@ -61,7 +61,7 @@ protected:
 
     std::string config_file_name() const override { return "workout_api_test_config.json"; }
 
-    void config_overrides(nlohmann::json& cfg) override { cfg["workout"]["enabled"] = true; }
+    void config_overrides(nlohmann::json& cfg) override { cfg["health"]["enabled"] = true; }
 
     void SetUp() override {
         TestHelpers::CoreBackedTest::SetUp();
@@ -406,7 +406,7 @@ protected:
 
     std::string config_file_name() const override { return "workout_disabled_test_config.json"; }
 
-    void config_overrides(nlohmann::json& cfg) override { cfg["workout"]["enabled"] = false; }
+    void config_overrides(nlohmann::json& cfg) override { cfg["health"]["enabled"] = false; }
 };
 
 }  // namespace

@@ -28,8 +28,8 @@
 #include "account/billing/PayPalClient.hpp"
 #include "account/data/AccountDeletion.hpp"
 #include "account/media/jobs/MediaSweep.hpp"
-#include "modules/fitness/data/FitnessData.hpp"
-#include "modules/fitness/jobs/SyncJob.hpp"
+#include "modules/health/metrics/data/FitnessData.hpp"
+#include "modules/health/metrics/jobs/SyncJob.hpp"
 #include "modules/github/domain/Settings.hpp"
 #include "modules/leetcode/domain/Sync.hpp"
 #include "modules/money/jobs/AdvisorJob.hpp"
@@ -615,7 +615,7 @@ void Application::register_fitness_sync_schedule_(Config::AppConfig& cfg) {
     // hours, and without it the schedule would never fire.
     if (!Tasks::is_initialized() || !Database::is_initialized() || !Jobs::is_initialized())
         return;
-    if (!fitness_enabled())
+    if (!health_enabled())
         return;  // a disabled module starts no timer
     const int hours = cfg.get<int>("fitness.xiaomi.sync_schedule_hours", "MI_FITNESS_SYNC_SCHEDULE_HOURS", 0);
     if (hours <= 0)
@@ -727,7 +727,7 @@ void Application::register_files_sweep_schedule_() {
     // runs it. Files hang on medical records and travel documents, so either module starts it.
     if (!Tasks::is_initialized() || !Database::is_initialized() || !Jobs::is_initialized())
         return;
-    if (!medical_enabled() && !travel_enabled())
+    if (!health_enabled() && !travel_enabled())
         return;
     spdlog::info("files sweep enabled: hourly");
     Tasks::schedule_recurring("files_sweep_schedule", std::chrono::hours(1), [] {

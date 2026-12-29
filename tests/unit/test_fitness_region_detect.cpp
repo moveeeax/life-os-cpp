@@ -9,9 +9,9 @@
 #include <gtest/gtest.h>
 
 #include "fitness/FakeHttpTransport.hpp"
-#include "modules/fitness/xiaomi/CloudClient.hpp"
-#include "modules/fitness/xiaomi/Errors.hpp"
-#include "modules/fitness/xiaomi/RegionDetect.hpp"
+#include "modules/health/metrics/xiaomi/CloudClient.hpp"
+#include "modules/health/metrics/xiaomi/Errors.hpp"
+#include "modules/health/metrics/xiaomi/RegionDetect.hpp"
 
 namespace {
 

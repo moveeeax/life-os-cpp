@@ -10,8 +10,8 @@
 
 #include <nlohmann/json.hpp>
 
-#include "modules/fitness/data/MiAccountRepository.hpp"
-#include "modules/fitness/xiaomi/Errors.hpp"
+#include "modules/health/metrics/data/MiAccountRepository.hpp"
+#include "modules/health/metrics/xiaomi/Errors.hpp"
 #include "platform/database/Database.hpp"
 #include "test_helpers.hpp"
 

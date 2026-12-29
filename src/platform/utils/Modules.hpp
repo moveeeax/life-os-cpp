@@ -47,14 +47,8 @@ inline bool module_enabled(const Config::ConfigKey& key) {
 inline bool billing_enabled() {
     return module_enabled(Config::Keys::billing_enabled);
 }
-inline bool fitness_enabled() {
-    return module_enabled(Config::Keys::fitness_enabled);
-}
-inline bool workout_enabled() {
-    return module_enabled(Config::Keys::workout_enabled);
-}
-inline bool food_enabled() {
-    return module_enabled(Config::Keys::food_enabled);
+inline bool health_enabled() {
+    return module_enabled(Config::Keys::health_enabled);
 }
 inline bool money_enabled() {
     return module_enabled(Config::Keys::money_enabled);
@@ -76,9 +70,6 @@ inline bool notes_enabled() {
 }
 inline bool freelance_enabled() {
     return module_enabled(Config::Keys::freelance_enabled);
-}
-inline bool medical_enabled() {
-    return module_enabled(Config::Keys::medical_enabled);
 }
 inline bool github_enabled() {
     return module_enabled(Config::Keys::github_enabled);

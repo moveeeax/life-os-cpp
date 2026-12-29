@@ -15,7 +15,7 @@ cd "${REPO_ROOT:-$(dirname "${BASH_SOURCE[0]}")/..}"
 python3 -I - <<'PY'
 import glob, re, sys
 
-HEALTH = {"fitness", "workout", "food", "medical"}
+HEALTH = set()
 # Migrations up to this number created tables of modules that are gone or of
 # the base template; a later one must be listed or be one of these directories.
 BASE_TABLES_UP_TO = 90

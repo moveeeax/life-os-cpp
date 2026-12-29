@@ -120,7 +120,6 @@ inline constexpr ConfigKey docs_enabled{"docs.enabled", "DOCS_ENABLED"};
 inline constexpr ConfigKey docs_openapi_path{"docs.openapi_path", "DOCS_OPENAPI_PATH"};
 
 // --- fitness ---
-inline constexpr ConfigKey fitness_enabled{"fitness.enabled", "FITNESS_ENABLED"};
 inline constexpr ConfigKey fitness_xiaomi_http_timeout_seconds{"fitness.xiaomi.http_timeout_seconds",
                                                                "MI_FITNESS_HTTP_TIMEOUT"};
 inline constexpr ConfigKey fitness_xiaomi_sync_chunk_days{"fitness.xiaomi.sync_chunk_days", "MI_FITNESS_CHUNK_DAYS"};
@@ -133,7 +132,6 @@ inline constexpr ConfigKey fitness_xiaomi_sync_window_days{"fitness.xiaomi.sync_
 inline constexpr ConfigKey fitness_xiaomi_token_key{"fitness.xiaomi.token_key", "MI_FITNESS_TOKEN_KEY"};
 
 // --- food ---
-inline constexpr ConfigKey food_enabled{"food.enabled", "FOOD_ENABLED"};
 
 // --- goals ---
 inline constexpr ConfigKey goals_enabled{"goals.enabled", "GOALS_ENABLED"};
@@ -177,7 +175,6 @@ inline constexpr ConfigKey mail_timeout_sec{"mail.timeout_sec", "MAIL_TIMEOUT_SE
 inline constexpr ConfigKey mail_via_jobs{"mail.via_jobs", "MAIL_VIA_JOBS"};
 
 // --- medical ---
-inline constexpr ConfigKey medical_enabled{"medical.enabled", "MEDICAL_ENABLED"};
 
 // --- money ---
 inline constexpr ConfigKey money_advisor_hour_utc{"money.advisor_hour_utc", "MONEY_ADVISOR_HOUR_UTC"};
@@ -273,6 +270,9 @@ inline constexpr ConfigKey storage_s3_secret_access_key{"storage.s3.secret_acces
 inline constexpr ConfigKey tasks_enabled{"tasks.enabled", "TASKS_ENABLED"};
 inline constexpr ConfigKey tasks_llm_prompt_parse{"tasks.llm.prompt_parse", "TASKS_LLM_PROMPT_PARSE"};
 
+// --- health ---
+inline constexpr ConfigKey health_enabled{"health.enabled", "HEALTH_ENABLED"};
+
 // --- travel ---
 inline constexpr ConfigKey travel_enabled{"travel.enabled", "TRAVEL_ENABLED"};
 
@@ -285,7 +285,6 @@ inline constexpr ConfigKey worker_priority_types{"worker.priority_types", "WORKE
 inline constexpr ConfigKey worker_strict_types{"worker.strict_types", "WORKER_STRICT_TYPES"};
 
 // --- workout ---
-inline constexpr ConfigKey workout_enabled{"workout.enabled", "WORKOUT_ENABLED"};
 
 }  // namespace Keys
 

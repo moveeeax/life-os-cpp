@@ -11,7 +11,7 @@
 #   ./scripts/new-job.sh <module> <job-type> [HandlerName]
 #
 # Example:
-#   ./scripts/new-job.sh food reindex          # -> src/modules/food/jobs/ReindexJob.hpp, Jobs::Reindex
+#   ./scripts/new-job.sh food reindex          # -> src/modules/health/nutrition/jobs/ReindexJob.hpp, Jobs::Reindex
 #   ./scripts/new-job.sh money send_report SendReport
 #
 # What it does:
@@ -107,7 +107,7 @@ cat >"$FILE" <<EOF
  * Outcomes: return the result JSON when the job is done; throw a
  * std::exception for a retry (then the DLQ); throw Jobs::PermanentJobError
  * to dead-letter at once; throw Jobs::DeferJob to wait without spending an
- * attempt (see modules/food/jobs/ParseJob.hpp for the full shape).
+ * attempt (see modules/health/nutrition/jobs/ParseJob.hpp for the full shape).
  */
 
 #pragma once

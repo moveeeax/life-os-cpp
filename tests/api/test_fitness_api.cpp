@@ -17,15 +17,15 @@
 
 #include "account/model/Role.hpp"
 #include "fitness/FakeHttpTransport.hpp"
-#include "modules/fitness/api/FitnessController.hpp"
-#include "modules/fitness/data/ActivityRepository.hpp"
-#include "modules/fitness/data/GoalsRepository.hpp"
-#include "modules/fitness/data/MiAccountRepository.hpp"
-#include "modules/fitness/data/SamplesRepository.hpp"
-#include "modules/fitness/data/SleepRepository.hpp"
-#include "modules/fitness/data/SyncRunRepository.hpp"
-#include "modules/fitness/domain/Export.hpp"
-#include "modules/fitness/xiaomi/Service.hpp"
+#include "modules/health/metrics/api/FitnessController.hpp"
+#include "modules/health/metrics/data/ActivityRepository.hpp"
+#include "modules/health/metrics/data/GoalsRepository.hpp"
+#include "modules/health/metrics/data/MiAccountRepository.hpp"
+#include "modules/health/metrics/data/SamplesRepository.hpp"
+#include "modules/health/metrics/data/SleepRepository.hpp"
+#include "modules/health/metrics/data/SyncRunRepository.hpp"
+#include "modules/health/metrics/domain/Export.hpp"
+#include "modules/health/metrics/xiaomi/Service.hpp"
 #include "platform/database/Database.hpp"
 #include "platform/jobs/Jobs.hpp"
 #include "test_helpers.hpp"
@@ -94,7 +94,7 @@ protected:
     std::string config_file_name() const override { return "xiaomi_probe_test_config.json"; }
 
     void config_overrides(nlohmann::json& cfg) override {
-        cfg["fitness"]["enabled"] = true;
+        cfg["health"]["enabled"] = true;
         cfg["fitness"]["xiaomi"]["token_key"] = kTestKeyB64;
     }
 
@@ -287,7 +287,7 @@ protected:
         // The job queue is disabled by default in the minimal test config.
         cfg["jobs"]["enabled"] = true;
         cfg["jobs"]["result_ttl"] = 3600;
-        cfg["fitness"]["enabled"] = true;
+        cfg["health"]["enabled"] = true;
     }
 
     void SetUp() override {
@@ -437,7 +437,7 @@ protected:
 
     std::string config_file_name() const override { return "data_api_test_config.json"; }
 
-    void config_overrides(nlohmann::json& cfg) override { cfg["fitness"]["enabled"] = true; }
+    void config_overrides(nlohmann::json& cfg) override { cfg["health"]["enabled"] = true; }
 
     void SetUp() override {
         TestHelpers::CoreBackedTest::SetUp();
@@ -830,7 +830,7 @@ protected:
 
     std::string config_file_name() const override { return "fitness_guards_test_config.json"; }
 
-    void config_overrides(nlohmann::json& cfg) override { cfg["fitness"]["enabled"] = true; }
+    void config_overrides(nlohmann::json& cfg) override { cfg["health"]["enabled"] = true; }
 
     HttpResponsePtr sleep_as(const Security::Auth::AuthPrincipal& p) {
         auto req = TestHelpers::authed(p, Get);
@@ -858,7 +858,7 @@ protected:
 
     std::string config_file_name() const override { return "fitness_disabled_test_config.json"; }
 
-    void config_overrides(nlohmann::json& cfg) override { cfg["fitness"]["enabled"] = false; }
+    void config_overrides(nlohmann::json& cfg) override { cfg["health"]["enabled"] = false; }
 };
 
 }  // namespace

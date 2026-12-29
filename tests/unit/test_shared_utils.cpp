@@ -12,7 +12,7 @@
 
 #include <gtest/gtest.h>
 
-#include "modules/fitness/xiaomi/Regions.hpp"
+#include "modules/health/metrics/xiaomi/Regions.hpp"
 #include "platform/utils/Base64.hpp"
 #include "platform/utils/Crypto.hpp"
 #include "platform/utils/Date.hpp"

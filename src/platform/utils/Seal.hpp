@@ -3,7 +3,7 @@
  * @brief A secret kept in the database, sealed with libsodium secretbox under
  *        a server key (32 bytes, base64url without padding, from config). The
  *        calendar's refresh token is kept this way; the Mi account has its own
- *        copy of the scheme (modules/fitness/xiaomi/Credentials.hpp) with its own error.
+ *        copy of the scheme (modules/health/metrics/xiaomi/Credentials.hpp) with its own error.
  */
 
 #pragma once

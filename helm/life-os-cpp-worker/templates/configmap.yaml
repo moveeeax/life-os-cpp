@@ -60,14 +60,8 @@ data:
       "billing": {
         "enabled": {{ .Values.billing.enabled }}
       },
-      "fitness": {
-        "enabled": {{ .Values.fitness.enabled }}
-      },
-      "workout": {
-        "enabled": {{ .Values.workout.enabled }}
-      },
-      "food": {
-        "enabled": {{ .Values.food.enabled }}
+      "health": {
+        "enabled": {{ .Values.health.enabled }}
       },
       "worker": {
         {{- if .Values.worker.id }}

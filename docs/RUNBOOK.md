@@ -147,7 +147,7 @@ to the six without mail and webhooks.
 | `money_advisor` | `POST /api/v1/money/advisor/run`, and the `money_advisor_schedule` timer at `MONEY_ADVISOR_HOUR_UTC` on each user's weekday | `{report_id, owner_id, max_attempts}` | As `money_parse`, row in `money_advisor_reports`. A period without posted rows gets a one-line review and no provider call. A submit the queue refuses marks the row `queue_unavailable` |
 | `tasks_parse` | `POST /api/v1/tasks/parse` | `{job_id, owner_id, max_attempts}` | As `money_parse`, row in `task_parse_jobs`; falls back to the money provider when `TASKS_LLM_*` is not set. With `apply` the lines become open tasks in the closing transaction, as `money_parse` does |
 | `media_sweep` | The `media_sweep_schedule` timer in the API pod, hourly | `{}` | Deletes wallpaper and sound rows still `pending` an hour after their create (an upload the browser never finished, or a delete whose store call failed), objects first. A row the store would not clear stays for the next tick. Skipped without `S3_*` on the worker |
-| `files_sweep` | The `files_sweep_schedule` timer in the API pod, hourly while `MEDICAL_ENABLED` or `TRAVEL_ENABLED` is on | `{}` | Deletes `private_files` rows still `pending` an hour after their create, then removes the object of every `private_file_purges` entry older than an hour (a file, record, document or account deleted) and forgets the entry. An object the store would not remove keeps its entry for the next tick. Skipped without `S3_*` on the worker. See [Private files](#private-files) |
+| `files_sweep` | The `files_sweep_schedule` timer in the API pod, hourly while `HEALTH_ENABLED` or `TRAVEL_ENABLED` is on | `{}` | Deletes `private_files` rows still `pending` an hour after their create, then removes the object of every `private_file_purges` entry older than an hour (a file, record, document or account deleted) and forgets the entry. An object the store would not remove keeps its entry for the next tick. Skipped without `S3_*` on the worker. See [Private files](#private-files) |
 | `github_sync` | The `github_sync` schedule in the API pod every six hours for every linked user (`Github::kSyncEveryHours`), the first link (the OAuth callback), and `POST /api/v1/github/sync` (at most once a minute per user, 429 `sync_too_soon` sooner) | `{owner_id}` | Unseals the user's token with `GITHUB_TOKEN_KEY`, pulls their repositories (own and organisations') over GitHub's GraphQL API, upserts `github_repos` by node id with the attention verdict of `src/modules/github/domain/Rules.hpp` after the mutes, and deletes the rows GitHub no longer returns. A success sets `github_links.synced_at`; a failure writes the reason into `sync_error` (200 characters) and keeps the last list. A duplicate runs the same sync again. Needs the three `GITHUB_*` keys on the worker (`src/modules/github/domain/Settings.hpp`). See [GitHub section](#github) |
 
 The four LLM rows are written through the transactional outbox when
@@ -171,7 +171,7 @@ are those of the old tables (`health.heart_rate_samples`,
 `health.sleep_sessions`, ...).
 
 A change in parsing takes a bump of `kNormalizerVersion`
-(`src/modules/fitness/sync/Rebuild.hpp`): the next sync of each account parses its
+(`src/modules/health/metrics/sync/Rebuild.hpp`): the next sync of each account parses its
 stored records again. Rows are upserted, never deleted.
 
 A full history is loaded again with `POST /api/v1/health/metrics/sync`, `from` set to

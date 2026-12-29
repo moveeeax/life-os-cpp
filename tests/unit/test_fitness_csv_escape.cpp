@@ -16,7 +16,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "modules/fitness/domain/Export.hpp"
+#include "modules/health/metrics/domain/Export.hpp"
 
 using nlohmann::json;
 

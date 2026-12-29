@@ -32,7 +32,7 @@ absent-json rate_limit.protected_paths
 
 # platform/llm/Chat.hpp read_settings() builds the key and env names from a prefix,
 # one reader for every module that talks to an LLM; the call site passes
-# "food.llm" / "FOOD_LLM" (modules/food/domain/Llm.hpp).
+# "food.llm" / "FOOD_LLM" (modules/health/nutrition/domain/Llm.hpp).
 triple food.llm.base_url FOOD_LLM_BASE_URL
 triple food.llm.api_key FOOD_LLM_API_KEY
 triple food.llm.model FOOD_LLM_MODEL

@@ -8,7 +8,7 @@
 
 #include <gtest/gtest.h>
 
-#include "modules/food/domain/ParseAnswer.hpp"
+#include "modules/health/nutrition/domain/ParseAnswer.hpp"
 
 namespace {
 

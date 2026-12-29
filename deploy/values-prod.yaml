@@ -149,15 +149,8 @@ jobs:
 outbox:
   drainIntervalSec: 5
 
-fitness:
-  enabled: true
-
-# Workout section: routines, the workout log and its links to the fitness data.
-workout:
-  enabled: true
-
-# Food section: diary, products, goals, Open Food Facts, the LLM parse.
-food:
+# Health: Mi Fitness, workouts, nutrition and the medical archive. Env var: HEALTH_ENABLED.
+health:
   enabled: true
 
 # Money section: accounts, the ledger, transfers, budgets, reports, the LLM parse.
@@ -180,11 +173,6 @@ notes:
   enabled: true
 
 freelance:
-  enabled: true
-
-# The family medical archive. Its files need the private prefix in the MinIO
-# policy first (docs/RUNBOOK.md, private files); without it uploads answer 503.
-medical:
   enabled: true
 
 # GitHub: the OAuth App's GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET and the seal

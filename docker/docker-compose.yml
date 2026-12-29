@@ -71,9 +71,7 @@ services:
       JOBS_MAX_RETRIES: ${JOBS_MAX_RETRIES:-3}
       JOBS_RETRY_BACKOFF_BASE_MS: ${JOBS_RETRY_BACKOFF_BASE_MS:-2000}
       BILLING_ENABLED: ${BILLING_ENABLED:-false}
-      FITNESS_ENABLED: ${FITNESS_ENABLED:-false}
-      WORKOUT_ENABLED: ${WORKOUT_ENABLED:-false}
-      FOOD_ENABLED: ${FOOD_ENABLED:-false}
+      HEALTH_ENABLED: ${HEALTH_ENABLED:-false}
       MONEY_ENABLED: ${MONEY_ENABLED:-false}
       TASKS_ENABLED: ${TASKS_ENABLED:-false}
       GOALS_ENABLED: ${GOALS_ENABLED:-false}
@@ -81,7 +79,6 @@ services:
       HABITS_ENABLED: ${HABITS_ENABLED:-false}
       NOTES_ENABLED: ${NOTES_ENABLED:-false}
       FREELANCE_ENABLED: ${FREELANCE_ENABLED:-false}
-      MEDICAL_ENABLED: ${MEDICAL_ENABLED:-false}
       # github module: the switch, the OAuth App and the seal key of the users' tokens.
       GITHUB_ENABLED: ${GITHUB_ENABLED:-false}
       GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
@@ -258,11 +255,9 @@ services:
       BILLING_ENABLED: ${BILLING_ENABLED:-false}
       # fitness module: the worker must see the same switch as the app, or it
       # finishes every fitness_sync job as failed/fitness_disabled.
-      FITNESS_ENABLED: ${FITNESS_ENABLED:-false}
+      HEALTH_ENABLED: ${HEALTH_ENABLED:-false}
       # workout module: the worker runs workout_reconcile jobs.
-      WORKOUT_ENABLED: ${WORKOUT_ENABLED:-false}
       # food module: the worker runs food_parse jobs.
-      FOOD_ENABLED: ${FOOD_ENABLED:-false}
       # money module: the worker runs money_rates jobs.
       MONEY_ENABLED: ${MONEY_ENABLED:-false}
       TASKS_ENABLED: ${TASKS_ENABLED:-false}
@@ -271,7 +266,6 @@ services:
       HABITS_ENABLED: ${HABITS_ENABLED:-false}
       NOTES_ENABLED: ${NOTES_ENABLED:-false}
       FREELANCE_ENABLED: ${FREELANCE_ENABLED:-false}
-      MEDICAL_ENABLED: ${MEDICAL_ENABLED:-false}
       # github module: the switch, the OAuth App and the seal key of the users' tokens.
       GITHUB_ENABLED: ${GITHUB_ENABLED:-false}
       GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}

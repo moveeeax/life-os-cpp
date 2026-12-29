@@ -10,7 +10,7 @@
 
 #include <gtest/gtest.h>
 
-#include "modules/fitness/data/ActivityRepository.hpp"
+#include "modules/health/metrics/data/ActivityRepository.hpp"
 #include "platform/database/Database.hpp"
 #include "test_helpers.hpp"
 

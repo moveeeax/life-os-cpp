@@ -1,6 +1,6 @@
 /**
  * @file Http.cpp
- * @brief Bodies for src/modules/food/domain/Http.hpp.
+ * @brief Bodies for src/modules/health/nutrition/domain/Http.hpp.
  */
 
 #include "platform/net/Http.hpp"

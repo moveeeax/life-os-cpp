@@ -109,7 +109,7 @@ protected:
 
     std::string config_file_name() const override { return "files_api_test_config.json"; }
     void config_overrides(nlohmann::json& cfg) override {
-        cfg["medical"]["enabled"] = true;
+        cfg["health"]["enabled"] = true;
         cfg["travel"]["enabled"] = travel_on;
     }
 

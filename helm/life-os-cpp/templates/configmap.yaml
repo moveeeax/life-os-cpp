@@ -76,14 +76,8 @@ data:
         "hsts": {{ .Values.security.hsts }},
         "hsts_max_age": {{ .Values.security.hstsMaxAge | default 31536000 }}
       },
-      "fitness": {
-        "enabled": {{ .Values.fitness.enabled }}
-      },
-      "workout": {
-        "enabled": {{ .Values.workout.enabled }}
-      },
-      "food": {
-        "enabled": {{ .Values.food.enabled }}
+      "health": {
+        "enabled": {{ .Values.health.enabled }}
       },
       "billing": {
         "enabled": {{ .Values.billing.enabled }},

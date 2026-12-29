@@ -115,8 +115,8 @@ the include graph (`docs/module-deps.txt`):
   nothing above them; `repositories/<module>/` depends on it, not the
   reverse.
 - `src/repositories/<module>/`: the SQL of the module.
-- `src/<module>/jobs/`: the module's job handlers (`modules/food/jobs/ParseJob.hpp`,
-  `modules/money/jobs/RatesJob.hpp`, `modules/fitness/jobs/SyncJob.hpp`, ...) and a
+- `src/<module>/jobs/`: the module's job handlers (`modules/health/nutrition/jobs/ParseJob.hpp`,
+  `modules/money/jobs/RatesJob.hpp`, `modules/health/metrics/jobs/SyncJob.hpp`, ...) and a
   `Register.hpp` declaring `<Module>::register_jobs(Jobs::Dispatcher&)`.
   Handlers depend on `jobs/` (the queue), on the module's domain and its
   repositories. `src/jobs/` itself holds the queue, the dispatcher, the
@@ -206,7 +206,7 @@ controller method.
 Substitution in tests goes through an `install_for_testing` function on the
 modules that talk to the outside world: `Database`, `Cache`, `Security::Auth`,
 `Billing` (the PayPal client) and the Xiaomi transport in
-`src/modules/fitness/xiaomi/Service.hpp`. A new module with external I/O follows the
+`src/modules/health/metrics/xiaomi/Service.hpp`. A new module with external I/O follows the
 same shape. Tests that need the real thing call `initialize()` against the
 compose Postgres and Redis.
 

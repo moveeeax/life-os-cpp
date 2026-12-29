@@ -8,8 +8,8 @@
 
 #include "account/email/jobs/Register.hpp"
 #include "account/media/jobs/Register.hpp"
-#include "modules/fitness/jobs/Register.hpp"
-#include "modules/food/jobs/Register.hpp"
+#include "modules/health/metrics/jobs/Register.hpp"
+#include "modules/health/nutrition/jobs/Register.hpp"
 #include "modules/github/jobs/Register.hpp"
 #include "modules/leetcode/jobs/Register.hpp"
 #include "modules/money/jobs/Register.hpp"

@@ -8,9 +8,9 @@
 
 #include <gtest/gtest.h>
 
-#include "modules/fitness/data/BodyRepository.hpp"
-#include "modules/fitness/data/SamplesRepository.hpp"
-#include "modules/fitness/data/WorkoutRepository.hpp"
+#include "modules/health/metrics/data/BodyRepository.hpp"
+#include "modules/health/metrics/data/SamplesRepository.hpp"
+#include "modules/health/metrics/data/WorkoutRepository.hpp"
 #include "platform/database/Database.hpp"
 #include "test_helpers.hpp"
 

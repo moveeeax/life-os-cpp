@@ -10,7 +10,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "modules/fitness/data/SleepRepository.hpp"
+#include "modules/health/metrics/data/SleepRepository.hpp"
 #include "platform/database/Database.hpp"
 #include "test_helpers.hpp"
 

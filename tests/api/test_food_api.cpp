@@ -18,8 +18,8 @@
 #include <nlohmann/json.hpp>
 
 #include "account/model/Role.hpp"
-#include "modules/food/api/FoodController.hpp"
-#include "modules/food/domain/Http.hpp"
+#include "modules/health/nutrition/api/FoodController.hpp"
+#include "modules/health/nutrition/domain/Http.hpp"
 #include "platform/cache/Cache.hpp"
 #include "platform/database/Database.hpp"
 #include "platform/jobs/Jobs.hpp"
@@ -79,7 +79,7 @@ protected:
 
     std::string config_file_name() const override { return "food_api_test_config.json"; }
 
-    void config_overrides(nlohmann::json& cfg) override { cfg["food"]["enabled"] = true; }
+    void config_overrides(nlohmann::json& cfg) override { cfg["health"]["enabled"] = true; }
 
     void SetUp() override {
         TestHelpers::CoreBackedTest::SetUp();
@@ -753,7 +753,7 @@ class FoodDisabledTest : public TestHelpers::CoreBackedTest {
 protected:
     Api::FoodController controller;
     std::string config_file_name() const override { return "food_disabled_test_config.json"; }
-    void config_overrides(nlohmann::json& cfg) override { cfg["food"]["enabled"] = false; }
+    void config_overrides(nlohmann::json& cfg) override { cfg["health"]["enabled"] = false; }
 };
 
 }  // namespace

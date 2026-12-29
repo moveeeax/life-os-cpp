@@ -3492,20 +3492,17 @@ paths:
                 properties:
                   data:
                     type: object
-                    required: [billing, fitness, food, goals, habits, medical, money, notes, freelance, tasks, travel, workout]
+                    required: [billing, goals, habits, health, money, notes, freelance, tasks, travel]
                     properties:
                       billing: { type: boolean }
-                      fitness: { type: boolean }
-                      food: { type: boolean }
                       goals: { type: boolean }
                       habits: { type: boolean }
-                      medical: { type: boolean }
+                      health: { type: boolean }
                       money: { type: boolean }
                       notes: { type: boolean }
                       freelance: { type: boolean }
                       tasks: { type: boolean }
                       travel: { type: boolean }
-                      workout: { type: boolean }
         '401':
           description: Not authenticated
           content:
@@ -4074,7 +4071,7 @@ paths:
         '200': { description: Requeued }
         '404': { description: Not found or not in DLQ }
 
-  # ── Fitness module (Mi Fitness sync; require fitness.enabled) ─────────────
+  # ── Fitness module (Mi Fitness sync; require health.enabled) ─────────────
   /api/v1/health/metrics/sync:
     post:
       summary: Enqueue a cloud sync run
@@ -5130,7 +5127,7 @@ paths:
         '403': { description: Not an admin }
         '404': { description: Billing module disabled }
 
-  # ── Workout module (exercise library, routines, sessions; require workout.enabled) ──
+  # ── Workout module (exercise library, routines, sessions; require health.enabled) ──
   /api/v1/health/workout/exercises:
     get:
       summary: Search the exercise library and own exercises
@@ -5850,7 +5847,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-  # ── Food module (require food.enabled) ──
+  # ── Food module (require health.enabled) ──
   /api/v1/health/nutrition/goals:
     get:
       summary: Goals profile, the weight it uses and the computed daily targets

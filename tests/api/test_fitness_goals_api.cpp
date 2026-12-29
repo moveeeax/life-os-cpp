@@ -17,7 +17,7 @@
 #include <nlohmann/json.hpp>
 
 #include "account/model/Role.hpp"
-#include "modules/fitness/api/FitnessGoalsController.hpp"
+#include "modules/health/metrics/api/FitnessGoalsController.hpp"
 #include "platform/database/Database.hpp"
 #include "test_helpers.hpp"
 
@@ -43,7 +43,7 @@ protected:
     Api::FitnessGoalsController c;
 
     std::string config_file_name() const override { return "fitness_goals_api_test_config.json"; }
-    void config_overrides(nlohmann::json& cfg) override { cfg["fitness"]["enabled"] = true; }
+    void config_overrides(nlohmann::json& cfg) override { cfg["health"]["enabled"] = true; }
 
     void SetUp() override {
         TestHelpers::CoreBackedTest::SetUp();
@@ -91,7 +91,7 @@ protected:
 class FitnessGoalsOffTest : public FitnessGoalsApiTest {
 protected:
     std::string config_file_name() const override { return "fitness_goals_off_test_config.json"; }
-    void config_overrides(nlohmann::json& cfg) override { cfg["fitness"]["enabled"] = false; }
+    void config_overrides(nlohmann::json& cfg) override { cfg["health"]["enabled"] = false; }
 };
 
 }  // namespace

@@ -17,7 +17,7 @@
 #include <nlohmann/json.hpp>
 
 #include "account/model/Role.hpp"
-#include "modules/medical/api/MedicalController.hpp"
+#include "modules/health/medical/api/MedicalController.hpp"
 #include "platform/database/Database.hpp"
 #include "test_helpers.hpp"
 
@@ -61,7 +61,7 @@ protected:
     Api::MedicalController c;
 
     std::string config_file_name() const override { return "medical_api_test_config.json"; }
-    void config_overrides(nlohmann::json& cfg) override { cfg["medical"]["enabled"] = true; }
+    void config_overrides(nlohmann::json& cfg) override { cfg["health"]["enabled"] = true; }
 
     void SetUp() override {
         TestHelpers::CoreBackedTest::SetUp();
