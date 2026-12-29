@@ -62,7 +62,7 @@ public:
                         throw Invariant("amounts must be above 0 and the fee 0 or more");
                     }
                     auto r = txn.exec_params(
-                        "INSERT INTO money_transfers (owner_id, date, from_account_id, to_account_id, amount_sent, "
+                        "INSERT INTO money.transfers (owner_id, date, from_account_id, to_account_id, amount_sent, "
                         " amount_received, fee, name, note, external_id) "
                         "VALUES ($1::uuid, $2::date, $3::uuid, $4::uuid, $5, $6, $7, $8, $9, $10) RETURNING id::text",
                         owner,
@@ -109,7 +109,7 @@ public:
         return Database::get().execute_read([&](auto& txn) {
             return txn
                 .exec_params(
-                    "SELECT count(*) FROM money_transfers x WHERE x.owner_id = $1::uuid "
+                    "SELECT count(*) FROM money.transfers x WHERE x.owner_id = $1::uuid "
                     " AND ($2::date IS NULL OR x.date >= $2::date) AND ($3::date IS NULL OR x.date <= $3::date) "
                     " AND ($4::uuid IS NULL OR x.from_account_id = $4::uuid OR x.to_account_id = $4::uuid)",
                     owner,
@@ -153,7 +153,7 @@ public:
                                                    : ((*row)["fee"].is_null() ? std::optional<double>()
                                                                               : (*row)["fee"].get<double>()));
                     txn.exec_params(
-                        "UPDATE money_transfers SET date = COALESCE($3::date, date), "
+                        "UPDATE money.transfers SET date = COALESCE($3::date, date), "
                         " amount_sent = COALESCE($4, amount_sent), "
                         " amount_received = CASE WHEN $5::boolean THEN $6 ELSE amount_received END, "
                         " fee = CASE WHEN $7::boolean THEN $8 ELSE fee END, "
@@ -179,7 +179,7 @@ public:
     void remove(const std::string& owner, const std::string& id) {
         Database::get().execute_write([&](auto& txn) {
             auto r = txn.exec_params(
-                "DELETE FROM money_transfers WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id", owner, id);
+                "DELETE FROM money.transfers WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id", owner, id);
             if (r.empty()) {
                 throw NotFound("money_transfer");
             }
@@ -195,8 +195,8 @@ private:
         " x.name, x.note, x.external_id, "
         " " SQL_ISO_UTC("x.created_at") " AS created_at, "
         " " SQL_ISO_UTC("x.updated_at") " AS updated_at "
-        "FROM money_transfers x JOIN money_accounts f ON f.id = x.from_account_id "
-        " JOIN money_accounts g ON g.id = x.to_account_id";
+        "FROM money.transfers x JOIN money.accounts f ON f.id = x.from_account_id "
+        " JOIN money.accounts g ON g.id = x.to_account_id";
 
     template <typename Txn>
     static std::optional<nlohmann::json> find_in(Txn& txn, const std::string& owner, const std::string& id) {

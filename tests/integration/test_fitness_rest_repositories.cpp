@@ -26,7 +26,7 @@ protected:
             return;
         Database::get().execute_write([](auto& txn) {
             txn.exec("TRUNCATE TABLE health.source CASCADE");
-            txn.exec("TRUNCATE TABLE mi.raw_record");
+            txn.exec("TRUNCATE TABLE health.raw_record");
             return true;
         });
     }

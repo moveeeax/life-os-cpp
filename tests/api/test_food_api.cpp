@@ -88,10 +88,11 @@ protected:
         Food::Http::install_for_testing(&off);
         Database::get().execute_write([](auto& txn) {
             txn.exec(
-                "TRUNCATE TABLE food_entries, food_items, food_goals, mi_accounts, food_plan_templates, "
-                "food_plan_days");
+                "TRUNCATE TABLE health.food_entries, health.food_items, health.food_goals, health.mi_accounts, "
+                "health.food_plan_templates, "
+                "health.food_plan_days");
             txn.exec("TRUNCATE TABLE health.source CASCADE");
-            txn.exec("TRUNCATE TABLE mi.raw_record");
+            txn.exec("TRUNCATE TABLE health.raw_record");
             for (const char* id : {kAnna, kBoris}) {
                 txn.exec_params(
                     "INSERT INTO users (id, email, confirmed, role_id) "
@@ -506,7 +507,8 @@ TEST_F(FoodApiTest, GoalsInputIsValidated) {
 
 TEST_F(FoodApiTest, WeightAndActiveKcalComeFromTheMiScale) {
     Database::get().execute_write([](auto& txn) {
-        txn.exec(std::string("INSERT INTO mi_accounts (owner_id, xiaomi_user_id, pass_token_sealed, nonce) VALUES ('") +
+        txn.exec(std::string(
+                     "INSERT INTO health.mi_accounts (owner_id, xiaomi_user_id, pass_token_sealed, nonce) VALUES ('") +
                  kAnna + "', 'food-a', 'x', 'x')");
         txn.exec("INSERT INTO health.body_measurements (user_id, timestamp, weight_kg) VALUES ('food-a', now(), 90)");
         txn.exec(
@@ -801,7 +803,7 @@ protected:
         if (::testing::Test::IsSkipped())
             return;
         Database::get().execute_write([](auto& txn) {
-            txn.exec("TRUNCATE TABLE food_parse_jobs");
+            txn.exec("TRUNCATE TABLE health.food_parse_jobs");
             return true;
         });
     }
@@ -863,7 +865,8 @@ TEST_F(FoodParseApiTest, AFewOpenParsesPerUserAreEnough) {
     // Another user has their own allowance; a finished job frees a slot.
     EXPECT_EQ(call_json(&Api::FoodController::parseStart, user(kBoris), body)->statusCode(), k202Accepted);
     Database::get().execute_write([&](auto& txn) {
-        txn.exec_params("UPDATE food_parse_jobs SET status = 'failed' WHERE owner_id = $1::uuid", std::string(kAnna));
+        txn.exec_params("UPDATE health.food_parse_jobs SET status = 'failed' WHERE owner_id = $1::uuid",
+                        std::string(kAnna));
         return true;
     });
     EXPECT_EQ(call_json(&Api::FoodController::parseStart, user(kAnna), body)->statusCode(), k202Accepted);

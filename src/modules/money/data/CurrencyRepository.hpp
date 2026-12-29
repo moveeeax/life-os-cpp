@@ -60,7 +60,7 @@ public:
         return Database::get().execute_read([&](auto& txn) {
             auto r = txn.exec_params(
                 "SELECT COALESCE(json_agg(t), '[]'::json) FROM (SELECT " + kColumns +
-                    " FROM money_currencies WHERE owner_id = $1::uuid AND ($2::boolean OR NOT archived) "
+                    " FROM money.currencies WHERE owner_id = $1::uuid AND ($2::boolean OR NOT archived) "
                     " ORDER BY CASE role WHEN 'primary' THEN 0 WHEN 'local' THEN 1 ELSE 2 END, code) t",
                 owner,
                 include_archived);
@@ -82,7 +82,7 @@ public:
                 return Database::get().execute_write([&](auto& txn) {
                     refuse_fewer_decimals_in(txn, owner, code, in.decimals);
                     txn.exec_params(
-                        "INSERT INTO money_currencies (owner_id, code, name, role, decimals, minor_unit, archived) "
+                        "INSERT INTO money.currencies (owner_id, code, name, role, decimals, minor_unit, archived) "
                         "VALUES ($1::uuid, $2, $3, $4, $5, $6, $7) "
                         "ON CONFLICT (owner_id, code) DO UPDATE SET name = EXCLUDED.name, role = EXCLUDED.role, "
                         " decimals = EXCLUDED.decimals, minor_unit = EXCLUDED.minor_unit, "
@@ -113,7 +113,7 @@ public:
                         }
                     }
                     auto r = txn.exec_params(
-                        "UPDATE money_currencies SET name = COALESCE($3, name), "
+                        "UPDATE money.currencies SET name = COALESCE($3, name), "
                         " role = CASE WHEN $4::boolean THEN $5 ELSE role END, "
                         " decimals = COALESCE($6, decimals), archived = COALESCE($7, archived), "
                         " minor_unit = COALESCE($8, minor_unit) "
@@ -138,7 +138,7 @@ public:
     /// Whether the owner keeps any currency (a read; no transaction is opened for writing).
     bool any(const std::string& owner) {
         return Database::get().execute_read([&](auto& txn) {
-            return !txn.exec_params("SELECT 1 FROM money_currencies WHERE owner_id = $1::uuid LIMIT 1", owner).empty();
+            return !txn.exec_params("SELECT 1 FROM money.currencies WHERE owner_id = $1::uuid LIMIT 1", owner).empty();
         });
     }
 
@@ -151,13 +151,13 @@ public:
             return;
         }
         Database::get().execute_write([&](auto& txn) {
-            auto r = txn.exec_params("SELECT 1 FROM money_currencies WHERE owner_id = $1::uuid LIMIT 1", owner);
+            auto r = txn.exec_params("SELECT 1 FROM money.currencies WHERE owner_id = $1::uuid LIMIT 1", owner);
             if (!r.empty()) {
                 return false;
             }
             for (const auto& d : kDefaults) {
                 txn.exec_params(
-                    "INSERT INTO money_currencies (owner_id, code, name, role, decimals, minor_unit) "
+                    "INSERT INTO money.currencies (owner_id, code, name, role, decimals, minor_unit) "
                     "VALUES ($1::uuid, $2, $3, $4, $5, $6) ON CONFLICT DO NOTHING",
                     owner,
                     std::string(d.code),
@@ -179,7 +179,7 @@ public:
     static void check_scale_in(
         Txn& txn, const std::string& owner, const std::string& code, double amount, const char* field) {
         auto r = txn.exec_params(
-            "SELECT decimals, minor_unit FROM money_currencies WHERE owner_id = $1::uuid AND code = $2", owner, code);
+            "SELECT decimals, minor_unit FROM money.currencies WHERE owner_id = $1::uuid AND code = $2", owner, code);
         if (r.empty()) {
             return;
         }
@@ -200,15 +200,15 @@ private:
     template <typename Txn>
     static bool refuse_fewer_decimals_in(Txn& txn, const std::string& owner, const std::string& code, int decimals) {
         auto cur = txn.exec_params(
-            "SELECT decimals FROM money_currencies WHERE owner_id = $1::uuid AND code = $2 FOR UPDATE", owner, code);
+            "SELECT decimals FROM money.currencies WHERE owner_id = $1::uuid AND code = $2 FOR UPDATE", owner, code);
         if (cur.empty()) {
             return false;
         }
         if (decimals < cur[0][0].template as<int>()) {
             auto used = txn.exec_params(
-                "SELECT 1 WHERE EXISTS (SELECT 1 FROM money_accounts WHERE owner_id = $1::uuid AND "
-                "currency = $2) OR EXISTS (SELECT 1 FROM money_categories WHERE owner_id = $1::uuid "
-                "AND budget_currency = $2) OR EXISTS (SELECT 1 FROM money_transactions WHERE "
+                "SELECT 1 WHERE EXISTS (SELECT 1 FROM money.accounts WHERE owner_id = $1::uuid AND "
+                "currency = $2) OR EXISTS (SELECT 1 FROM money.categories WHERE owner_id = $1::uuid "
+                "AND budget_currency = $2) OR EXISTS (SELECT 1 FROM money.transactions WHERE "
                 "owner_id = $1::uuid AND receipt_currency = $2)",
                 owner,
                 code);
@@ -222,7 +222,7 @@ private:
     template <typename Txn>
     static std::optional<nlohmann::json> find_in(Txn& txn, const std::string& owner, const std::string& code) {
         auto r = txn.exec_params("SELECT row_to_json(t) FROM (SELECT " + kColumns +
-                                     " FROM money_currencies WHERE owner_id = $1::uuid AND code = $2) t",
+                                     " FROM money.currencies WHERE owner_id = $1::uuid AND code = $2) t",
                                  owner,
                                  code);
         if (r.empty()) {

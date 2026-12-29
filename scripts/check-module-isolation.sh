@@ -3,9 +3,13 @@
 #   * a file under src/modules/<a>/ includes a header of module <b>;
 #   * src/account, src/platform, src/http or src/api includes a module header
 #     (only src/app may);
+#   * SQL names a moved table by its old name, which is only a view left for
+#     the previous release;
+#   * a module's migration names another module's schema, or creates a table
+#     outside its own;
 #   * src/app includes anything of a module but its module.hpp, from Modules.cpp;
-#   * SQL outside a module names one of its tables (docs/module-tables.txt);
-#   * a module creates no entry there for a table of a new migration.
+#   * SQL outside a module names one of its tables (a module's tables live in
+#     the schema named after it);
 # No allowlist.
 #
 # Usage: scripts/check-module-isolation.sh
@@ -14,21 +18,34 @@ set -euo pipefail
 cd "${REPO_ROOT:-$(dirname "${BASH_SOURCE[0]}")/..}"
 
 python3 -I - <<'PY'
-import glob, re, sys
+import glob, os, re, sys
 
-# Migrations up to this number created tables of modules that are gone or of
-# the base template; a later one must be listed or be one of these directories.
+# Migrations in migrations/ up to this number created the tables that have since
+# moved into module schemas; a later one there is the base template's.
 BASE_TABLES_UP_TO = 90
 
-owner = {}
-for line in open("docs/module-tables.txt"):
-    line = line.split("#")[0].split()
-    if len(line) == 2:
-        owner[line[1]] = line[0]
+modules = sorted(os.path.basename(p) for p in glob.glob("src/modules/*") if os.path.isdir(p))
+# The old names, read from the migrations that moved the tables.
+legacy = {}
+for path in glob.glob("src/modules/*/migrations/001_schema.sql"):
+    module = path.split("/")[2]
+    for schema, old, _ in re.findall(r"\('(public|mi)', '([a-z_0-9]+)', '([a-z_0-9]+)'\)", open(path).read()):
+        legacy[old if schema == "public" else f"{schema}.{old}"] = module
 
 errors = []
-sql = re.compile(r"\b(?:FROM|JOIN|INTO|UPDATE|TABLE(?: IF EXISTS)?|REFERENCES)\s+((?:[a-z_]+\.)?[a-z_0-9]+)")
+sql = re.compile(r"\b(?:FROM|JOIN|INTO|UPDATE|USING|TABLE(?: IF EXISTS)?|REFERENCES)\s+((?:[a-z_]+\.)?[a-z_0-9]+)")
 include = re.compile(r'^\s*#include\s+"modules/([a-z_0-9]+)/', re.M)
+
+
+def check_names(path, code, me):
+    for found in sql.finditer(code):
+        name = found.group(1).removeprefix("public.")
+        schema = name.split(".")[0] if "." in name else None
+        if schema in modules and schema != me:
+            errors.append(f"{path}: SQL names {name}, a table of module {schema}")
+        elif name in legacy:
+            errors.append(f"{path}: SQL names {name}, the old name of a table of module {legacy[name]}")
+
 
 for path in sorted(glob.glob("src/**/*.?pp", recursive=True)):
     parts = path.split("/")
@@ -47,25 +64,32 @@ for path in sorted(glob.glob("src/**/*.?pp", recursive=True)):
         if other != me:
             errors.append(f"{path}: includes a header of module {other}")
     # Comments name tables freely; only code counts.
-    code = re.sub(r"/\*.*?\*/|^\s*//[^\n]*", "", text, flags=re.S | re.M)
-    for found in sql.finditer(code):
-        table = found.group(1).removeprefix("public.")
-        other = owner.get(table)
-        if other and other != me:
-            errors.append(f"{path}: SQL names {table}, a table of module {other}")
+    check_names(path, re.sub(r"/\*.*?\*/|^\s*//[^\n]*", "", text, flags=re.S | re.M), me)
+
+
+def statements(path):
+    return re.sub(r"--[^\n]*", "", open(path, encoding="utf-8").read())
+
+
+created = r"CREATE TABLE (?:IF NOT EXISTS\s+)?([a-z_0-9.]+)"
+for path in sorted(glob.glob("src/modules/*/migrations/*.sql")):
+    me = path.split("/")[2]
+    text = statements(path)
+    for other in modules:
+        if other != me and re.search(rf"\b(?:SCHEMA\s+{other}\b|{other}\.[a-z_])", text):
+            errors.append(f"{path}: names the schema of module {other}")
+    for table in re.findall(created, text):
+        if not table.startswith(f"{me}."):
+            errors.append(f"{path}: creates {table} outside the schema {me}")
 
 for path in sorted(glob.glob("migrations/*.sql")):
-    number = int(path.split("/")[1].split("_")[0])
-    if number <= BASE_TABLES_UP_TO:
+    if int(path.split("/")[1].split("_")[0]) <= BASE_TABLES_UP_TO:
         continue
-    text = re.sub(r"--[^\n]*", "", open(path, encoding="utf-8").read())
-    for table in re.findall(r"CREATE TABLE (?:IF NOT EXISTS\s+)?([a-z_0-9.]+)", text):
-        if table.removeprefix("public.") not in owner:
-            errors.append(f"{path}: table {table} has no owner in docs/module-tables.txt")
+    check_names(path, statements(path), None)
 
 for e in sorted(set(errors)):
     print(f"ERROR: {e}")
 if errors:
     sys.exit(1)
-print(f"✓ module isolation OK: {len(owner)} module tables, no cross-module include or SQL")
+print(f"✓ module isolation OK: {len(modules)} modules, no cross-module include or SQL")
 PY

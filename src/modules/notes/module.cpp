@@ -12,7 +12,7 @@
 namespace Modules {
 
 const Account::Module& notes() {
-    static const Account::Module module{"notes", &Core::notes_enabled, nullptr, nullptr, {"notes"}, nullptr};
+    static const Account::Module module{"notes", &Core::notes_enabled, nullptr, nullptr, {"notes.notes"}, nullptr};
     return module;
 }
 

@@ -161,7 +161,7 @@ int run_verify_migrations(const std::string& config_file) {
     } else {
         std::cout << "Pending migrations:" << std::endl;
         for (const auto& m : pending) {
-            std::cout << "  " << m.version << "  " << m.name << std::endl;
+            std::cout << "  " << m.version << "  " << (m.module.empty() ? "" : m.module + "/") << m.name << std::endl;
         }
     }
     Database::shutdown();

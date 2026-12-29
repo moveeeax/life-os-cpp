@@ -25,7 +25,7 @@ public:
             [&] {
                 return Database::get().execute_write([&](auto& txn) {
                     auto r = txn.exec_params(
-                        "INSERT INTO task_notes (owner_id, text) VALUES ($1::uuid, $2) RETURNING id::text",
+                        "INSERT INTO tasks.notes (owner_id, text) VALUES ($1::uuid, $2) RETURNING id::text",
                         owner,
                         text);
                     return *find_in(txn, owner, r[0][0].template as<std::string>());
@@ -39,7 +39,7 @@ public:
         return Database::get().execute_read([&](auto& txn) {
             return Repositories::JsonRows::many(txn,
                                                 "SELECT " + std::string(kColumns) +
-                                                    " FROM task_notes WHERE owner_id = $1::uuid AND status = $2 "
+                                                    " FROM tasks.notes WHERE owner_id = $1::uuid AND status = $2 "
                                                     " ORDER BY created_at DESC, id LIMIT $3 OFFSET $4",
                                                 owner,
                                                 status,
@@ -53,7 +53,7 @@ public:
         return Database::get().execute_read([&](auto& txn) {
             return txn
                 .exec_params(
-                    "SELECT count(*) FROM task_notes WHERE owner_id = $1::uuid AND status = $2", owner, status)[0][0]
+                    "SELECT count(*) FROM tasks.notes WHERE owner_id = $1::uuid AND status = $2", owner, status)[0][0]
                 .template as<long>();
         });
     }
@@ -67,7 +67,7 @@ public:
             [&] {
                 return Database::get().execute_write([&](auto& txn) {
                     auto r = txn.exec_params(
-                        "UPDATE task_notes SET text = COALESCE($3, text), status = COALESCE($4, status) "
+                        "UPDATE tasks.notes SET text = COALESCE($3, text), status = COALESCE($4, status) "
                         "WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id",
                         owner,
                         id,
@@ -85,7 +85,7 @@ public:
     void remove(const std::string& owner, const std::string& id) {
         Database::get().execute_write([&](auto& txn) {
             auto r = txn.exec_params(
-                "DELETE FROM task_notes WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id", owner, id);
+                "DELETE FROM tasks.notes WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id", owner, id);
             if (r.empty()) {
                 throw NotFound("task_note");
             }
@@ -95,7 +95,7 @@ public:
     /// Whether the note is the owner's.
     template <typename Txn>
     static bool exists_in(Txn& txn, const std::string& owner, const std::string& id) {
-        return !txn.exec_params("SELECT 1 FROM task_notes WHERE owner_id = $1::uuid AND id = $2::uuid", owner, id)
+        return !txn.exec_params("SELECT 1 FROM tasks.notes WHERE owner_id = $1::uuid AND id = $2::uuid", owner, id)
                     .empty();
     }
 
@@ -103,7 +103,7 @@ public:
     template <typename Txn>
     static void archive_in(Txn& txn, const std::string& owner, const std::string& note_id, const std::string& task_id) {
         txn.exec_params(
-            "UPDATE task_notes SET status = 'archived', task_id = $3::uuid "
+            "UPDATE tasks.notes SET status = 'archived', task_id = $3::uuid "
             "WHERE owner_id = $1::uuid AND id = $2::uuid",
             owner,
             note_id,
@@ -120,7 +120,7 @@ private:
     static std::optional<nlohmann::json> find_in(Txn& txn, const std::string& owner, const std::string& id) {
         return Repositories::JsonRows::one(
             txn,
-            "SELECT " + std::string(kColumns) + " FROM task_notes WHERE owner_id = $1::uuid AND id = $2::uuid",
+            "SELECT " + std::string(kColumns) + " FROM tasks.notes WHERE owner_id = $1::uuid AND id = $2::uuid",
             owner,
             id);
     }

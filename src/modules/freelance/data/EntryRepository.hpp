@@ -61,7 +61,7 @@ public:
                 return Database::get().execute_write([&](auto& txn) {
                     const auto client = linked_client(txn, owner, in.client_id, in.client_id.has_value(), in.deal_id);
                     auto r = txn.exec_params(
-                        "INSERT INTO practice_entries (owner_id, kind, date, amount, currency, client_id, deal_id, "
+                        "INSERT INTO freelance.entries (owner_id, kind, date, amount, currency, client_id, deal_id, "
                         " note) VALUES ($1::uuid, $2, $3::date, $4, $5, $6::uuid, $7::uuid, $8) RETURNING id::text",
                         owner,
                         in.kind,
@@ -87,7 +87,7 @@ public:
             [&] {
                 return Database::get().execute_write([&](auto& txn) {
                     auto cur = txn.exec_params(
-                        "SELECT client_id::text, deal_id::text FROM practice_entries "
+                        "SELECT client_id::text, deal_id::text FROM freelance.entries "
                         "WHERE owner_id = $1::uuid AND id = $2::uuid FOR UPDATE",
                         owner,
                         id);
@@ -103,7 +103,7 @@ public:
                     const auto asked = client_given ? *p.client_id : text(cur[0][0]);
                     const auto client = linked_client(txn, owner, asked, client_given || !p.deal_id, deal);
                     txn.exec_params(
-                        "UPDATE practice_entries SET kind = COALESCE($3, kind), date = COALESCE($4::date, date), "
+                        "UPDATE freelance.entries SET kind = COALESCE($3, kind), date = COALESCE($4::date, date), "
                         " amount = COALESCE($5, amount), currency = COALESCE($6, currency), client_id = $7::uuid, "
                         " deal_id = $8::uuid, note = COALESCE($9, note) WHERE owner_id = $1::uuid AND id = $2::uuid",
                         owner,
@@ -124,9 +124,10 @@ public:
     /// @throws NotFound.
     void remove(const std::string& owner, const std::string& id) {
         Database::get().execute_write([&](auto& txn) {
-            if (txn.exec_params("DELETE FROM practice_entries WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id",
-                                owner,
-                                id)
+            if (txn.exec_params(
+                       "DELETE FROM freelance.entries WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id",
+                       owner,
+                       id)
                     .empty()) {
                 throw NotFound("entry");
             }
@@ -142,7 +143,7 @@ public:
                 " AND ($5 = '' OR e.client_id = NULLIF($5, '')::uuid) AND ($6 = '' OR e.deal_id = NULLIF($6, "
                 "'')::uuid) "
                 " AND $7::int >= 0 AND $8::int >= 0 ";
-            auto total = txn.exec_params("SELECT count(*) FROM practice_entries e" + where,
+            auto total = txn.exec_params("SELECT count(*) FROM freelance.entries e" + where,
                                          owner,
                                          f.kind,
                                          f.from,
@@ -152,7 +153,7 @@ public:
                                          f.limit,
                                          f.offset);
             auto r = txn.exec_params("SELECT COALESCE(json_agg(t), '[]'::json) FROM (SELECT " + std::string(kColumns) +
-                                         " FROM practice_entries e" + where +
+                                         " FROM freelance.entries e" + where +
                                          " ORDER BY e.date DESC, e.created_at DESC LIMIT $7 OFFSET $8) t",
                                      owner,
                                      f.kind,
@@ -177,7 +178,8 @@ public:
                 " y.income, 'expense', y.expense, 'net', y.net, 'entries', y.entries) ORDER BY y.currency) AS totals "
                 " FROM (SELECT to_char(i.date, 'YYYY-MM') AS month, " +
                     std::string(kTotalColumns) +
-                    " FROM practice_entries i WHERE i.owner_id = $1::uuid AND i.date >= $2::date AND i.date < $3::date "
+                    " FROM freelance.entries i WHERE i.owner_id = $1::uuid AND i.date >= $2::date AND i.date < "
+                    "$3::date "
                     " GROUP BY to_char(i.date, 'YYYY-MM'), i.currency) y GROUP BY y.month) m",
                 owner,
                 from,
@@ -192,16 +194,17 @@ public:
         return Database::get().execute_read([&](auto& txn) {
             auto c = txn.exec_params(
                 "SELECT COALESCE(json_agg(x ORDER BY x.client_name NULLS LAST, x.currency), '[]'::json) FROM ("
-                "SELECT i.client_id, (SELECT c.name FROM practice_clients c WHERE c.id = i.client_id) AS "
+                "SELECT i.client_id, (SELECT c.name FROM freelance.clients c WHERE c.id = i.client_id) AS "
                 "client_name, " +
                     std::string(kTotalColumns) +
-                    " FROM practice_entries i WHERE i.owner_id = $1::uuid AND i.date >= $2::date AND i.date < $3::date "
+                    " FROM freelance.entries i WHERE i.owner_id = $1::uuid AND i.date >= $2::date AND i.date < "
+                    "$3::date "
                     " GROUP BY i.client_id, i.currency) x",
                 owner,
                 from,
                 before);
             auto e = txn.exec_params("SELECT COALESCE(json_agg(t), '[]'::json) FROM (SELECT " + std::string(kColumns) +
-                                         " FROM practice_entries e WHERE e.owner_id = $1::uuid AND e.date >= $2::date "
+                                         " FROM freelance.entries e WHERE e.owner_id = $1::uuid AND e.date >= $2::date "
                                          " AND e.date < $3::date ORDER BY e.date DESC, e.created_at DESC) t",
                                      owner,
                                      from,
@@ -222,8 +225,8 @@ private:
 
     static constexpr const char* kColumns =
         "e.id, e.kind, to_char(e.date, 'YYYY-MM-DD') AS date, e.amount, e.currency, e.client_id, "
-        " (SELECT c.name FROM practice_clients c WHERE c.id = e.client_id) AS client_name, e.deal_id, "
-        " (SELECT d.title FROM practice_deals d WHERE d.id = e.deal_id) AS deal_title, e.note, "
+        " (SELECT c.name FROM freelance.clients c WHERE c.id = e.client_id) AS client_name, e.deal_id, "
+        " (SELECT d.title FROM freelance.deals d WHERE d.id = e.deal_id) AS deal_title, e.note, "
         " " SQL_ISO_UTC("e.created_at") " AS created_at, "
         " " SQL_ISO_UTC("e.updated_at") " AS updated_at";
 
@@ -234,7 +237,7 @@ private:
                                     const std::string& before) {
         auto r = txn.exec_params("SELECT COALESCE(json_agg(y ORDER BY y.currency), '[]'::json) FROM (SELECT " +
                                      std::string(kTotalColumns) +
-                                     " FROM practice_entries i WHERE i.owner_id = $1::uuid AND i.date >= $2::date "
+                                     " FROM freelance.entries i WHERE i.owner_id = $1::uuid AND i.date >= $2::date "
                                      " AND i.date < $3::date GROUP BY i.currency) y",
                                  owner,
                                  from,
@@ -269,7 +272,7 @@ private:
         return Repositories::JsonRows::one(
             txn,
             "SELECT " + std::string(kColumns) +
-                " FROM practice_entries e WHERE e.owner_id = $1::uuid AND e.id = $2::uuid",
+                " FROM freelance.entries e WHERE e.owner_id = $1::uuid AND e.id = $2::uuid",
             owner,
             id);
     }

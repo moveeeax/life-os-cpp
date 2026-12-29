@@ -51,7 +51,7 @@ protected:
         if (::testing::Test::IsSkipped())
             return;
         Database::get().execute_write([](auto& txn) {
-            txn.exec("TRUNCATE TABLE task_parse_jobs, task_notes, task_items, goal_items CASCADE");
+            txn.exec("TRUNCATE TABLE tasks.parse_jobs, tasks.notes, tasks.items, goals.items CASCADE");
             for (const char* id : {kAnna, kBoris}) {
                 txn.exec_params(
                     "INSERT INTO users (id, email, confirmed, role_id) "
@@ -485,7 +485,7 @@ TEST_F(GoalsApiTest, AStoredSourceProgressesFromCheckinsOnly) {
                          {"unit", "kg"}});
     const std::string id = g["id"];
     Database::get().execute_write([&](auto& txn) {
-        txn.exec_params("UPDATE goal_items SET source = 'fitness:weight' WHERE id = $1::uuid", id);
+        txn.exec_params("UPDATE goals.items SET source = 'fitness:weight' WHERE id = $1::uuid", id);
         return true;
     });
     ASSERT_EQ(

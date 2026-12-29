@@ -52,7 +52,7 @@ protected:
         Database::get().execute_write([](auto& txn) {
             for (const char* id : {kAnna, kBoris}) {
                 const std::string o = id;
-                txn.exec_params("DELETE FROM fitness_goals WHERE owner_id = $1::uuid", o);
+                txn.exec_params("DELETE FROM health.fitness_goals WHERE owner_id = $1::uuid", o);
                 txn.exec_params(
                     "INSERT INTO users (id, email, confirmed, role_id) "
                     "VALUES ($1::uuid, $2, TRUE, (SELECT id FROM roles ORDER BY id LIMIT 1)) "

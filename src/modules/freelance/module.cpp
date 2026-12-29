@@ -16,7 +16,7 @@ const Account::Module& freelance() {
                                         &Core::freelance_enabled,
                                         nullptr,
                                         nullptr,
-                                        {"practice_entries", "practice_deals", "practice_clients"},
+                                        {"freelance.entries", "freelance.deals", "freelance.clients"},
                                         nullptr};
     return module;
 }

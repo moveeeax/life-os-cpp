@@ -120,7 +120,8 @@ protected:
         Database::get().execute_write([](auto& txn) {
             for (const char* id : {kAnna, kBoris}) {
                 const std::string o = id;
-                for (const char* table : {"private_files", "medical_records", "medical_people", "travel_documents"}) {
+                for (const char* table :
+                     {"private_files", "health.medical_records", "health.medical_people", "travel.documents"}) {
                     txn.exec_params(std::string("DELETE FROM ") + table + " WHERE owner_id = $1::uuid", o);
                 }
             }
@@ -159,9 +160,9 @@ protected:
         return Database::get().execute_write([&](auto& txn) {
             const std::string o = who;
             auto p = txn.exec_params(
-                "INSERT INTO medical_people (owner_id, name) VALUES ($1::uuid, 'Anna') RETURNING id::text", o);
+                "INSERT INTO health.medical_people (owner_id, name) VALUES ($1::uuid, 'Anna') RETURNING id::text", o);
             auto r = txn.exec_params(
-                "INSERT INTO medical_records (owner_id, person_id, date, kind, title) "
+                "INSERT INTO health.medical_records (owner_id, person_id, date, kind, title) "
                 "VALUES ($1::uuid, $2::uuid, '2026-10-01', 'lab', 'Blood') RETURNING id::text",
                 o,
                 p[0][0].template as<std::string>());
@@ -172,7 +173,7 @@ protected:
     static std::string document_of(const char* who) {
         return Database::get().execute_write([&](auto& txn) {
             auto r = txn.exec_params(
-                "INSERT INTO travel_documents (owner_id, holder, kind, valid_until) "
+                "INSERT INTO travel.documents (owner_id, holder, kind, valid_until) "
                 "VALUES ($1::uuid, 'Anna', 'passport', '2030-01-01') RETURNING id::text",
                 std::string(who));
             return r[0][0].template as<std::string>();
@@ -302,7 +303,7 @@ TEST_F(FilesApiTest, ReadyNeedsTheObjectAtItsSize) {
     ASSERT_EQ(body_of(list)["data"].size(), 1u);
     EXPECT_FALSE(body_of(list)["data"][0].contains("object_key"));
     EXPECT_EQ(count_of("SELECT files FROM (SELECT (SELECT count(*) FROM private_files f WHERE f.parent_id = r.id "
-                       " AND f.status = 'ready') AS files FROM medical_records r WHERE r.id = '" +
+                       " AND f.status = 'ready') AS files FROM health.medical_records r WHERE r.id = '" +
                        rec + "') t"),
               1);
 }
@@ -434,8 +435,8 @@ TEST_F(FilesApiTest, ARecordOrADocumentTakesItsFilesAlong) {
     const std::string did = d_up.first;
     const std::string dkey = d_up.second;
     Database::get().execute_write([&](auto& txn) {
-        txn.exec_params("DELETE FROM medical_records WHERE id = $1::uuid", rec);
-        txn.exec_params("DELETE FROM travel_documents WHERE id = $1::uuid", doc);
+        txn.exec_params("DELETE FROM health.medical_records WHERE id = $1::uuid", rec);
+        txn.exec_params("DELETE FROM travel.documents WHERE id = $1::uuid", doc);
         return true;
     });
     EXPECT_EQ(count_of("SELECT count(*) FROM private_files WHERE id IN ('" + rid + "', '" + did + "')"), 0);

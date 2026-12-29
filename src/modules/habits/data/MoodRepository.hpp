@@ -32,7 +32,7 @@ public:
             [&] {
                 return Database::get().execute_write([&](auto& txn) {
                     txn.exec_params(
-                        "INSERT INTO mood_checkins (owner_id, date, score, tags, note) "
+                        "INSERT INTO habits.mood_checkins (owner_id, date, score, tags, note) "
                         "VALUES ($1::uuid, $2::date, $3, $4::text[], $5) "
                         "ON CONFLICT (owner_id, date) DO UPDATE SET score = EXCLUDED.score, tags = EXCLUDED.tags, "
                         " note = EXCLUDED.note",
@@ -41,10 +41,11 @@ public:
                         in.score,
                         pg_array(in.tags),
                         in.note);
-                    auto r = txn.exec_params("SELECT row_to_json(t)::text FROM (SELECT " + std::string(kColumns) +
-                                                 " FROM mood_checkins WHERE owner_id = $1::uuid AND date = $2::date) t",
-                                             owner,
-                                             date);
+                    auto r = txn.exec_params(
+                        "SELECT row_to_json(t)::text FROM (SELECT " + std::string(kColumns) +
+                            " FROM habits.mood_checkins WHERE owner_id = $1::uuid AND date = $2::date) t",
+                        owner,
+                        date);
                     return nlohmann::json::parse(r[0][0].template as<std::string>());
                 });
             },
@@ -55,7 +56,8 @@ public:
     bool remove(const std::string& owner, const std::string& date) {
         return Database::get().execute_write([&](auto& txn) {
             return !txn.exec_params(
-                           "DELETE FROM mood_checkins WHERE owner_id = $1::uuid AND date = $2::date RETURNING date",
+                           "DELETE FROM habits.mood_checkins WHERE owner_id = $1::uuid AND date = $2::date RETURNING "
+                           "date",
                            owner,
                            date)
                         .empty();
@@ -67,7 +69,7 @@ public:
         return Database::get().execute_read([&](auto& txn) {
             auto r = txn.exec_params("SELECT COALESCE(json_agg(t ORDER BY t.date), '[]'::json)::text FROM (SELECT " +
                                          std::string(kColumns) +
-                                         " FROM mood_checkins WHERE owner_id = $1::uuid "
+                                         " FROM habits.mood_checkins WHERE owner_id = $1::uuid "
                                          " AND date BETWEEN $2::date AND $3::date) t",
                                      owner,
                                      from,

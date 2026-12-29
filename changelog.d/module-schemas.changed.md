@@ -1,0 +1,1 @@
+Each module's tables now live in a Postgres schema named after it (`tasks.items`, `money.accounts`, `health.food_entries`), with its later migrations in `src/modules/<name>/migrations/`, tracked in `module_migrations` (stage 5 of the refactoring). No data is copied, and views stay under the old names for one release. Upgrade note: `docs/RUNBOOK.md`, "Upgrading to 2.0.0".

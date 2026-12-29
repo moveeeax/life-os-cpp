@@ -70,9 +70,11 @@ protected:
         // The library rows come from the seed migration and stay; only what
         // the tests create is cleared.
         Database::get().execute_write([](auto& txn) {
-            txn.exec("TRUNCATE TABLE routines CASCADE");
-            txn.exec("DELETE FROM exercises WHERE source = 'custom'");
-            txn.exec("UPDATE exercises SET archived = false, tracking_mode = 'weight_reps' WHERE id = 'Barbell_Squat'");
+            txn.exec("TRUNCATE TABLE health.routines CASCADE");
+            txn.exec("DELETE FROM health.exercises WHERE source = 'custom'");
+            txn.exec(
+                "UPDATE health.exercises SET archived = false, tracking_mode = 'weight_reps' WHERE id = "
+                "'Barbell_Squat'");
             return true;
         });
     }
@@ -438,10 +440,10 @@ protected:
         if (::testing::Test::IsSkipped())
             return;
         Database::get().execute_write([](auto& txn) {
-            txn.exec("TRUNCATE TABLE workout_sessions CASCADE");
-            txn.exec("TRUNCATE TABLE mi_accounts");
+            txn.exec("TRUNCATE TABLE health.workout_sessions CASCADE");
+            txn.exec("TRUNCATE TABLE health.mi_accounts");
             txn.exec("TRUNCATE TABLE health.source CASCADE");
-            txn.exec("TRUNCATE TABLE mi.raw_record");
+            txn.exec("TRUNCATE TABLE health.raw_record");
             // Band data belongs to a Mi account: the owner's is 't', the
             // stranger's is 's'. The token is not read here, a dummy will do.
             for (const auto& [id, account] : {std::pair<const char*, const char*>{kOwner, "t"}, {kStranger, "s"}}) {
@@ -452,7 +454,7 @@ protected:
                     std::string(id),
                     std::string(id) + "@example.test");
                 txn.exec_params(
-                    "INSERT INTO mi_accounts (owner_id, xiaomi_user_id, pass_token_sealed, nonce) "
+                    "INSERT INTO health.mi_accounts (owner_id, xiaomi_user_id, pass_token_sealed, nonce) "
                     "VALUES ($1::uuid, $2, 'x', 'x')",
                     std::string(id),
                     std::string(account));
@@ -620,7 +622,7 @@ TEST_F(WorkoutSessionsTest, AStartRacingAnotherIsAConflictNotAServerError) {
     // one-active-session index until the other side commits (23505).
     pqxx::connection side(TestHelpers::pg_conn_string());
     pqxx::work hold(side);
-    hold.exec("INSERT INTO workout_sessions (owner_id) VALUES ('" + std::string(kOwner) + "'::uuid)");
+    hold.exec("INSERT INTO health.workout_sessions (owner_id) VALUES ('" + std::string(kOwner) + "'::uuid)");
     auto racing = std::async(std::launch::async, [&] { return start(owner()); });
     // Commit only once start() is waiting on the index: a fixed sleep let the
     // test pass through the plain pre-check instead when start() came late,
@@ -1016,7 +1018,7 @@ TEST_F(WorkoutSessionsTest, ReconcileTouchesOnlyTheCallersSessions) {
 
 // Logging works without a band; the Health links are simply empty.
 TEST_F(WorkoutSessionsTest, UserWithoutALinkedAccountGetsNullsAndPending) {
-    sql("TRUNCATE TABLE mi_accounts");
+    sql("TRUNCATE TABLE health.mi_accounts");
     sql("INSERT INTO health.body_measurements (user_id, timestamp, weight_kg) VALUES ('t', now() - interval '1 day', "
         "80.5)");
     sql("INSERT INTO health.heart_rate_samples (user_id, timestamp, bpm, sample_type) VALUES ('t', now(), 60, "

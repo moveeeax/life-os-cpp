@@ -75,7 +75,7 @@ public:
                 " OR brand ILIKE '%' || $2 || '%' ESCAPE '\\') "
                 "AND ($3::boolean OR NOT archived)";
             auto rows = txn.exec_params("SELECT COALESCE(json_agg(t), '[]'::json) FROM (SELECT " + kColumns +
-                                            " FROM food_items WHERE " + where +
+                                            " FROM health.food_items WHERE " + where +
                                             " ORDER BY lower(name), id LIMIT $4 OFFSET $5) t",
                                         owner,
                                         escape_like(q),
@@ -84,7 +84,7 @@ public:
                                         offset);
             out.rows = nlohmann::json::parse(rows[0][0].template as<std::string>());
             auto total = txn.exec_params(
-                "SELECT COUNT(*) FROM food_items WHERE " + where, owner, escape_like(q), include_archived);
+                "SELECT COUNT(*) FROM health.food_items WHERE " + where, owner, escape_like(q), include_archived);
             out.total = total[0][0].template as<long>();
             return 0;
         });
@@ -98,8 +98,8 @@ public:
                 "SELECT COALESCE(json_agg(t), '[]'::json) FROM ("
                 " SELECT " +
                     kColumns +
-                    " FROM food_items i JOIN ("
-                    "  SELECT item_id, MAX(logged_at) AS last_used FROM food_entries "
+                    " FROM health.food_items i JOIN ("
+                    "  SELECT item_id, MAX(logged_at) AS last_used FROM health.food_entries "
                     "  WHERE owner_id = $1::uuid AND item_id IS NOT NULL GROUP BY item_id) u "
                     "  ON u.item_id = i.id "
                     " WHERE i.owner_id = $1::uuid AND NOT i.archived "
@@ -113,7 +113,7 @@ public:
     std::optional<nlohmann::json> find(const std::string& owner, const std::string& id) {
         return Database::get().execute_read([&](auto& txn) -> std::optional<nlohmann::json> {
             auto r = txn.exec_params("SELECT row_to_json(t) FROM (SELECT " + kColumns +
-                                         " FROM food_items WHERE owner_id = $1::uuid AND id = $2::uuid) t",
+                                         " FROM health.food_items WHERE owner_id = $1::uuid AND id = $2::uuid) t",
                                      owner,
                                      id);
             if (r.empty()) {
@@ -126,7 +126,7 @@ public:
     nlohmann::json create(const std::string& owner, const Input& in) {
         return Database::get().execute_write([&](auto& txn) {
             auto r = txn.exec_params(
-                "INSERT INTO food_items (owner_id, source, off_code, name, brand, per, kcal, protein_g, fat_g, "
+                "INSERT INTO health.food_items (owner_id, source, off_code, name, brand, per, kcal, protein_g, fat_g, "
                 " carbs_g, fiber_g, sugar_g, salt_g, servings) "
                 "VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14::jsonb) "
                 "RETURNING id::text",
@@ -158,7 +158,7 @@ public:
             // Two parallel copies of one barcode: the unique index decides, and
             // the loser reads the winner's row instead of answering 500.
             auto r = txn.exec_params(
-                "INSERT INTO food_items (owner_id, source, off_code, name, brand, per, kcal, protein_g, fat_g, "
+                "INSERT INTO health.food_items (owner_id, source, off_code, name, brand, per, kcal, protein_g, fat_g, "
                 " carbs_g, fiber_g, sugar_g, salt_g, servings) "
                 "VALUES ($1::uuid, 'off', $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::jsonb) "
                 "ON CONFLICT (owner_id, off_code) WHERE off_code IS NOT NULL DO NOTHING "
@@ -179,8 +179,10 @@ public:
             if (!r.empty()) {
                 return {*find_in(txn, owner, r[0][0].template as<std::string>()), true};
             }
-            auto existing = txn.exec_params(
-                "SELECT id::text FROM food_items WHERE owner_id = $1::uuid AND off_code = $2", owner, in.off_code);
+            auto existing =
+                txn.exec_params("SELECT id::text FROM health.food_items WHERE owner_id = $1::uuid AND off_code = $2",
+                                owner,
+                                in.off_code);
             return {*find_in(txn, owner, existing[0][0].template as<std::string>()), false};
         });
     }
@@ -192,7 +194,7 @@ public:
             return Repositories::JsonRows::many(
                 txn,
                 "SELECT id::text AS id, name, brand, per, kcal, "
-                " protein_g, fat_g, carbs_g FROM food_items WHERE owner_id = $1::uuid AND NOT archived "
+                " protein_g, fat_g, carbs_g FROM health.food_items WHERE owner_id = $1::uuid AND NOT archived "
                 " ORDER BY updated_at DESC, id LIMIT $2",
                 owner,
                 limit);
@@ -204,7 +206,7 @@ public:
         return Database::get().execute_write([&](auto& txn) {
             // The nullable nutrients take a flag each: "set to NULL" differs from "leave".
             auto r = txn.exec_params(
-                "UPDATE food_items SET "
+                "UPDATE health.food_items SET "
                 " name = COALESCE($3, name), brand = COALESCE($4, brand), per = COALESCE($5, per), "
                 " kcal = COALESCE($6, kcal), protein_g = COALESCE($7, protein_g), fat_g = COALESCE($8, fat_g), "
                 " carbs_g = COALESCE($9, carbs_g), "
@@ -242,18 +244,18 @@ public:
     std::string remove(const std::string& owner, const std::string& id) {
         return Database::get().execute_write([&](auto& txn) -> std::string {
             auto used = txn.exec_params(
-                "SELECT EXISTS (SELECT 1 FROM food_entries WHERE item_id = $2::uuid) "
-                "FROM food_items WHERE owner_id = $1::uuid AND id = $2::uuid",
+                "SELECT EXISTS (SELECT 1 FROM health.food_entries WHERE item_id = $2::uuid) "
+                "FROM health.food_items WHERE owner_id = $1::uuid AND id = $2::uuid",
                 owner,
                 id);
             if (used.empty()) {
                 throw FoodItemNotFound();
             }
             if (used[0][0].template as<bool>()) {
-                txn.exec_params("UPDATE food_items SET archived = true WHERE id = $1::uuid", id);
+                txn.exec_params("UPDATE health.food_items SET archived = true WHERE id = $1::uuid", id);
                 return "archived";
             }
-            txn.exec_params("DELETE FROM food_items WHERE id = $1::uuid", id);
+            txn.exec_params("DELETE FROM health.food_items WHERE id = $1::uuid", id);
             return "deleted";
         });
     }
@@ -268,7 +270,7 @@ private:
     template <typename Txn>
     static std::optional<nlohmann::json> find_in(Txn& txn, const std::string& owner, const std::string& id) {
         auto r = txn.exec_params("SELECT row_to_json(t) FROM (SELECT " + kColumns +
-                                     " FROM food_items WHERE owner_id = $1::uuid AND id = $2::uuid) t",
+                                     " FROM health.food_items WHERE owner_id = $1::uuid AND id = $2::uuid) t",
                                  owner,
                                  id);
         if (r.empty()) {

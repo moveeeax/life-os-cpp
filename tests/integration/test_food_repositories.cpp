@@ -41,9 +41,11 @@ protected:
         if (::testing::Test::IsSkipped())
             return;
         Database::get().execute_write([](auto& txn) {
-            txn.exec("TRUNCATE TABLE food_entries, food_items, food_goals, food_parse_jobs, mi_accounts");
+            txn.exec(
+                "TRUNCATE TABLE health.food_entries, health.food_items, health.food_goals, health.food_parse_jobs, "
+                "health.mi_accounts");
             txn.exec("TRUNCATE TABLE health.source CASCADE");
-            txn.exec("TRUNCATE TABLE mi.raw_record");
+            txn.exec("TRUNCATE TABLE health.raw_record");
             for (const char* id : {kAnna, kBoris}) {
                 txn.exec_params(
                     "INSERT INTO users (id, email, confirmed, role_id) "
@@ -344,8 +346,8 @@ TEST_F(FoodRepositoriesTest, GoalsProfileRoundTrips) {
 }
 
 TEST_F(FoodRepositoriesTest, ScaleWeightAndActiveKcalComeFromTheOwnersMiAccount) {
-    sql(std::string("INSERT INTO mi_accounts (owner_id, xiaomi_user_id, pass_token_sealed, nonce) VALUES ('") + kAnna +
-        "', 'fa', 'x', 'x')");
+    sql(std::string("INSERT INTO health.mi_accounts (owner_id, xiaomi_user_id, pass_token_sealed, nonce) VALUES ('") +
+        kAnna + "', 'fa', 'x', 'x')");
     sql("INSERT INTO health.body_measurements (user_id, timestamp, weight_kg) VALUES "
         "('fa', now() - interval '2 days', 90), ('fa', now(), 91.9), ('fb', now(), 70)");
     sql("INSERT INTO health.daily_activity (user_id, date, steps, active_kcal) VALUES "
@@ -374,7 +376,7 @@ constexpr const char* kUpdatedAtFormat = "to_char(updated_at, 'YYYY-MM-DD HH24:M
 // longer sets the column by hand.
 TEST_F(FoodRepositoriesTest, UpdatedAtMovesByTheTriggerAlone) {
     const auto item = items.create(kAnna, egg());
-    const std::string sql = std::string("SELECT ") + kUpdatedAtFormat + " FROM food_items WHERE id = $1::uuid";
+    const std::string sql = std::string("SELECT ") + kUpdatedAtFormat + " FROM health.food_items WHERE id = $1::uuid";
     const std::string before = updated_at_of(sql, item["id"]);
     std::this_thread::sleep_for(std::chrono::milliseconds(2));
     Repositories::ItemRepository::Patch touch;
@@ -386,7 +388,7 @@ TEST_F(FoodRepositoriesTest, UpdatedAtMovesByTheTriggerAlone) {
 TEST_F(FoodRepositoriesTest, WaterAddsUpPerDayAndOwner) {
     Repositories::WaterRepository water;
     Database::get().execute_write([](auto& txn) {
-        txn.exec("DELETE FROM food_water");
+        txn.exec("DELETE FROM health.food_water");
         return true;
     });
     EXPECT_EQ(water.day(kAnna, "2026-10-31"), json({{"date", "2026-10-31"}, {"ml", 0}, {"goal_ml", 2000}}));

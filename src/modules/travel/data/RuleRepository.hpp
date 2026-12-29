@@ -74,11 +74,11 @@ public:
             [&] {
                 return Database::get().execute_write([&](auto& txn) {
                     auto r = txn.exec_params(
-                        "INSERT INTO travel_rules (owner_id, name, countries, window_kind, window_days, "
+                        "INSERT INTO travel.rules (owner_id, name, countries, window_kind, window_days, "
                         "threshold_days, "
                         " threshold_kind, count_crossing_days, source, position) "
                         "VALUES ($1::uuid, $2, $3::text[], $4, $5, $6, $7, $8, $9, "
-                        " (SELECT COALESCE(max(position), 0) + 1 FROM travel_rules WHERE owner_id = $1::uuid)) "
+                        " (SELECT COALESCE(max(position), 0) + 1 FROM travel.rules WHERE owner_id = $1::uuid)) "
                         "RETURNING id::text",
                         owner,
                         in.name,
@@ -101,7 +101,7 @@ public:
             [&] {
                 return Database::get().execute_write([&](auto& txn) {
                     auto r = txn.exec_params(
-                        "UPDATE travel_rules SET name = $3, countries = $4::text[], window_kind = $5, "
+                        "UPDATE travel.rules SET name = $3, countries = $4::text[], window_kind = $5, "
                         " window_days = $6, threshold_days = $7, threshold_kind = $8, count_crossing_days = $9, "
                         " source = $10 WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id",
                         owner,
@@ -127,7 +127,7 @@ public:
     void remove(const std::string& owner, const std::string& id) {
         Database::get().execute_write([&](auto& txn) {
             auto r = txn.exec_params(
-                "DELETE FROM travel_rules WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id", owner, id);
+                "DELETE FROM travel.rules WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id", owner, id);
             if (r.empty()) {
                 throw NotFound("rule");
             }
@@ -139,7 +139,7 @@ public:
             return Repositories::JsonRows::many(
                 txn,
                 "SELECT " + std::string(kColumns) +
-                    " FROM travel_rules WHERE owner_id = $1::uuid ORDER BY position, created_at",
+                    " FROM travel.rules WHERE owner_id = $1::uuid ORDER BY position, created_at",
                 owner);
         });
     }
@@ -182,7 +182,7 @@ private:
     std::optional<nlohmann::json> find_in(Txn& txn, const std::string& owner, const std::string& id) {
         return Repositories::JsonRows::one(
             txn,
-            "SELECT " + std::string(kColumns) + " FROM travel_rules WHERE owner_id = $1::uuid AND id = $2::uuid",
+            "SELECT " + std::string(kColumns) + " FROM travel.rules WHERE owner_id = $1::uuid AND id = $2::uuid",
             owner,
             id);
     }

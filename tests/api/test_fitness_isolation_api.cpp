@@ -59,9 +59,9 @@ protected:
         if (::testing::Test::IsSkipped())
             return;
         Database::get().execute_write([](auto& txn) {
-            txn.exec("TRUNCATE TABLE sync_runs, sync_state, mi_accounts");
+            txn.exec("TRUNCATE TABLE health.sync_runs, health.sync_state, health.mi_accounts");
             txn.exec("TRUNCATE TABLE health.source CASCADE");
-            txn.exec("TRUNCATE TABLE mi.raw_record");
+            txn.exec("TRUNCATE TABLE health.raw_record");
             for (const char* id : {kAnna, kBoris, kVera}) {
                 txn.exec_params(
                     "INSERT INTO users (id, email, confirmed, role_id) "
@@ -71,7 +71,7 @@ protected:
                     std::string(id) + "@example.test");
             }
             txn.exec_params(
-                "INSERT INTO mi_accounts (owner_id, xiaomi_user_id, pass_token_sealed, nonce, region) "
+                "INSERT INTO health.mi_accounts (owner_id, xiaomi_user_id, pass_token_sealed, nonce, region) "
                 "VALUES ($1::uuid, $3, 'x', 'x', 'cn'), ($2::uuid, $4, 'x', 'x', 'cn')",
                 std::string(kAnna),
                 std::string(kBoris),
@@ -107,8 +107,9 @@ protected:
                     "duration_seconds) "
                     "VALUES ('" +
                     a + "', 'ev-" + v + "', '2026-09-21T10:00:00Z', '2026-09-21T10:01:00Z', " + v + ")");
-                txn.exec("INSERT INTO sync_state (xiaomi_user_id, data_type, last_sync_at, records_count) VALUES ('" +
-                         a + "', 'sleep', '2026-09-21T12:00:00Z', " + v + ")");
+                txn.exec(
+                    "INSERT INTO health.sync_state (xiaomi_user_id, data_type, last_sync_at, records_count) VALUES ('" +
+                    a + "', 'sleep', '2026-09-21T12:00:00Z', " + v + ")");
             }
             return true;
         });

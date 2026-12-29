@@ -61,10 +61,10 @@ public:
             [&] {
                 return Database::get().execute_write([&](auto& txn) {
                     auto r = txn.exec_params(
-                        "INSERT INTO habits (owner_id, name, schedule, per_week, goal, unit, source, target, "
+                        "INSERT INTO habits.habits (owner_id, name, schedule, per_week, goal, unit, source, target, "
                         " direction, position) "
                         "VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8, $9, "
-                        " (SELECT COALESCE(max(position), 0) + 1 FROM habits WHERE owner_id = $1::uuid)) "
+                        " (SELECT COALESCE(max(position), 0) + 1 FROM habits.habits WHERE owner_id = $1::uuid)) "
                         "RETURNING id::text",
                         owner,
                         in.name,
@@ -87,7 +87,8 @@ public:
             [&] {
                 return Database::get().execute_write([&](auto& txn) {
                     auto r = txn.exec_params(
-                        "UPDATE habits SET name = $3, schedule = $4, per_week = $5, goal = $6, unit = $7, source = $8, "
+                        "UPDATE habits.habits SET name = $3, schedule = $4, per_week = $5, goal = $6, unit = $7, "
+                        "source = $8, "
                         " target = $9, direction = $10 WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id",
                         owner,
                         id,
@@ -112,7 +113,7 @@ public:
     nlohmann::json set_archived(const std::string& owner, const std::string& id, bool archived) {
         return Database::get().execute_write([&](auto& txn) {
             auto r = txn.exec_params(
-                "UPDATE habits SET archived_at = CASE WHEN $3::boolean THEN COALESCE(archived_at, now()) END "
+                "UPDATE habits.habits SET archived_at = CASE WHEN $3::boolean THEN COALESCE(archived_at, now()) END "
                 "WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id",
                 owner,
                 id,
@@ -128,7 +129,7 @@ public:
     void remove(const std::string& owner, const std::string& id) {
         Database::get().execute_write([&](auto& txn) {
             auto r = txn.exec_params(
-                "DELETE FROM habits WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id", owner, id);
+                "DELETE FROM habits.habits WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id", owner, id);
             if (r.empty()) {
                 throw NotFound();
             }
@@ -141,7 +142,7 @@ public:
             return Repositories::JsonRows::many(
                 txn,
                 "SELECT " + std::string(kColumns) +
-                    " FROM habits WHERE owner_id = $1::uuid AND (archived_at IS NOT NULL) = $2::boolean "
+                    " FROM habits.habits WHERE owner_id = $1::uuid AND (archived_at IS NOT NULL) = $2::boolean "
                     "ORDER BY position, created_at",
                 owner,
                 archived);
@@ -155,8 +156,8 @@ public:
                              std::optional<double> value) {
         return Database::get().execute_write([&](auto& txn) {
             auto r = txn.exec_params(
-                "INSERT INTO habit_checks (owner_id, habit_id, date, value) "
-                "SELECT owner_id, id, $3::date, $4 FROM habits WHERE owner_id = $1::uuid AND id = $2::uuid "
+                "INSERT INTO habits.checks (owner_id, habit_id, date, value) "
+                "SELECT owner_id, id, $3::date, $4 FROM habits.habits WHERE owner_id = $1::uuid AND id = $2::uuid "
                 "ON CONFLICT (habit_id, date) DO UPDATE SET value = EXCLUDED.value "
                 "RETURNING json_build_object('habit_id', habit_id, 'date', date::text, 'value', value)::text",
                 owner,
@@ -178,9 +179,9 @@ public:
                                 double amount) {
         return Database::get().execute_write([&](auto& txn) {
             auto r = txn.exec_params(
-                "INSERT INTO habit_checks (owner_id, habit_id, date, value) "
-                "SELECT owner_id, id, $3::date, $4 FROM habits WHERE owner_id = $1::uuid AND id = $2::uuid "
-                "ON CONFLICT (habit_id, date) DO UPDATE SET value = COALESCE(habit_checks.value, 0) + EXCLUDED.value "
+                "INSERT INTO habits.checks (owner_id, habit_id, date, value) "
+                "SELECT owner_id, id, $3::date, $4 FROM habits.habits WHERE owner_id = $1::uuid AND id = $2::uuid "
+                "ON CONFLICT (habit_id, date) DO UPDATE SET value = COALESCE(checks.value, 0) + EXCLUDED.value "
                 "RETURNING json_build_object('habit_id', habit_id, 'date', date::text, 'value', value)::text",
                 owner,
                 habit,
@@ -196,12 +197,13 @@ public:
     /// Removes the tick of @p date if there is one. @throws NotFound for a habit that is not the owner's.
     void remove_check(const std::string& owner, const std::string& habit, const std::string& date) {
         Database::get().execute_write([&](auto& txn) {
-            auto h = txn.exec_params("SELECT 1 FROM habits WHERE owner_id = $1::uuid AND id = $2::uuid", owner, habit);
+            auto h = txn.exec_params(
+                "SELECT 1 FROM habits.habits WHERE owner_id = $1::uuid AND id = $2::uuid", owner, habit);
             if (h.empty()) {
                 throw NotFound();
             }
             txn.exec_params(
-                "DELETE FROM habit_checks WHERE owner_id = $1::uuid AND habit_id = $2::uuid AND date = $3::date",
+                "DELETE FROM habits.checks WHERE owner_id = $1::uuid AND habit_id = $2::uuid AND date = $3::date",
                 owner,
                 habit,
                 date);
@@ -215,7 +217,7 @@ public:
         return Database::get().execute_read([&](auto& txn) {
             std::map<std::string, ::Habits::Checks> out;
             for (const auto& row :
-                 txn.exec_params("SELECT habit_id::text, date::text, value::double precision FROM habit_checks "
+                 txn.exec_params("SELECT habit_id::text, date::text, value::double precision FROM habits.checks "
                                  "WHERE owner_id = $1::uuid AND date BETWEEN $2::date AND $3::date",
                                  owner,
                                  from,
@@ -254,7 +256,7 @@ private:
     std::optional<nlohmann::json> find_in(Txn& txn, const std::string& owner, const std::string& id) {
         return Repositories::JsonRows::one(
             txn,
-            "SELECT " + std::string(kColumns) + " FROM habits WHERE owner_id = $1::uuid AND id = $2::uuid",
+            "SELECT " + std::string(kColumns) + " FROM habits.habits WHERE owner_id = $1::uuid AND id = $2::uuid",
             owner,
             id);
     }

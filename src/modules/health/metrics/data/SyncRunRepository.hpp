@@ -52,7 +52,7 @@ public:
             // the partial unique index, and the executor must claim it with an
             // atomic transition, not the enqueuer.
             auto r = txn.exec_params(
-                "INSERT INTO sync_runs (status, requested_start, requested_end, data_types, xiaomi_user_id) "
+                "INSERT INTO health.sync_runs (status, requested_start, requested_end, data_types, xiaomi_user_id) "
                 "VALUES ('queued', $1, $2, $3::text[], $4) RETURNING id",
                 from,
                 to,
@@ -65,7 +65,7 @@ public:
     void finish(long id, const std::string& status, const nlohmann::json& result) {
         Database::get().execute_write([&](auto& txn) {
             txn.exec_params(
-                "UPDATE sync_runs SET status = $2, result = $3::jsonb, finished_at = now() "
+                "UPDATE health.sync_runs SET status = $2, result = $3::jsonb, finished_at = now() "
                 "WHERE id = $1",
                 id,
                 status,
@@ -80,7 +80,7 @@ public:
     bool fail_abandoned(long id, const nlohmann::json& result, long stale_seconds, long quiet_seconds) {
         return Database::get().execute_write([&](auto& txn) {
             auto r = txn.exec_params(
-                std::string("UPDATE sync_runs SET status = 'failed', result = $4::jsonb, finished_at = now() "
+                std::string("UPDATE health.sync_runs SET status = 'failed', result = $4::jsonb, finished_at = now() "
                             "WHERE id = $3 AND (status = 'queued' OR (status = 'running' AND ") +
                     kQuietSql + ")) RETURNING id",
                 stale_seconds,
@@ -97,7 +97,7 @@ public:
     void skip_if_queued(long id, const nlohmann::json& result) {
         Database::get().execute_write([&](auto& txn) {
             txn.exec_params(
-                "UPDATE sync_runs SET status = 'skipped', result = $2::jsonb, finished_at = now() "
+                "UPDATE health.sync_runs SET status = 'skipped', result = $2::jsonb, finished_at = now() "
                 "WHERE id = $1 AND status = 'queued'",
                 id,
                 result.dump());
@@ -108,8 +108,9 @@ public:
     /// log in or delete rows under it.
     bool any_running(const std::string& xiaomi_user_id) {
         return Database::get().execute_read([&](auto& txn) {
-            return !txn.exec_params("SELECT 1 FROM sync_runs WHERE status = 'running' AND xiaomi_user_id = $1 LIMIT 1",
-                                    xiaomi_user_id)
+            return !txn.exec_params(
+                           "SELECT 1 FROM health.sync_runs WHERE status = 'running' AND xiaomi_user_id = $1 LIMIT 1",
+                           xiaomi_user_id)
                         .empty();
         });
     }
@@ -119,7 +120,7 @@ public:
     bool recent_run(const std::string& xiaomi_user_id, long seconds) {
         return Database::get().execute_read([&](auto& txn) {
             return !txn.exec_params(
-                           "SELECT 1 FROM sync_runs WHERE xiaomi_user_id = $1 AND started_at > now() - "
+                           "SELECT 1 FROM health.sync_runs WHERE xiaomi_user_id = $1 AND started_at > now() - "
                            "make_interval(secs => $2::double precision) AND status IN ('queued', "
                            "'running', 'succeeded') LIMIT 1",
                            xiaomi_user_id,
@@ -135,7 +136,7 @@ public:
                 "SELECT id, started_at::text, finished_at::text, status, "
                 "requested_start::text, requested_end::text, "
                 "array_to_json(data_types)::text, result::text "
-                "FROM sync_runs WHERE id = $1 AND xiaomi_user_id = $2",
+                "FROM health.sync_runs WHERE id = $1 AND xiaomi_user_id = $2",
                 id,
                 xiaomi_user_id);
             if (r.empty()) {

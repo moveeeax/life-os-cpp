@@ -46,10 +46,10 @@ struct FileInvariant : ValidationError {
 /// The parents a file can hang on, and the table each lives in.
 inline const char* parent_table(std::string_view kind) {
     if (kind == "medical_record") {
-        return "medical_records";
+        return "health.medical_records";
     }
     if (kind == "travel_document") {
-        return "travel_documents";
+        return "travel.documents";
     }
     return nullptr;
 }

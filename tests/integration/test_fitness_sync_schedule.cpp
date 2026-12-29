@@ -48,7 +48,7 @@ protected:
         if (::testing::Test::IsSkipped())
             return;
         Database::get().execute_write([](auto& txn) {
-            txn.exec("TRUNCATE TABLE sync_runs");
+            txn.exec("TRUNCATE TABLE health.sync_runs");
             return true;
         });
     }
@@ -93,7 +93,7 @@ TEST_F(SyncScheduleTest, WindowDatesFollowTheAccountsRegion) {
 
 TEST_F(SyncScheduleTest, TickEnqueuesOneJobPerAccountWithAnAcceptedToken) {
     Database::get().execute_write([](auto& txn) {
-        txn.exec("TRUNCATE TABLE mi_accounts");
+        txn.exec("TRUNCATE TABLE health.mi_accounts");
         for (const char* id : {kAnna, kBoris, kVera}) {
             txn.exec_params(
                 "INSERT INTO users (id, email, confirmed, role_id) "
@@ -103,7 +103,8 @@ TEST_F(SyncScheduleTest, TickEnqueuesOneJobPerAccountWithAnAcceptedToken) {
                 std::string(id) + "@example.test");
         }
         txn.exec_params(
-            "INSERT INTO mi_accounts (owner_id, xiaomi_user_id, pass_token_sealed, nonce, region, status) VALUES "
+            "INSERT INTO health.mi_accounts (owner_id, xiaomi_user_id, pass_token_sealed, nonce, region, status) "
+            "VALUES "
             "($1::uuid, '1111111111', 'x', 'x', 'cn', 'ok'), "
             "($2::uuid, '2222222222', 'x', 'x', 'sg', 'reauth_required'), "
             "($3::uuid, '3333333333', 'x', 'x', 'de', 'ok')",
@@ -128,12 +129,13 @@ TEST_F(SyncScheduleTest, TickEnqueuesOneJobPerAccountWithAnAcceptedToken) {
     std::sort(owners.begin(), owners.end());
     EXPECT_EQ(owners, (std::vector<std::string>{kAnna, kVera}));
     const long runs_of_boris = Database::get().execute_read([](auto& txn) {
-        return txn.exec("SELECT COUNT(*) FROM sync_runs WHERE xiaomi_user_id = '2222222222'")[0][0].template as<long>();
+        return txn.exec("SELECT COUNT(*) FROM health.sync_runs WHERE xiaomi_user_id = '2222222222'")[0][0]
+            .template as<long>();
     });
     EXPECT_EQ(runs_of_boris, 0);
 
     Database::get().execute_write([](auto& txn) {
-        txn.exec("TRUNCATE TABLE mi_accounts");
+        txn.exec("TRUNCATE TABLE health.mi_accounts");
         return true;
     });
     EXPECT_EQ(Jobs::FitnessSync::enqueue_recent_for_all(2, 1790006400), 0);
@@ -142,14 +144,15 @@ TEST_F(SyncScheduleTest, TickEnqueuesOneJobPerAccountWithAnAcceptedToken) {
 // The tick after every API start skips an account synced within half the interval.
 TEST_F(SyncScheduleTest, TickLeavesARecentlySyncedAccountAlone) {
     Database::get().execute_write([](auto& txn) {
-        txn.exec("TRUNCATE TABLE mi_accounts");
+        txn.exec("TRUNCATE TABLE health.mi_accounts");
         txn.exec_params(
             "INSERT INTO users (id, email, confirmed, role_id) "
             "VALUES ($1::uuid, $2, TRUE, (SELECT id FROM roles ORDER BY id LIMIT 1)) ON CONFLICT DO NOTHING",
             std::string(kAnna),
             std::string(kAnna) + "@example.test");
         txn.exec_params(
-            "INSERT INTO mi_accounts (owner_id, xiaomi_user_id, pass_token_sealed, nonce, region, status) VALUES "
+            "INSERT INTO health.mi_accounts (owner_id, xiaomi_user_id, pass_token_sealed, nonce, region, status) "
+            "VALUES "
             "($1::uuid, '1111111111', 'x', 'x', 'cn', 'ok')",
             std::string(kAnna));
         return true;
@@ -164,7 +167,7 @@ TEST_F(SyncScheduleTest, TickLeavesARecentlySyncedAccountAlone) {
     (void)Jobs::get().pick({"fitness_sync"}, 1);
 
     Database::get().execute_write([](auto& txn) {
-        txn.exec("TRUNCATE TABLE mi_accounts");
+        txn.exec("TRUNCATE TABLE health.mi_accounts");
         return true;
     });
 }
@@ -182,7 +185,7 @@ TEST_F(SyncScheduleTest, JobWithoutAnOwnerFailsHonestly) {
 // The link was removed between the enqueue and the run.
 TEST_F(SyncScheduleTest, JobOfAnUnlinkedUserFailsAsNotLinked) {
     Database::get().execute_write([](auto& txn) {
-        txn.exec("TRUNCATE TABLE mi_accounts");
+        txn.exec("TRUNCATE TABLE health.mi_accounts");
         return true;
     });
     Repositories::SyncRunRepository runs;
@@ -201,7 +204,7 @@ constexpr const char* kKeyB64 = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
 /// the test key, otherwise a stored value that cannot be unsealed.
 void link_anna(bool readable) {
     Database::get().execute_write([](auto& txn) {
-        txn.exec("TRUNCATE TABLE mi_accounts");
+        txn.exec("TRUNCATE TABLE health.mi_accounts");
         txn.exec_params(
             "INSERT INTO users (id, email, confirmed, role_id) "
             "VALUES ($1::uuid, $2, TRUE, (SELECT id FROM roles ORDER BY id LIMIT 1)) "
@@ -216,7 +219,7 @@ void link_anna(bool readable) {
     }
     Database::get().execute_write([](auto& txn) {
         txn.exec_params(
-            "INSERT INTO mi_accounts (owner_id, xiaomi_user_id, pass_token_sealed, nonce, region, status) "
+            "INSERT INTO health.mi_accounts (owner_id, xiaomi_user_id, pass_token_sealed, nonce, region, status) "
             "VALUES ($1::uuid, '1111111111', 'x', 'x', 'cn', 'ok')",
             std::string(kAnna));
         return true;
@@ -226,7 +229,7 @@ void link_anna(bool readable) {
 void set_run(long run_id, const std::string& status, const std::string& heartbeat_age) {
     Database::get().execute_write([&](auto& txn) {
         txn.exec_params(
-            "UPDATE sync_runs SET status = $2, started_at = now() - interval '1 hour', "
+            "UPDATE health.sync_runs SET status = $2, started_at = now() - interval '1 hour', "
             "heartbeat_at = now() - $3::interval WHERE id = $1",
             run_id,
             status,
@@ -327,7 +330,7 @@ protected:
         if (::testing::Test::IsSkipped())
             return;
         Database::get().execute_write([](auto& txn) {
-            txn.exec("TRUNCATE TABLE sync_runs");
+            txn.exec("TRUNCATE TABLE health.sync_runs");
             return true;
         });
     }

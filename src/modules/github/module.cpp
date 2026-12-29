@@ -66,7 +66,7 @@ const Account::Module& github() {
                                         &Core::github_enabled,
                                         register_jobs,
                                         register_schedules,
-                                        {"github_mutes", "github_repos", "github_links"},
+                                        {"github.mutes", "github.repos", "github.links"},
                                         nullptr};
     return module;
 }

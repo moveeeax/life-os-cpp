@@ -30,10 +30,12 @@ TEST_F(UpdatedAtTriggersTest, EveryTableWithUpdatedAtHasItsTouchTrigger) {
         // name pattern is the same, so it passes the join like the others.
         for (const auto& row :
              txn.exec("SELECT c.table_name FROM information_schema.columns c "
-                      "WHERE c.table_schema = 'public' AND c.column_name = 'updated_at' "
+                      "JOIN information_schema.tables b USING (table_schema, table_name) "
+                      "WHERE b.table_type = 'BASE TABLE' AND c.column_name = 'updated_at' "
                       "  AND c.table_name NOT LIKE 'mig_test%' "
                       "  AND NOT EXISTS (SELECT 1 FROM pg_trigger t JOIN pg_class r ON r.oid = t.tgrelid "
-                      "                  WHERE NOT t.tgisinternal AND r.relname = c.table_name "
+                      "                  WHERE NOT t.tgisinternal "
+                      "                    AND r.oid = format('%I.%I', c.table_schema, c.table_name)::regclass "
                       "                    AND t.tgname = c.table_name || '_touch_updated_at') "
                       "ORDER BY 1")) {
             out.push_back(row[0].template as<std::string>());

@@ -71,7 +71,7 @@ public:
                         currency = in.booked_cost->currency;
                     }
                     auto r = txn.exec_params(
-                        "INSERT INTO travel_trips (owner_id, name, start_date, end_date, countries, note, purpose, "
+                        "INSERT INTO travel.trips (owner_id, name, start_date, end_date, countries, note, purpose, "
                         " booked_amount, booked_currency) "
                         "VALUES ($1::uuid, $2, $3::date, $4::date, $5::text[], $6, $7, $8::numeric, $9) "
                         "RETURNING id::text",
@@ -100,7 +100,7 @@ public:
             return Repositories::JsonRows::many(
                 txn,
                 "SELECT " + std::string(kColumns) +
-                    " FROM travel_trips WHERE owner_id = $1::uuid ORDER BY start_date DESC, id "
+                    " FROM travel.trips WHERE owner_id = $1::uuid ORDER BY start_date DESC, id "
                     " LIMIT $2 OFFSET $3",
                 owner,
                 limit,
@@ -115,7 +115,7 @@ public:
             return Repositories::JsonRows::one(
                 txn,
                 "SELECT " + std::string(kColumns) +
-                    " FROM travel_trips WHERE owner_id = $1::uuid AND end_date >= $2::date "
+                    " FROM travel.trips WHERE owner_id = $1::uuid AND end_date >= $2::date "
                     " ORDER BY start_date, id LIMIT 1",
                 owner,
                 date);
@@ -142,7 +142,7 @@ public:
                         currency = (*p.booked_cost)->currency;
                     }
                     auto r = txn.exec_params(
-                        "UPDATE travel_trips SET name = COALESCE($3, name), "
+                        "UPDATE travel.trips SET name = COALESCE($3, name), "
                         " start_date = COALESCE($4::date, start_date), end_date = COALESCE($5::date, end_date), "
                         " countries = COALESCE($6::text[], countries), note = COALESCE($7, note), "
                         " purpose = CASE WHEN $8 THEN $9 ELSE purpose END, "
@@ -174,7 +174,7 @@ public:
     void remove(const std::string& owner, const std::string& id) {
         Database::get().execute_write([&](auto& txn) {
             auto r = txn.exec_params(
-                "DELETE FROM travel_trips WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id", owner, id);
+                "DELETE FROM travel.trips WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id", owner, id);
             if (r.empty()) {
                 throw NotFound("trip");
             }
@@ -188,7 +188,7 @@ public:
             return Repositories::JsonRows::many(
                 txn,
                 "SELECT " + std::string(kItemColumns) +
-                    " FROM travel_trip_items WHERE owner_id = $1::uuid AND trip_id = $2::uuid "
+                    " FROM travel.trip_items WHERE owner_id = $1::uuid AND trip_id = $2::uuid "
                     " ORDER BY date, time NULLS FIRST, position, id",
                 owner,
                 trip);
@@ -201,10 +201,10 @@ public:
             [&] {
                 return Database::get().execute_write([&](auto& txn) {
                     auto r = txn.exec_params(
-                        "INSERT INTO travel_trip_items (owner_id, trip_id, kind, date, time, title, reference, link, "
+                        "INSERT INTO travel.trip_items (owner_id, trip_id, kind, date, time, title, reference, link, "
                         " note, no_crossing, end_date) "
                         "SELECT $1::uuid, id, $3, $4::date, $5::time, $6, $7, $8, $9, $10, $11::date "
-                        "FROM travel_trips WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id::text",
+                        "FROM travel.trips WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id::text",
                         owner,
                         trip,
                         in.kind,
@@ -234,7 +234,7 @@ public:
             [&] {
                 return Database::get().execute_write([&](auto& txn) {
                     auto r = txn.exec_params(
-                        "UPDATE travel_trip_items SET kind = $4, date = $5::date, time = $6::time, title = $7, "
+                        "UPDATE travel.trip_items SET kind = $4, date = $5::date, time = $6::time, title = $7, "
                         " reference = $8, link = $9, note = $10, no_crossing = $11, end_date = $12::date "
                         "WHERE owner_id = $1::uuid AND trip_id = $2::uuid AND id = $3::uuid RETURNING id",
                         owner,
@@ -261,7 +261,7 @@ public:
     void remove_item(const std::string& owner, const std::string& trip, const std::string& id) {
         Database::get().execute_write([&](auto& txn) {
             auto r = txn.exec_params(
-                "DELETE FROM travel_trip_items WHERE owner_id = $1::uuid AND trip_id = $2::uuid AND id = $3::uuid "
+                "DELETE FROM travel.trip_items WHERE owner_id = $1::uuid AND trip_id = $2::uuid AND id = $3::uuid "
                 "RETURNING id",
                 owner,
                 trip,
@@ -285,7 +285,7 @@ private:
     std::optional<nlohmann::json> find_in(Txn& txn, const std::string& owner, const std::string& id) {
         return Repositories::JsonRows::one(
             txn,
-            "SELECT " + std::string(kColumns) + " FROM travel_trips WHERE owner_id = $1::uuid AND id = $2::uuid",
+            "SELECT " + std::string(kColumns) + " FROM travel.trips WHERE owner_id = $1::uuid AND id = $2::uuid",
             owner,
             id);
     }
@@ -294,7 +294,7 @@ private:
     std::optional<nlohmann::json> find_item_in(Txn& txn, const std::string& owner, const std::string& id) {
         return Repositories::JsonRows::one(txn,
                                            "SELECT " + std::string(kItemColumns) +
-                                               " FROM travel_trip_items WHERE owner_id = $1::uuid AND id = $2::uuid",
+                                               " FROM travel.trip_items WHERE owner_id = $1::uuid AND id = $2::uuid",
                                            owner,
                                            id);
     }

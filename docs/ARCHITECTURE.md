@@ -100,8 +100,9 @@ A module is a header plus, when it has heavy bodies, a paired `.cpp`.
 
 A feature module lives in `src/modules/<name>/` and does not know the others:
 `scripts/check-module-isolation.sh` fails on an include of another module and
-on SQL that names another module's table (`docs/module-tables.txt` lists the
-owners; a new table goes there). `fitness`, `workout`, `food` and `medical`
+on SQL that names another module's schema: a module's tables live in the
+Postgres schema named after it, and its migrations in
+`src/modules/<name>/migrations/`, tracked in `module_migrations`. `fitness`, `workout`, `food` and `medical`
 are the four parts of one module, `health`. The base template (`src/account`),
 `platform/` and `http/` include no module; in `src/app` only `Modules.cpp`
 does, one line per module. A module describes itself in its `module.cpp`

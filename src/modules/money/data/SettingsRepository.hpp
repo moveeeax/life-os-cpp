@@ -32,7 +32,7 @@ public:
     nlohmann::json load(const std::string& owner) {
         return Database::get().execute_read([&](auto& txn) {
             auto r = txn.exec_params(
-                "SELECT row_to_json(t) FROM (SELECT " + kColumns + " FROM money_settings WHERE owner_id = $1::uuid) t",
+                "SELECT row_to_json(t) FROM (SELECT " + kColumns + " FROM money.settings WHERE owner_id = $1::uuid) t",
                 owner);
             if (r.empty()) {
                 return nlohmann::json{{"view_currency", nullptr},
@@ -53,7 +53,7 @@ public:
                 return Database::get().execute_write([&](auto& txn) {
                     nlohmann::json currencies = in.advisor_currencies;
                     txn.exec_params(
-                        "INSERT INTO money_settings (owner_id, view_currency, advisor_enabled, advisor_weekday, "
+                        "INSERT INTO money.settings (owner_id, view_currency, advisor_enabled, advisor_weekday, "
                         " advisor_currencies, advisor_note) "
                         "VALUES ($1::uuid, $2, $3, $4, (SELECT COALESCE(array_agg(x), '{}') FROM "
                         " json_array_elements_text($5::json) x), $6) "
@@ -67,7 +67,7 @@ public:
                         currencies.dump(),
                         in.advisor_note);
                     auto r = txn.exec_params("SELECT row_to_json(t) FROM (SELECT " + kColumns +
-                                                 " FROM money_settings WHERE owner_id = $1::uuid) t",
+                                                 " FROM money.settings WHERE owner_id = $1::uuid) t",
                                              owner);
                     return nlohmann::json::parse(r[0][0].template as<std::string>());
                 });
@@ -80,7 +80,7 @@ public:
         return Database::get().execute_read([&](auto& txn) {
             std::vector<std::string> out;
             auto r = txn.exec_params(
-                "SELECT owner_id::text FROM money_settings WHERE advisor_enabled AND advisor_weekday = $1", weekday);
+                "SELECT owner_id::text FROM money.settings WHERE advisor_enabled AND advisor_weekday = $1", weekday);
             for (const auto& row : r) {
                 out.push_back(row[0].template as<std::string>());
             }

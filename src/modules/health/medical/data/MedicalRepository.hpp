@@ -80,10 +80,11 @@ public:
 
     nlohmann::json list(const std::string& owner) {
         return Database::get().execute_read([&](auto& txn) {
-            return detail::many(txn,
-                                std::string("SELECT ") + kColumns +
-                                    " FROM medical_people WHERE owner_id = $1::uuid ORDER BY name, created_at, id",
-                                owner);
+            return detail::many(
+                txn,
+                std::string("SELECT ") + kColumns +
+                    " FROM health.medical_people WHERE owner_id = $1::uuid ORDER BY name, created_at, id",
+                owner);
         });
     }
 
@@ -92,7 +93,8 @@ public:
             [&] {
                 return Database::get().execute_write([&](auto& txn) {
                     auto r = txn.exec_params(
-                        "INSERT INTO medical_people (owner_id, name, relation, note) VALUES ($1::uuid, $2, $3, $4) "
+                        "INSERT INTO health.medical_people (owner_id, name, relation, note) VALUES ($1::uuid, $2, $3, "
+                        "$4) "
                         "RETURNING id::text",
                         owner,
                         in.name,
@@ -110,7 +112,7 @@ public:
             [&] {
                 return Database::get().execute_write([&](auto& txn) {
                     auto r = txn.exec_params(
-                        "UPDATE medical_people SET name = $3, relation = $4, note = $5 "
+                        "UPDATE health.medical_people SET name = $3, relation = $4, note = $5 "
                         "WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id",
                         owner,
                         id,
@@ -129,19 +131,21 @@ public:
     /// @throws NotFound, PersonInUse (the archive of a person is never dropped by one click).
     void remove(const std::string& owner, const std::string& id) {
         Database::get().execute_write([&](auto& txn) {
-            if (!detail::owns(txn, "medical_people", owner, id)) {
+            if (!detail::owns(txn, "health.medical_people", owner, id)) {
                 throw NotFound("person");
             }
             auto used = txn.exec_params(
-                "SELECT EXISTS (SELECT 1 FROM medical_visits WHERE owner_id = $1::uuid AND person_id = $2::uuid) "
-                " OR EXISTS (SELECT 1 FROM medical_records WHERE owner_id = $1::uuid AND person_id = $2::uuid) "
-                " OR EXISTS (SELECT 1 FROM medical_medications WHERE owner_id = $1::uuid AND person_id = $2::uuid)",
+                "SELECT EXISTS (SELECT 1 FROM health.medical_visits WHERE owner_id = $1::uuid AND person_id = "
+                "$2::uuid) "
+                " OR EXISTS (SELECT 1 FROM health.medical_records WHERE owner_id = $1::uuid AND person_id = $2::uuid) "
+                " OR EXISTS (SELECT 1 FROM health.medical_medications WHERE owner_id = $1::uuid AND person_id = "
+                "$2::uuid)",
                 owner,
                 id);
             if (used[0][0].template as<bool>()) {
                 throw PersonInUse();
             }
-            txn.exec_params("DELETE FROM medical_people WHERE owner_id = $1::uuid AND id = $2::uuid", owner, id);
+            txn.exec_params("DELETE FROM health.medical_people WHERE owner_id = $1::uuid AND id = $2::uuid", owner, id);
         });
     }
 
@@ -150,11 +154,11 @@ private:
 
     template <typename Txn>
     static std::optional<nlohmann::json> find_in(Txn& txn, const std::string& owner, const std::string& id) {
-        return detail::one(
-            txn,
-            std::string("SELECT ") + kColumns + " FROM medical_people WHERE owner_id = $1::uuid AND id = $2::uuid",
-            owner,
-            id);
+        return detail::one(txn,
+                           std::string("SELECT ") + kColumns +
+                               " FROM health.medical_people WHERE owner_id = $1::uuid AND id = $2::uuid",
+                           owner,
+                           id);
     }
 };
 
@@ -175,10 +179,11 @@ public:
 
     nlohmann::json list(const std::string& owner) {
         return Database::get().execute_read([&](auto& txn) {
-            return detail::many(txn,
-                                std::string("SELECT ") + kColumns +
-                                    " FROM medical_providers WHERE owner_id = $1::uuid ORDER BY name, created_at, id",
-                                owner);
+            return detail::many(
+                txn,
+                std::string("SELECT ") + kColumns +
+                    " FROM health.medical_providers WHERE owner_id = $1::uuid ORDER BY name, created_at, id",
+                owner);
         });
     }
 
@@ -187,7 +192,7 @@ public:
             [&] {
                 return Database::get().execute_write([&](auto& txn) {
                     auto r = txn.exec_params(
-                        "INSERT INTO medical_providers (owner_id, kind, name, specialty, clinic, phone, email, "
+                        "INSERT INTO health.medical_providers (owner_id, kind, name, specialty, clinic, phone, email, "
                         "address, "
                         " note) VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id::text",
                         owner,
@@ -211,7 +216,8 @@ public:
             [&] {
                 return Database::get().execute_write([&](auto& txn) {
                     auto r = txn.exec_params(
-                        "UPDATE medical_providers SET kind = $3, name = $4, specialty = $5, clinic = $6, phone = $7, "
+                        "UPDATE health.medical_providers SET kind = $3, name = $4, specialty = $5, clinic = $6, phone "
+                        "= $7, "
                         " email = $8, address = $9, note = $10 WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING "
                         "id",
                         owner,
@@ -237,7 +243,9 @@ public:
     void remove(const std::string& owner, const std::string& id) {
         Database::get().execute_write([&](auto& txn) {
             auto r = txn.exec_params(
-                "DELETE FROM medical_providers WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id", owner, id);
+                "DELETE FROM health.medical_providers WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id",
+                owner,
+                id);
             if (r.empty()) {
                 throw NotFound("provider");
             }
@@ -250,11 +258,11 @@ private:
 
     template <typename Txn>
     static std::optional<nlohmann::json> find_in(Txn& txn, const std::string& owner, const std::string& id) {
-        return detail::one(
-            txn,
-            std::string("SELECT ") + kColumns + " FROM medical_providers WHERE owner_id = $1::uuid AND id = $2::uuid",
-            owner,
-            id);
+        return detail::one(txn,
+                           std::string("SELECT ") + kColumns +
+                               " FROM health.medical_providers WHERE owner_id = $1::uuid AND id = $2::uuid",
+                           owner,
+                           id);
     }
 };
 
@@ -295,7 +303,7 @@ public:
                 return Database::get().execute_write([&](auto& txn) {
                     check_refs(txn, owner, in);
                     auto r = txn.exec_params(
-                        "INSERT INTO medical_visits (owner_id, person_id, provider_id, date, reason, outcome, "
+                        "INSERT INTO health.medical_visits (owner_id, person_id, provider_id, date, reason, outcome, "
                         " follow_up) VALUES ($1::uuid, $2::uuid, $3::uuid, $4::date, $5, $6, $7::date) "
                         "RETURNING id::text",
                         owner,
@@ -318,7 +326,8 @@ public:
                 return Database::get().execute_write([&](auto& txn) {
                     check_refs(txn, owner, in);
                     auto r = txn.exec_params(
-                        "UPDATE medical_visits SET person_id = $3::uuid, provider_id = $4::uuid, date = $5::date, "
+                        "UPDATE health.medical_visits SET person_id = $3::uuid, provider_id = $4::uuid, date = "
+                        "$5::date, "
                         " reason = $6, outcome = $7, follow_up = $8::date "
                         "WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id",
                         owner,
@@ -342,7 +351,9 @@ public:
     void remove(const std::string& owner, const std::string& id) {
         Database::get().execute_write([&](auto& txn) {
             auto r = txn.exec_params(
-                "DELETE FROM medical_visits WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id", owner, id);
+                "DELETE FROM health.medical_visits WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id",
+                owner,
+                id);
             if (r.empty()) {
                 throw NotFound("visit");
             }
@@ -355,15 +366,15 @@ private:
         "d.name AS provider_name, to_char(v.date, 'YYYY-MM-DD') AS date, v.reason, v.outcome, "
         "to_char(v.follow_up, 'YYYY-MM-DD') AS follow_up, v.follow_up_task_id::text AS follow_up_task_id";
     static constexpr const char* kFrom =
-        " FROM medical_visits v JOIN medical_people p ON p.id = v.person_id "
-        " LEFT JOIN medical_providers d ON d.id = v.provider_id";
+        " FROM health.medical_visits v JOIN health.medical_people p ON p.id = v.person_id "
+        " LEFT JOIN health.medical_providers d ON d.id = v.provider_id";
 
     template <typename Txn>
     static void check_refs(Txn& txn, const std::string& owner, const Input& in) {
-        if (!detail::owns(txn, "medical_people", owner, in.person_id)) {
+        if (!detail::owns(txn, "health.medical_people", owner, in.person_id)) {
             throw UnknownReference("person_id");
         }
-        if (!detail::owns(txn, "medical_providers", owner, in.provider_id)) {
+        if (!detail::owns(txn, "health.medical_providers", owner, in.provider_id)) {
             throw UnknownReference("provider_id");
         }
     }
@@ -416,7 +427,7 @@ public:
                 return Database::get().execute_write([&](auto& txn) {
                     check_refs(txn, owner, in);
                     auto r = txn.exec_params(
-                        "INSERT INTO medical_records (owner_id, person_id, visit_id, date, kind, title, note) "
+                        "INSERT INTO health.medical_records (owner_id, person_id, visit_id, date, kind, title, note) "
                         "VALUES ($1::uuid, $2::uuid, $3::uuid, $4::date, $5, $6, $7) RETURNING id::text",
                         owner,
                         in.person_id,
@@ -438,7 +449,7 @@ public:
                 return Database::get().execute_write([&](auto& txn) {
                     check_refs(txn, owner, in);
                     auto r = txn.exec_params(
-                        "UPDATE medical_records SET person_id = $3::uuid, visit_id = $4::uuid, date = $5::date, "
+                        "UPDATE health.medical_records SET person_id = $3::uuid, visit_id = $4::uuid, date = $5::date, "
                         " kind = $6, title = $7, note = $8 WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id",
                         owner,
                         id,
@@ -461,7 +472,9 @@ public:
     void remove(const std::string& owner, const std::string& id) {
         Database::get().execute_write([&](auto& txn) {
             auto r = txn.exec_params(
-                "DELETE FROM medical_records WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id", owner, id);
+                "DELETE FROM health.medical_records WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id",
+                owner,
+                id);
             if (r.empty()) {
                 throw NotFound("record");
             }
@@ -474,14 +487,15 @@ private:
         "to_char(r.date, 'YYYY-MM-DD') AS date, r.kind, r.title, r.note, "
         "(SELECT count(*) FROM private_files f WHERE f.owner_id = r.owner_id AND f.parent_kind = 'medical_record' "
         " AND f.parent_id = r.id AND f.status = 'ready')::int AS files";
-    static constexpr const char* kFrom = " FROM medical_records r JOIN medical_people p ON p.id = r.person_id";
+    static constexpr const char* kFrom =
+        " FROM health.medical_records r JOIN health.medical_people p ON p.id = r.person_id";
 
     template <typename Txn>
     static void check_refs(Txn& txn, const std::string& owner, const Input& in) {
-        if (!detail::owns(txn, "medical_people", owner, in.person_id)) {
+        if (!detail::owns(txn, "health.medical_people", owner, in.person_id)) {
             throw UnknownReference("person_id");
         }
-        if (!detail::owns(txn, "medical_visits", owner, in.visit_id)) {
+        if (!detail::owns(txn, "health.medical_visits", owner, in.visit_id)) {
             throw UnknownReference("visit_id");
         }
     }
@@ -543,7 +557,8 @@ public:
                 return Database::get().execute_write([&](auto& txn) {
                     check_refs(txn, owner, in);
                     auto r = txn.exec_params(
-                        "INSERT INTO medical_medications (owner_id, person_id, name, dose, schedule, start_date, "
+                        "INSERT INTO health.medical_medications (owner_id, person_id, name, dose, schedule, "
+                        "start_date, "
                         " end_date, note) VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6::date, $7::date, $8) "
                         "RETURNING id::text",
                         owner,
@@ -567,7 +582,8 @@ public:
                 return Database::get().execute_write([&](auto& txn) {
                     check_refs(txn, owner, in);
                     auto r = txn.exec_params(
-                        "UPDATE medical_medications SET person_id = $3::uuid, name = $4, dose = $5, schedule = $6, "
+                        "UPDATE health.medical_medications SET person_id = $3::uuid, name = $4, dose = $5, schedule = "
+                        "$6, "
                         " start_date = $7::date, end_date = $8::date, note = $9 "
                         "WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id",
                         owner,
@@ -592,7 +608,9 @@ public:
     void remove(const std::string& owner, const std::string& id) {
         Database::get().execute_write([&](auto& txn) {
             auto r = txn.exec_params(
-                "DELETE FROM medical_medications WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id", owner, id);
+                "DELETE FROM health.medical_medications WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id",
+                owner,
+                id);
             if (r.empty()) {
                 throw NotFound("medication");
             }
@@ -604,11 +622,12 @@ private:
         "m.id::text AS id, m.person_id::text AS person_id, p.name AS person_name, m.name, m.dose, m.schedule, "
         "to_char(m.start_date, 'YYYY-MM-DD') AS start_date, to_char(m.end_date, 'YYYY-MM-DD') AS end_date, "
         "m.end_task_id::text AS end_task_id, m.note";
-    static constexpr const char* kFrom = " FROM medical_medications m JOIN medical_people p ON p.id = m.person_id";
+    static constexpr const char* kFrom =
+        " FROM health.medical_medications m JOIN health.medical_people p ON p.id = m.person_id";
 
     template <typename Txn>
     static void check_refs(Txn& txn, const std::string& owner, const Input& in) {
-        if (!detail::owns(txn, "medical_people", owner, in.person_id)) {
+        if (!detail::owns(txn, "health.medical_people", owner, in.person_id)) {
             throw UnknownReference("person_id");
         }
     }

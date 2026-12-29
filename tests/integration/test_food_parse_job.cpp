@@ -94,7 +94,8 @@ protected:
             return;
         Food::Http::install_for_testing(&provider);
         Database::get().execute_write([](auto& txn) {
-            txn.exec("TRUNCATE TABLE food_parse_jobs, food_entries, food_items, food_goals");
+            txn.exec(
+                "TRUNCATE TABLE health.food_parse_jobs, health.food_entries, health.food_items, health.food_goals");
             for (const char* id : {kAnna, kBoris}) {
                 txn.exec_params(
                     "INSERT INTO users (id, email, confirmed, role_id) "
@@ -165,7 +166,7 @@ TEST_F(FoodParseJobTest, SuccessStoresTheLinesAndTheUsage) {
     EXPECT_EQ(user["items"][0]["id"], item["id"]);
     // Nothing reached the diary.
     const long entries = Database::get().execute_read(
-        [](auto& txn) { return txn.exec("SELECT COUNT(*) FROM food_entries")[0][0].template as<long>(); });
+        [](auto& txn) { return txn.exec("SELECT COUNT(*) FROM health.food_entries")[0][0].template as<long>(); });
     EXPECT_EQ(entries, 0);
 }
 
@@ -287,7 +288,7 @@ TEST_F(FoodParseJobTest, AStaleRunningRowIsClaimedAgain) {
     const std::string id = queued();
     Database::get().execute_write([&](auto& txn) {
         txn.exec_params(
-            "UPDATE food_parse_jobs SET status = 'running', started_at = now() - interval '11 minutes' "
+            "UPDATE health.food_parse_jobs SET status = 'running', started_at = now() - interval '11 minutes' "
             "WHERE id = $1::uuid",
             id);
         return true;
@@ -297,7 +298,8 @@ TEST_F(FoodParseJobTest, AStaleRunningRowIsClaimedAgain) {
 
     const std::string fresh = queued();
     Database::get().execute_write([&](auto& txn) {
-        txn.exec_params("UPDATE food_parse_jobs SET status = 'running', started_at = now() WHERE id = $1::uuid", fresh);
+        txn.exec_params("UPDATE health.food_parse_jobs SET status = 'running', started_at = now() WHERE id = $1::uuid",
+                        fresh);
         return true;
     });
     EXPECT_THROW(run(fresh), std::runtime_error) << "a row another worker holds is retried later, not dropped";
@@ -313,8 +315,8 @@ TEST_F(FoodParseJobTest, AStaleRunningRowIsClaimedAgain) {
 TEST_F(FoodParseJobTest, AQueuedRowTheQueueLostReadsAsFailedUntilADeliveryClaimsIt) {
     const std::string id = queued();
     Database::get().execute_write([&](auto& txn) {
-        txn.exec_params("UPDATE food_parse_jobs SET created_at = now() - interval '11 minutes' WHERE id = $1::uuid",
-                        id);
+        txn.exec_params(
+            "UPDATE health.food_parse_jobs SET created_at = now() - interval '11 minutes' WHERE id = $1::uuid", id);
         return true;
     });
     const json polled = *jobs.get(kAnna, id);

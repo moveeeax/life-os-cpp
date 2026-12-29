@@ -64,7 +64,7 @@ public:
                 return Database::get().execute_write([&](auto& txn) {
                     CurrencyRepository::check_scale_in(txn, owner, in.currency, in.opening_balance, "opening_balance");
                     auto r = txn.exec_params(
-                        "INSERT INTO money_accounts (owner_id, name, bank, kind, currency, last4, opening_balance, "
+                        "INSERT INTO money.accounts (owner_id, name, bank, kind, currency, last4, opening_balance, "
                         " opening_date, position) VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8::date, $9) RETURNING "
                         "id::text",
                         owner,
@@ -94,7 +94,7 @@ public:
                         }
                     }
                     auto r = txn.exec_params(
-                        "UPDATE money_accounts SET name = COALESCE($3, name), bank = COALESCE($4, bank), "
+                        "UPDATE money.accounts SET name = COALESCE($3, name), bank = COALESCE($4, bank), "
                         " kind = COALESCE($5, kind), last4 = COALESCE($6, last4), "
                         " opening_balance = COALESCE($7, opening_balance), "
                         " opening_date = CASE WHEN $8::boolean THEN $9::date ELSE opening_date END, "
@@ -127,21 +127,21 @@ public:
             [&] {
                 return Database::get().execute_write([&](auto& txn) -> std::string {
                     auto own = txn.exec_params(
-                        "SELECT 1 FROM money_accounts WHERE owner_id = $1::uuid AND id = $2::uuid", owner, id);
+                        "SELECT 1 FROM money.accounts WHERE owner_id = $1::uuid AND id = $2::uuid", owner, id);
                     if (own.empty()) {
                         throw NotFound("money_account");
                     }
                     auto used = txn.exec_params(
-                        "SELECT 1 FROM money_transactions WHERE account_id = $1::uuid "
-                        "UNION ALL SELECT 1 FROM money_transfers WHERE from_account_id = $1::uuid OR to_account_id = "
+                        "SELECT 1 FROM money.transactions WHERE account_id = $1::uuid "
+                        "UNION ALL SELECT 1 FROM money.transfers WHERE from_account_id = $1::uuid OR to_account_id = "
                         "$1::uuid "
                         "LIMIT 1",
                         id);
                     if (!used.empty()) {
-                        txn.exec_params("UPDATE money_accounts SET archived = true WHERE id = $1::uuid", id);
+                        txn.exec_params("UPDATE money.accounts SET archived = true WHERE id = $1::uuid", id);
                         return "archived";
                     }
-                    txn.exec_params("DELETE FROM money_accounts WHERE id = $1::uuid", id);
+                    txn.exec_params("DELETE FROM money.accounts WHERE id = $1::uuid", id);
                     return "deleted";
                 });
             },
@@ -152,7 +152,7 @@ public:
     template <typename Txn>
     static std::optional<std::string> currency_in(Txn& txn, const std::string& owner, const std::string& id) {
         auto r = txn.exec_params(
-            "SELECT currency FROM money_accounts WHERE owner_id = $1::uuid AND id = $2::uuid", owner, id);
+            "SELECT currency FROM money.accounts WHERE owner_id = $1::uuid AND id = $2::uuid", owner, id);
         if (r.empty()) {
             return std::nullopt;
         }
@@ -169,17 +169,17 @@ private:
         " to_char(a.opening_date, 'YYYY-MM-DD') AS opening_date, a.archived, a.position, "
         " a.opening_balance "
         "  + COALESCE((SELECT SUM(CASE t.type WHEN 'income' THEN t.amount ELSE -t.amount END) "
-        "              FROM money_transactions t WHERE t.account_id = a.id AND t.status = 'posted'), 0) "
-        "  + COALESCE((SELECT SUM(COALESCE(x.amount_received, x.amount_sent)) FROM money_transfers x "
+        "              FROM money.transactions t WHERE t.account_id = a.id AND t.status = 'posted'), 0) "
+        "  + COALESCE((SELECT SUM(COALESCE(x.amount_received, x.amount_sent)) FROM money.transfers x "
         "              WHERE x.to_account_id = a.id), 0) "
-        "  - COALESCE((SELECT SUM(x.amount_sent + COALESCE(x.fee, 0)) FROM money_transfers x "
+        "  - COALESCE((SELECT SUM(x.amount_sent + COALESCE(x.fee, 0)) FROM money.transfers x "
         "              WHERE x.from_account_id = a.id), 0) AS balance, "
-        " (SELECT to_char(MAX(d), 'YYYY-MM-DD') FROM (SELECT MAX(t.date) AS d FROM money_transactions t "
-        "   WHERE t.account_id = a.id AND t.status = 'posted' UNION ALL SELECT MAX(x.date) FROM money_transfers x "
+        " (SELECT to_char(MAX(d), 'YYYY-MM-DD') FROM (SELECT MAX(t.date) AS d FROM money.transactions t "
+        "   WHERE t.account_id = a.id AND t.status = 'posted' UNION ALL SELECT MAX(x.date) FROM money.transfers x "
         "   WHERE x.from_account_id = a.id OR x.to_account_id = a.id) m) AS last_activity, "
         " " SQL_ISO_UTC("a.created_at") " AS created_at, "
         " " SQL_ISO_UTC("a.updated_at") " AS updated_at "
-        "FROM money_accounts a";
+        "FROM money.accounts a";
 
     template <typename Txn>
     static std::optional<nlohmann::json> find_in(Txn& txn, const std::string& owner, const std::string& id) {

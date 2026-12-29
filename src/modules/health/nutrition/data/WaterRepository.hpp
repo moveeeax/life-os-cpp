@@ -23,8 +23,8 @@ public:
     nlohmann::json day(const std::string& owner, const std::string& date) {
         return Database::get().execute_read([&](auto& txn) {
             auto r = txn.exec_params(
-                "SELECT COALESCE((SELECT ml FROM food_water WHERE owner_id = $1::uuid AND day = $2::date), 0), "
-                "COALESCE((SELECT water_ml FROM food_goals WHERE owner_id = $1::uuid), $3)",
+                "SELECT COALESCE((SELECT ml FROM health.food_water WHERE owner_id = $1::uuid AND day = $2::date), 0), "
+                "COALESCE((SELECT water_ml FROM health.food_goals WHERE owner_id = $1::uuid), $3)",
                 owner,
                 date,
                 kDefaultGoalMl);
@@ -43,7 +43,7 @@ public:
     template <typename Txn>
     static void add_in(Txn& txn, const std::string& owner, const std::string& date, int delta_ml) {
         txn.exec_params(
-            "INSERT INTO food_water (owner_id, day, ml) VALUES ($1::uuid, $2::date, LEAST($4, GREATEST(0, $3))) "
+            "INSERT INTO health.food_water (owner_id, day, ml) VALUES ($1::uuid, $2::date, LEAST($4, GREATEST(0, $3))) "
             "ON CONFLICT (owner_id, day) DO UPDATE SET ml = LEAST($4, GREATEST(0, food_water.ml + $3))",
             owner,
             date,
@@ -55,7 +55,8 @@ public:
     void set_goal(const std::string& owner, int ml) {
         Database::get().execute_write([&](auto& txn) {
             txn.exec_params(
-                "INSERT INTO food_goals (owner_id, water_ml) VALUES ($1::uuid, $2) ON CONFLICT (owner_id) DO UPDATE "
+                "INSERT INTO health.food_goals (owner_id, water_ml) VALUES ($1::uuid, $2) ON CONFLICT (owner_id) DO "
+                "UPDATE "
                 "SET water_ml = EXCLUDED.water_ml",
                 owner,
                 ml);

@@ -92,8 +92,8 @@ protected:
         Net::Http::install_for_testing(&provider);
         Database::get().execute_write([](auto& txn) {
             txn.exec(
-                "TRUNCATE TABLE money_advisor_reports, money_settings, money_merchants, money_transfers, "
-                "money_transactions, money_categories, money_accounts, money_currencies CASCADE");
+                "TRUNCATE TABLE money.advisor_reports, money.settings, money.merchants, money.transfers, "
+                "money.transactions, money.categories, money.accounts, money.currencies CASCADE");
             for (const char* id : {kAnna, kBoris}) {
                 txn.exec_params(
                     "INSERT INTO users (id, email, confirmed, role_id) "
@@ -242,7 +242,7 @@ TEST_F(MoneyAdvisorJobTest, ARunningReviewIsRetriedAndALateResultChangesNothing)
 
     Database::get().execute_write([&](auto& txn) {
         txn.exec_params(
-            "UPDATE money_advisor_reports SET started_at = now() - interval '11 minutes' WHERE id = $1::uuid",
+            "UPDATE money.advisor_reports SET started_at = now() - interval '11 minutes' WHERE id = $1::uuid",
             row["id"].get<std::string>());
         return true;
     });
@@ -263,7 +263,7 @@ TEST_F(MoneyAdvisorJobTest, AReviewWhoseWorkerDiedReadsFailedAndCanBeAskedAgain)
 
     Database::get().execute_write([&](auto& txn) {
         txn.exec_params(
-            "UPDATE money_advisor_reports SET started_at = now() - interval '11 minutes' WHERE id = $1::uuid",
+            "UPDATE money.advisor_reports SET started_at = now() - interval '11 minutes' WHERE id = $1::uuid",
             row["id"].get<std::string>());
         return true;
     });
@@ -280,7 +280,7 @@ TEST_F(MoneyAdvisorJobTest, AReviewTheQueueLostReadsFailedAndCanBeAskedAgain) {
     const auto backdate = [&] {
         Database::get().execute_write([&](auto& txn) {
             txn.exec_params(
-                "UPDATE money_advisor_reports SET created_at = now() - interval '11 minutes', "
+                "UPDATE money.advisor_reports SET created_at = now() - interval '11 minutes', "
                 " started_at = CASE WHEN started_at IS NULL THEN NULL ELSE now() - interval '11 minutes' END "
                 "WHERE id = $1::uuid",
                 row["id"].get<std::string>());
@@ -334,7 +334,7 @@ TEST_F(MoneyAdvisorJobTest, AReviewWrittenBeforeItsPeriodEndedIsQueuedAgain) {
     const auto finish_at = [&](const std::string& at) {
         Database::get().execute_write([&](auto& txn) {
             txn.exec_params(
-                "UPDATE money_advisor_reports SET status = 'done', content = 'review', finished_at = $2::timestamptz "
+                "UPDATE money.advisor_reports SET status = 'done', content = 'review', finished_at = $2::timestamptz "
                 "WHERE id = $1::uuid",
                 row["id"].get<std::string>(),
                 at);

@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 #
-# Create the next NNN_<slug>.sql migration file in migrations/.
+# Create the next NNN_<slug>.sql migration file in migrations/ (the base
+# template) or, with --module, in src/modules/<module>/migrations/.
 #
 # Usage:
-#   ./scripts/new-migration.sh <description> [--table <table>]
+#   ./scripts/new-migration.sh <description> [--table <table>] [--module <module>]
 #
 # Example:
 #   ./scripts/new-migration.sh add_users_table
@@ -23,6 +24,7 @@
 set -euo pipefail
 
 TABLE=""
+MODULE=""
 ARGS=()
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -36,6 +38,18 @@ while [[ $# -gt 0 ]]; do
         ;;
     --table=*)
         TABLE="${1#--table=}"
+        shift
+        ;;
+    --module)
+        if [[ $# -lt 2 ]]; then
+            echo "ERROR: --module requires a value" >&2
+            exit 2
+        fi
+        MODULE="$2"
+        shift 2
+        ;;
+    --module=*)
+        MODULE="${1#--module=}"
         shift
         ;;
     *)
@@ -59,6 +73,19 @@ fi
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DIR="$ROOT/migrations"
+# A module's table lives in the schema named after the module.
+SCHEMA_SQL=""
+QUALIFIED="$TABLE"
+if [[ -n "$MODULE" ]]; then
+    if [[ ! "$MODULE" =~ ^[a-z_][a-z0-9_]*$ ]]; then
+        echo "ERROR: --module must be lower snake_case, got '$MODULE'" >&2
+        exit 2
+    fi
+    DIR="$ROOT/src/modules/$MODULE/migrations"
+    QUALIFIED="$MODULE.$TABLE"
+    SCHEMA_SQL="CREATE SCHEMA IF NOT EXISTS $MODULE;
+"
+fi
 mkdir -p "$DIR"
 
 # Find next version: max existing NNN + 1, default 001.
@@ -109,7 +136,7 @@ if [[ -n "$TABLE" ]]; then
     # Active DDL for the new-resource.sh stub shape (id/name/created_at/updated_at).
     cat >>"$FILE" <<EOF
 
-CREATE TABLE IF NOT EXISTS ${TABLE} (
+${SCHEMA_SQL}CREATE TABLE IF NOT EXISTS ${QUALIFIED} (
     id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name       TEXT        NOT NULL,   -- TODO: replace with your real columns
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -118,9 +145,9 @@ CREATE TABLE IF NOT EXISTS ${TABLE} (
 
 -- Bump updated_at on every UPDATE via the shared function from
 -- migrations/000_updated_at_trigger.sql.
-DROP TRIGGER IF EXISTS ${TABLE}_touch_updated_at ON ${TABLE};
+DROP TRIGGER IF EXISTS ${TABLE}_touch_updated_at ON ${QUALIFIED};
 CREATE TRIGGER ${TABLE}_touch_updated_at
-    BEFORE UPDATE ON ${TABLE}
+    BEFORE UPDATE ON ${QUALIFIED}
     FOR EACH ROW EXECUTE FUNCTION touch_updated_at();
 EOF
 else

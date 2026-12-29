@@ -43,9 +43,9 @@ void clean_and_seed_users() {
     Database::get().execute_write([](auto& txn) {
         for (const char* id : {kAnna, kBoris}) {
             const std::string o = id;
-            txn.exec_params("DELETE FROM practice_entries WHERE owner_id = $1::uuid", o);
-            txn.exec_params("DELETE FROM practice_deals WHERE owner_id = $1::uuid", o);
-            txn.exec_params("DELETE FROM practice_clients WHERE owner_id = $1::uuid", o);
+            txn.exec_params("DELETE FROM freelance.entries WHERE owner_id = $1::uuid", o);
+            txn.exec_params("DELETE FROM freelance.deals WHERE owner_id = $1::uuid", o);
+            txn.exec_params("DELETE FROM freelance.clients WHERE owner_id = $1::uuid", o);
             txn.exec_params(
                 "INSERT INTO users (id, email, confirmed, role_id) "
                 "VALUES ($1::uuid, $2, TRUE, (SELECT id FROM roles ORDER BY id LIMIT 1)) "

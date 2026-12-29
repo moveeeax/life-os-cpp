@@ -16,7 +16,7 @@ const Account::Module& goals() {
                                         &Core::goals_enabled,
                                         nullptr,
                                         nullptr,
-                                        {"goal_checkins", "goal_milestones", "goal_sections", "goal_items"},
+                                        {"goals.checkins", "goals.milestones", "goals.sections", "goals.items"},
                                         nullptr};
     return module;
 }

@@ -208,7 +208,7 @@ public:
             }
             auto s = txn.exec_params(
                 "SELECT COALESCE(json_object_agg(data_type, " SQL_ISO_UTC("last_sync_at") "), '{}'::json) "
-                "FROM sync_state WHERE xiaomi_user_id = $1",
+                "FROM health.sync_state WHERE xiaomi_user_id = $1",
                 account_);
             const auto last = nlohmann::json::parse(s[0][0].template as<std::string>());
             for (auto& [type, entry] : out.items()) {

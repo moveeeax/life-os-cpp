@@ -65,14 +65,14 @@ using TestHelpers::body_of;
 /// the link; the token is not needed for them, so the row carries a dummy.
 void link_test_user(const std::string& xiaomi_id) {
     Database::get().execute_write([&](auto& txn) {
-        txn.exec("TRUNCATE TABLE mi_accounts");
+        txn.exec("TRUNCATE TABLE health.mi_accounts");
         txn.exec_params(
             "INSERT INTO users (id, email, confirmed, role_id) "
             "VALUES ($1::uuid, 'fitness-test@example.test', TRUE, (SELECT id FROM roles ORDER BY id LIMIT 1)) "
             "ON CONFLICT DO NOTHING",
             std::string(kTestUserId));
         txn.exec_params(
-            "INSERT INTO mi_accounts (owner_id, xiaomi_user_id, pass_token_sealed, nonce) "
+            "INSERT INTO health.mi_accounts (owner_id, xiaomi_user_id, pass_token_sealed, nonce) "
             "VALUES ($1::uuid, $2, 'x', 'x')",
             std::string(kTestUserId),
             xiaomi_id);
@@ -104,7 +104,7 @@ protected:
             return;
         Xiaomi::Service::install_for_testing(&transport);
         Database::get().execute_write([](auto& txn) {
-            txn.exec("TRUNCATE TABLE mi_accounts");
+            txn.exec("TRUNCATE TABLE health.mi_accounts");
             txn.exec_params(
                 "INSERT INTO users (id, email, confirmed, role_id) "
                 "VALUES ($1::uuid, 'fitness-test@example.test', TRUE, (SELECT id FROM roles ORDER BY id LIMIT 1)) "
@@ -254,7 +254,7 @@ TEST_F(XiaomiProbeTest, ProbeRefusesWhileASyncRunIsRunning) {
     seed_credentials();
     Database::get().execute_write([](auto& txn) {
         txn.exec(
-            "INSERT INTO sync_runs (status, requested_start, requested_end, data_types, xiaomi_user_id) "
+            "INSERT INTO health.sync_runs (status, requested_start, requested_end, data_types, xiaomi_user_id) "
             "VALUES ('running', '2026-09-01', '2026-09-02', '{daily_activity}', '1234567890')");
         return true;
     });
@@ -268,7 +268,7 @@ TEST_F(XiaomiProbeTest, ProbeRefusesWhileASyncRunIsRunning) {
     // Never reached the cloud: no requests in the transport.
     EXPECT_TRUE(transport.requests().empty());
     Database::get().execute_write([](auto& txn) {
-        txn.exec("DELETE FROM sync_runs WHERE requested_start = '2026-09-01'");
+        txn.exec("DELETE FROM health.sync_runs WHERE requested_start = '2026-09-01'");
         return true;
     });
 }
@@ -295,7 +295,7 @@ protected:
         if (::testing::Test::IsSkipped())
             return;
         Database::get().execute_write([](auto& txn) {
-            txn.exec("TRUNCATE TABLE sync_runs");
+            txn.exec("TRUNCATE TABLE health.sync_runs");
             return true;
         });
         link_test_user("1234567890");
@@ -345,7 +345,7 @@ TEST_F(SyncApiTest, EnqueueCreatesARunAndAJob) {
 // Without a linked account there is nothing to sync: the caller's state.
 TEST_F(SyncApiTest, EnqueueWithoutALinkedAccountIs409) {
     Database::get().execute_write([](auto& txn) {
-        txn.exec("TRUNCATE TABLE mi_accounts");
+        txn.exec("TRUNCATE TABLE health.mi_accounts");
         return true;
     });
     const auto resp = post_sync({{"from", "2026-09-22"}, {"to", "2026-09-23"}});
@@ -363,7 +363,7 @@ TEST_F(SyncApiTest, StatusOfAnotherAccountsRunIs404) {
     // And a user without a link sees no run at all, not even an unattributed one.
     const long unattributed = runs.create("", "2026-09-01", "2026-09-07", {"sleep"});
     Database::get().execute_write([](auto& txn) {
-        txn.exec("TRUNCATE TABLE mi_accounts");
+        txn.exec("TRUNCATE TABLE health.mi_accounts");
         return true;
     });
     EXPECT_EQ(get_status(std::to_string(unattributed))->statusCode(), k404NotFound);
@@ -445,7 +445,7 @@ protected:
             return;
         Database::get().execute_write([](auto& txn) {
             txn.exec("TRUNCATE TABLE health.source CASCADE");
-            txn.exec("TRUNCATE TABLE mi.raw_record");
+            txn.exec("TRUNCATE TABLE health.raw_record");
             return true;
         });
         // The rows of these tests belong to Xiaomi account 42.
@@ -606,7 +606,7 @@ TEST_F(DataApiTest, SummaryJoinsTheDay) {
 TEST_F(DataApiTest, SummaryCarriesTheStepsGoal) {
     seed_activity("2026-09-21", 5000);
     Database::get().execute_write([](auto& txn) {
-        txn.exec_params("DELETE FROM fitness_goals WHERE owner_id = $1::uuid", std::string(kTestUserId));
+        txn.exec_params("DELETE FROM health.fitness_goals WHERE owner_id = $1::uuid", std::string(kTestUserId));
         return true;
     });
     const auto goal = [&] {

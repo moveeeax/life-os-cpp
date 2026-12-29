@@ -37,7 +37,7 @@ protected:
         if (::testing::Test::IsSkipped())
             return;
         Database::get().execute_write([](auto& txn) {
-            txn.exec("TRUNCATE TABLE notes, task_parse_jobs, task_notes, task_items CASCADE");
+            txn.exec("TRUNCATE TABLE notes.notes, tasks.parse_jobs, tasks.notes, tasks.items CASCADE");
             for (const char* id : {kAnna, kBoris}) {
                 txn.exec_params(
                     "INSERT INTO users (id, email, confirmed, role_id) "
@@ -78,7 +78,7 @@ TEST_F(TasksRepositoryTest, AgendaItemsReadTheDayInTheCallersZone) {
     const json t = repo.create(kAnna, in);
     Database::get().execute_write([&](auto& txn) {
         txn.exec_params(
-            "UPDATE task_items SET status = 'done', completed_at = '2026-10-06 23:30:00+00' WHERE id = $1::uuid",
+            "UPDATE tasks.items SET status = 'done', completed_at = '2026-10-06 23:30:00+00' WHERE id = $1::uuid",
             t["id"].get<std::string>());
         return true;
     });
@@ -145,7 +145,7 @@ TEST_F(TasksRepositoryTest, UpdatedAtMovesByTheTriggerAlone) {
     in.title = "Renew the passport";
     in.area = "travel";
     const json t = repo.create(kAnna, in);
-    const std::string sql = std::string("SELECT ") + kUpdatedAtFormat + " FROM task_items WHERE id = $1::uuid";
+    const std::string sql = std::string("SELECT ") + kUpdatedAtFormat + " FROM tasks.items WHERE id = $1::uuid";
     const std::string before = updated_at_of(sql, t["id"]);
     std::this_thread::sleep_for(std::chrono::milliseconds(2));
     Repositories::Tasks::TaskRepository::Patch p;

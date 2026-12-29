@@ -26,7 +26,7 @@ const Account::Module& tasks() {
                                         &Core::tasks_enabled,
                                         register_jobs,
                                         nullptr,
-                                        {"task_parse_jobs", "task_notes", "task_items", "projects"},
+                                        {"tasks.parse_jobs", "tasks.notes", "tasks.items", "tasks.projects"},
                                         nullptr};
     return module;
 }

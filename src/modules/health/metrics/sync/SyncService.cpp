@@ -76,10 +76,10 @@ struct Claim {
 Claim try_start(long run_id, long stale_seconds, long quiet_seconds) {
     try {
         return Database::get().execute_write([&](auto& txn) -> Claim {
-            txn.exec_params(std::string("UPDATE sync_runs SET status = 'interrupted', finished_at = now() "
+            txn.exec_params(std::string("UPDATE health.sync_runs SET status = 'interrupted', finished_at = now() "
                                         "WHERE status = 'running' AND id <> $3 AND ") +
                                 SyncRunRepository::kQuietSql +
-                                " AND xiaomi_user_id = (SELECT xiaomi_user_id FROM sync_runs WHERE id = $3)",
+                                " AND xiaomi_user_id = (SELECT xiaomi_user_id FROM health.sync_runs WHERE id = $3)",
                             stale_seconds,
                             quiet_seconds,
                             run_id);
@@ -87,7 +87,7 @@ Claim try_start(long run_id, long stale_seconds, long quiet_seconds) {
             // never revived: a redelivered job must not overwrite its journal
             // (Important 4).
             auto r = txn.exec_params(
-                std::string("UPDATE sync_runs SET status = 'running', started_at = now(), heartbeat_at = now() "
+                std::string("UPDATE health.sync_runs SET status = 'running', started_at = now(), heartbeat_at = now() "
                             "WHERE id = $3 AND (status = 'queued' OR (status = 'running' AND ") +
                     SyncRunRepository::kQuietSql + ")) RETURNING id",
                 stale_seconds,
@@ -100,7 +100,7 @@ Claim try_start(long run_id, long stale_seconds, long quiet_seconds) {
                 "SELECT GREATEST(0, CEIL(EXTRACT(EPOCH FROM (CASE WHEN heartbeat_at IS NULL "
                 " THEN started_at + make_interval(secs => $1::double precision) "
                 " ELSE heartbeat_at + make_interval(secs => $2::double precision) END - now())) * 1000))::bigint "
-                "FROM sync_runs WHERE id = $3 AND status = 'running'",
+                "FROM health.sync_runs WHERE id = $3 AND status = 'running'",
                 stale_seconds,
                 quiet_seconds,
                 run_id);
@@ -135,8 +135,9 @@ public:
             last_beat_ = now;
             try {
                 Database::get().execute_write([&](auto& txn) {
-                    txn.exec_params("UPDATE sync_runs SET heartbeat_at = now() WHERE id = $1 AND status = 'running'",
-                                    run_id_);
+                    txn.exec_params(
+                        "UPDATE health.sync_runs SET heartbeat_at = now() WHERE id = $1 AND status = 'running'",
+                        run_id_);
                 });
             } catch (const std::exception& e) {
                 // A missed beat only shortens the time a redelivery waits.
@@ -155,7 +156,7 @@ private:
 void bump_sync_state(const std::string& xiaomi_user_id, const std::string& data_type, long added) {
     Database::get().execute_write([&](auto& txn) {
         txn.exec_params(
-            "INSERT INTO sync_state (xiaomi_user_id, data_type, last_sync_at, records_count) "
+            "INSERT INTO health.sync_state (xiaomi_user_id, data_type, last_sync_at, records_count) "
             "VALUES ($3, $1, now(), $2) "
             "ON CONFLICT (xiaomi_user_id, data_type) DO UPDATE SET "
             "last_sync_at = now(), records_count = sync_state.records_count + $2",

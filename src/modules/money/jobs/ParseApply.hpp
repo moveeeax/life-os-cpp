@@ -43,7 +43,7 @@ template <typename Txn>
 OpenAccounts open_accounts_in(Txn& txn, const std::string& owner) {
     OpenAccounts out;
     for (const auto& row :
-         txn.exec_params("SELECT id::text, currency FROM money_accounts WHERE owner_id = $1::uuid AND NOT archived "
+         txn.exec_params("SELECT id::text, currency FROM money.accounts WHERE owner_id = $1::uuid AND NOT archived "
                          "ORDER BY position, name",
                          owner)) {
         const auto id = row[0].template as<std::string>();
@@ -104,14 +104,14 @@ std::optional<std::string> waiting_account(Txn& txn,
     const std::string key = ::Money::merchant_key(line.merchant);
     if (!key.empty()) {
         if (auto id = open_one(txn.exec_params(
-                "SELECT account_id::text FROM money_merchants WHERE owner_id = $1::uuid AND merchant_key = $2",
+                "SELECT account_id::text FROM money.merchants WHERE owner_id = $1::uuid AND merchant_key = $2",
                 owner,
                 key))) {
             return id;
         }
     }
     if (auto id = open_one(txn.exec_params(
-            "SELECT t.account_id::text FROM money_transactions t JOIN money_accounts a ON a.id = t.account_id "
+            "SELECT t.account_id::text FROM money.transactions t JOIN money.accounts a ON a.id = t.account_id "
             "WHERE t.owner_id = $1::uuid AND t.status = 'posted' AND NOT a.archived "
             "ORDER BY t.date DESC, t.created_at DESC LIMIT 1",
             owner))) {
@@ -138,7 +138,7 @@ std::optional<std::string> waiting_category(Txn& txn, const std::string& owner, 
     const std::string key = ::Money::merchant_key(line.merchant);
     if (!key.empty()) {
         if (auto id = first(txn.exec_params(
-                "SELECT m.category_id::text FROM money_merchants m JOIN money_categories c ON c.id = m.category_id "
+                "SELECT m.category_id::text FROM money.merchants m JOIN money.categories c ON c.id = m.category_id "
                 "WHERE m.owner_id = $1::uuid AND m.merchant_key = $2 AND c.kind = $3 AND NOT c.archived",
                 owner,
                 key,
@@ -147,7 +147,7 @@ std::optional<std::string> waiting_category(Txn& txn, const std::string& owner, 
         }
     }
     if (auto id = first(txn.exec_params(
-            "SELECT t.category_id::text FROM money_transactions t JOIN money_categories c ON c.id = t.category_id "
+            "SELECT t.category_id::text FROM money.transactions t JOIN money.categories c ON c.id = t.category_id "
             "WHERE t.owner_id = $1::uuid AND t.status = 'posted' AND t.type = $2 AND c.kind = $2 AND NOT c.archived "
             "ORDER BY t.date DESC, t.created_at DESC LIMIT 1",
             owner,
@@ -155,7 +155,7 @@ std::optional<std::string> waiting_category(Txn& txn, const std::string& owner, 
         return id;
     }
     return first(txn.exec_params(
-        "SELECT id::text FROM money_categories WHERE owner_id = $1::uuid AND kind = $2 AND NOT archived "
+        "SELECT id::text FROM money.categories WHERE owner_id = $1::uuid AND kind = $2 AND NOT archived "
         "ORDER BY position, name LIMIT 1",
         owner,
         line.type));

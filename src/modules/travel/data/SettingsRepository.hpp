@@ -18,7 +18,7 @@ class SettingsRepository {
 public:
     std::optional<std::string> home(const std::string& owner) {
         return Database::get().execute_read([&](auto& txn) -> std::optional<std::string> {
-            auto r = txn.exec_params("SELECT home_country FROM travel_settings WHERE owner_id = $1::uuid", owner);
+            auto r = txn.exec_params("SELECT home_country FROM travel.settings WHERE owner_id = $1::uuid", owner);
             if (r.empty()) {
                 return std::nullopt;
             }
@@ -31,7 +31,7 @@ public:
             [&] {
                 return Database::get().execute_write([&](auto& txn) {
                     txn.exec_params(
-                        "INSERT INTO travel_settings (owner_id, home_country) VALUES ($1::uuid, $2) "
+                        "INSERT INTO travel.settings (owner_id, home_country) VALUES ($1::uuid, $2) "
                         "ON CONFLICT (owner_id) DO UPDATE SET home_country = EXCLUDED.home_country",
                         owner,
                         country);

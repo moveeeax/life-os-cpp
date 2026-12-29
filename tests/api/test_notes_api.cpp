@@ -62,9 +62,9 @@ protected:
         Database::get().execute_write([](auto& txn) {
             for (const char* id : {kAnna, kBoris}) {
                 const std::string o = id;
-                txn.exec_params("DELETE FROM notes WHERE owner_id = $1::uuid", o);
-                txn.exec_params("DELETE FROM task_items WHERE owner_id = $1::uuid", o);
-                txn.exec_params("DELETE FROM projects WHERE owner_id = $1::uuid", o);
+                txn.exec_params("DELETE FROM notes.notes WHERE owner_id = $1::uuid", o);
+                txn.exec_params("DELETE FROM tasks.items WHERE owner_id = $1::uuid", o);
+                txn.exec_params("DELETE FROM tasks.projects WHERE owner_id = $1::uuid", o);
                 txn.exec_params(
                     "INSERT INTO users (id, email, confirmed, role_id) "
                     "VALUES ($1::uuid, $2, TRUE, (SELECT id FROM roles ORDER BY id LIMIT 1)) "
@@ -236,7 +236,7 @@ constexpr const char* kUpdatedAtFormat = "to_char(updated_at, 'YYYY-MM-DD HH24:M
 // longer sets the column by hand.
 TEST_F(NotesApiTest, UpdatedAtMovesByTheTriggerAlone) {
     const auto id = body_of(add(kAnna, json{{"title", "Draft"}}))["data"]["id"].get<std::string>();
-    const std::string sql = std::string("SELECT ") + kUpdatedAtFormat + " FROM notes WHERE id = $1::uuid";
+    const std::string sql = std::string("SELECT ") + kUpdatedAtFormat + " FROM notes.notes WHERE id = $1::uuid";
     const std::string before = updated_at_of(sql, id);
     std::this_thread::sleep_for(std::chrono::milliseconds(2));
     auto edited = call(

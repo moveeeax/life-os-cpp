@@ -69,9 +69,9 @@ protected:
             return;
         Xiaomi::Service::install_for_testing(&transport);
         Database::get().execute_write([](auto& txn) {
-            txn.exec("TRUNCATE TABLE mi_accounts, sync_runs");
+            txn.exec("TRUNCATE TABLE health.mi_accounts, health.sync_runs");
             txn.exec("TRUNCATE TABLE health.source CASCADE");
-            txn.exec("TRUNCATE TABLE mi.raw_record");
+            txn.exec("TRUNCATE TABLE health.raw_record");
             for (const char* id : {kAnna, kBoris}) {
                 txn.exec_params(
                     "INSERT INTO users (id, email, confirmed, role_id) "
@@ -289,7 +289,7 @@ TEST_F(MiAccountApiTest, LinkingAgainReplacesTheTokenAfterReauth) {
 
     EXPECT_EQ(body_of(status(user(kAnna)))["data"]["status"], "ok");
     EXPECT_EQ(Repositories::MiAccountRepository(kTestKeyB64).load(kAnna)->pass_token, "TOKEN-AFTER-RELINK");
-    EXPECT_EQ(count("SELECT COUNT(*) FROM mi_accounts"), 1);
+    EXPECT_EQ(count("SELECT COUNT(*) FROM health.mi_accounts"), 1);
 }
 
 TEST_F(MiAccountApiTest, ARefusedLoginWithTheNewTokenStoresNothing) {
@@ -409,12 +409,12 @@ TEST_F(MiAccountApiTest, UnlinkKeepsOrDeletesTheData) {
 
     // A running sync blocks the unlink.
     Database::get().execute_write([](auto& txn) {
-        txn.exec("INSERT INTO sync_runs (status, xiaomi_user_id) VALUES ('running', '1234567890')");
+        txn.exec("INSERT INTO health.sync_runs (status, xiaomi_user_id) VALUES ('running', '1234567890')");
         return true;
     });
     EXPECT_EQ(unlink(user(kAnna))->statusCode(), k409Conflict);
     Database::get().execute_write([](auto& txn) {
-        txn.exec("TRUNCATE TABLE sync_runs");
+        txn.exec("TRUNCATE TABLE health.sync_runs");
         return true;
     });
 

@@ -27,7 +27,7 @@ namespace Repositories::Tasks {
 
 class ParseJobRepository : public JobRows::JobTable<ParseJobRepository> {
 public:
-    static constexpr const char* kTable = "task_parse_jobs";
+    static constexpr const char* kTable = "tasks.parse_jobs";
 
     /// @throws NotFound when @p note_id is not the owner's note.
     nlohmann::json create(const std::string& owner,
@@ -82,7 +82,8 @@ public:
                     }
                     // A concurrent request with the same key waits on the index and then finds its row.
                     auto r = txn.exec_params(
-                        "INSERT INTO task_parse_jobs (owner_id, text, hint_date, note_id, auto_apply, idempotency_key) "
+                        "INSERT INTO tasks.parse_jobs (owner_id, text, hint_date, note_id, auto_apply, "
+                        "idempotency_key) "
                         "VALUES ($1::uuid, $2, $3::date, $4::uuid, $5, $6) "
                         "ON CONFLICT (owner_id, idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING "
                         "RETURNING id::text",
@@ -115,7 +116,7 @@ public:
                                       const std::string& model,
                                       bool apply) {
         auto r = txn.exec_params(
-            "INSERT INTO task_parse_jobs (owner_id, text, hint_date, status, attempts, started_at, result, model, "
+            "INSERT INTO tasks.parse_jobs (owner_id, text, hint_date, status, attempts, started_at, result, model, "
             " auto_apply, finished_at) VALUES ($1::uuid, $2, $3::date, 'done', 1, now(), $4::jsonb, $5, $6, now()) "
             "RETURNING id::text",
             owner,
@@ -130,7 +131,7 @@ public:
     /// What the worker created for an applied job; the job reads as accepted from now on.
     template <typename Txn>
     static void mark_applied_in(Txn& txn, const std::string& id, const nlohmann::json& applied) {
-        txn.exec_params("UPDATE task_parse_jobs SET applied = $2::jsonb, accepted_at = now() WHERE id = $1::uuid",
+        txn.exec_params("UPDATE tasks.parse_jobs SET applied = $2::jsonb, accepted_at = now() WHERE id = $1::uuid",
                         id,
                         applied.dump());
     }
@@ -145,7 +146,7 @@ public:
         return Database::get().execute_read([&](auto& txn) -> std::optional<nlohmann::json> {
             auto r = txn.exec_params(
                 "SELECT json_build_object('owner_id', owner_id, 'text', text, 'hint_date', hint_date::text, "
-                " 'status', status) FROM task_parse_jobs WHERE id = $1::uuid",
+                " 'status', status) FROM tasks.parse_jobs WHERE id = $1::uuid",
                 id);
             if (r.empty()) {
                 return std::nullopt;
@@ -204,7 +205,7 @@ public:
             Database::get().execute_write([&](auto& txn) {
                 auto r = close(txn);
                 if (!r.empty() && r[0][1].template as<bool>()) {
-                    txn.exec_params("UPDATE task_parse_jobs SET applied = $2::jsonb WHERE id = $1::uuid",
+                    txn.exec_params("UPDATE tasks.parse_jobs SET applied = $2::jsonb WHERE id = $1::uuid",
                                     id,
                                     nlohmann::json{{"error", "apply_failed"}}.dump());
                 }
@@ -223,7 +224,7 @@ public:
             [&] {
                 return Database::get().execute_write([&](auto& txn) {
                     auto marked = txn.exec_params(
-                        "UPDATE task_parse_jobs SET accepted_at = now() WHERE owner_id = $1::uuid AND id = $2::uuid "
+                        "UPDATE tasks.parse_jobs SET accepted_at = now() WHERE owner_id = $1::uuid AND id = $2::uuid "
                         " AND status = 'done' AND accepted_at IS NULL RETURNING id",
                         owner,
                         id);
@@ -247,7 +248,7 @@ public:
     template <typename Txn>
     static std::optional<std::string> note_in(Txn& txn, const std::string& owner, const std::string& id) {
         auto r = txn.exec_params(
-            "SELECT note_id::text FROM task_parse_jobs WHERE owner_id = $1::uuid AND id = $2::uuid "
+            "SELECT note_id::text FROM tasks.parse_jobs WHERE owner_id = $1::uuid AND id = $2::uuid "
             " AND note_id IS NOT NULL",
             owner,
             id);
@@ -268,7 +269,7 @@ private:
                 " " SQL_ISO_UTC("accepted_at") " AS accepted_at, "
                 " " SQL_ISO_UTC("created_at") " AS created_at, "
                 " " SQL_ISO_UTC("finished_at") " AS finished_at "
-                " FROM task_parse_jobs WHERE owner_id = $1::uuid AND id = $2::uuid) t",
+                " FROM tasks.parse_jobs WHERE owner_id = $1::uuid AND id = $2::uuid) t",
             owner,
             id);
         if (r.empty()) {

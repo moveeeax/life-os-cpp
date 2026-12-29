@@ -104,7 +104,7 @@ private:
     nlohmann::json start_once(const std::string& owner, const std::optional<std::string>& routine_id) {
         return Database::get().execute_write([&](auto& txn) {
             auto active = txn.exec_params(
-                "SELECT id::text FROM workout_sessions WHERE owner_id = $1::uuid "
+                "SELECT id::text FROM health.workout_sessions WHERE owner_id = $1::uuid "
                 "AND finished_at IS NULL",
                 owner);
             if (!active.empty()) {
@@ -112,26 +112,27 @@ private:
             }
             if (routine_id) {
                 auto routine = txn.exec_params(
-                    "SELECT 1 FROM routines WHERE id = $2::uuid AND owner_id = $1::uuid", owner, *routine_id);
+                    "SELECT 1 FROM health.routines WHERE id = $2::uuid AND owner_id = $1::uuid", owner, *routine_id);
                 if (routine.empty()) {
                     throw RoutineNotFound();
                 }
             }
             auto r = txn.exec_params(
                 "WITH s AS ("
-                " INSERT INTO workout_sessions (owner_id, routine_id, name, bodyweight_kg) "
+                " INSERT INTO health.workout_sessions (owner_id, routine_id, name, bodyweight_kg) "
                 " VALUES ($1::uuid, $2::uuid, "
-                "  COALESCE((SELECT name FROM routines WHERE id = $2::uuid AND owner_id = $1::uuid), ''), "
+                "  COALESCE((SELECT name FROM health.routines WHERE id = $2::uuid AND owner_id = $1::uuid), ''), "
                 "  (SELECT weight_kg FROM health.body_measurements "
-                "    WHERE user_id = (SELECT xiaomi_user_id FROM mi_accounts WHERE owner_id = $1::uuid) "
+                "    WHERE user_id = (SELECT xiaomi_user_id FROM health.mi_accounts WHERE owner_id = $1::uuid) "
                 "    ORDER BY timestamp DESC LIMIT 1)) "
                 " RETURNING id), "
                 "x AS ("
-                " INSERT INTO session_exercises (session_id, exercise_id, position, target_sets, target_reps_min, "
+                " INSERT INTO health.session_exercises (session_id, exercise_id, position, target_sets, "
+                "target_reps_min, "
                 "  target_reps_max, target_duration_seconds, rest_seconds, note) "
                 " SELECT s.id, re.exercise_id, re.position, re.target_sets, re.target_reps_min, re.target_reps_max, "
                 "  re.target_duration_seconds, re.rest_seconds, re.note "
-                " FROM s JOIN routine_exercises re ON re.routine_id = $2::uuid) "
+                " FROM s JOIN health.routine_exercises re ON re.routine_id = $2::uuid) "
                 "SELECT id::text FROM s",
                 owner,
                 routine_id);
@@ -150,7 +151,7 @@ public:
     std::optional<nlohmann::json> active(const std::string& owner) {
         return Database::get().execute_read([&](auto& txn) -> std::optional<nlohmann::json> {
             auto r = txn.exec_params(
-                "SELECT id::text FROM workout_sessions WHERE owner_id = $1::uuid "
+                "SELECT id::text FROM health.workout_sessions WHERE owner_id = $1::uuid "
                 "AND finished_at IS NULL",
                 owner);
             if (r.empty()) {
@@ -170,8 +171,9 @@ public:
                     iso("s.started_at") + " AS started_at, " + iso("s.finished_at") +
                     " AS finished_at, "
                     "  s.health_status, s.hr_avg, s.hr_max, s.band_calories_kcal, "
-                    "  (SELECT COUNT(*) FROM session_exercises se WHERE se.session_id = s.id) AS exercise_count, "
-                    "  (SELECT COUNT(*) FROM workout_sets ws JOIN session_exercises se "
+                    "  (SELECT COUNT(*) FROM health.session_exercises se WHERE se.session_id = s.id) AS "
+                    "exercise_count, "
+                    "  (SELECT COUNT(*) FROM health.workout_sets ws JOIN health.session_exercises se "
                     "    ON se.id = ws.session_exercise_id "
                     "   WHERE se.session_id = s.id AND ws.kind = 'work') AS set_count, "
                     // Volume: reps x load over work sets; a bodyweight exercise adds the
@@ -179,17 +181,17 @@ public:
                     "  (SELECT COALESCE(SUM(ws.reps * (COALESCE(ws.weight_kg, 0) + "
                     "     CASE WHEN e.tracking_mode = 'bodyweight_reps' THEN COALESCE(s.bodyweight_kg, 0) "
                     "          ELSE 0 END)), 0) "
-                    "   FROM workout_sets ws JOIN session_exercises se ON se.id = ws.session_exercise_id "
-                    "   JOIN exercises e ON e.id = se.exercise_id "
+                    "   FROM health.workout_sets ws JOIN health.session_exercises se ON se.id = ws.session_exercise_id "
+                    "   JOIN health.exercises e ON e.id = se.exercise_id "
                     "   WHERE se.session_id = s.id AND ws.kind = 'work' AND ws.reps IS NOT NULL) AS volume_kg "
-                    " FROM workout_sessions s WHERE s.owner_id = $1::uuid AND s.finished_at IS NOT NULL "
+                    " FROM health.workout_sessions s WHERE s.owner_id = $1::uuid AND s.finished_at IS NOT NULL "
                     " ORDER BY s.started_at DESC LIMIT $2 OFFSET $3) t",
                 owner,
                 limit,
                 offset);
             out.rows = nlohmann::json::parse(agg[0][0].template as<std::string>());
             auto total = txn.exec_params(
-                "SELECT COUNT(*) FROM workout_sessions WHERE owner_id = $1::uuid "
+                "SELECT COUNT(*) FROM health.workout_sessions WHERE owner_id = $1::uuid "
                 "AND finished_at IS NOT NULL",
                 owner);
             out.total = total[0][0].template as<long>();
@@ -208,7 +210,7 @@ public:
             [&] {
                 return Database::get().execute_write([&](auto& txn) {
                     auto r = txn.exec_params(
-                        "UPDATE workout_sessions SET "
+                        "UPDATE health.workout_sessions SET "
                         " name = COALESCE($3, name), note = COALESCE($4, note), "
                         " started_at = COALESCE($5::timestamptz, started_at), "
                         " finished_at = COALESCE($6::timestamptz, "
@@ -237,7 +239,9 @@ public:
     void remove(const std::string& owner, const std::string& id) {
         Database::get().execute_write([&](auto& txn) {
             auto r = txn.exec_params(
-                "DELETE FROM workout_sessions WHERE id = $2::uuid AND owner_id = $1::uuid RETURNING id", owner, id);
+                "DELETE FROM health.workout_sessions WHERE id = $2::uuid AND owner_id = $1::uuid RETURNING id",
+                owner,
+                id);
             if (r.empty()) {
                 throw SessionNotFound();
             }
@@ -252,15 +256,15 @@ public:
     nlohmann::json add_exercise(const std::string& owner, const std::string& id, const std::string& exercise_id) {
         return Database::get().execute_write([&](auto& txn) {
             auto session = txn.exec_params(
-                "SELECT 1 FROM workout_sessions WHERE id = $2::uuid AND owner_id = $1::uuid", owner, id);
+                "SELECT 1 FROM health.workout_sessions WHERE id = $2::uuid AND owner_id = $1::uuid", owner, id);
             if (session.empty()) {
                 throw SessionNotFound();
             }
             auto r = txn.exec_params(
-                "INSERT INTO session_exercises (session_id, exercise_id, position) "
+                "INSERT INTO health.session_exercises (session_id, exercise_id, position) "
                 "SELECT $2::uuid, e.id, "
-                " COALESCE((SELECT MAX(position) FROM session_exercises WHERE session_id = $2::uuid), 0) + 1 "
-                "FROM exercises e WHERE e.id = $3 AND (e.source = 'library' OR e.owner_id = $1::uuid) "
+                " COALESCE((SELECT MAX(position) FROM health.session_exercises WHERE session_id = $2::uuid), 0) + 1 "
+                "FROM health.exercises e WHERE e.id = $3 AND (e.source = 'library' OR e.owner_id = $1::uuid) "
                 "RETURNING id",
                 owner,
                 id,
@@ -278,7 +282,7 @@ public:
                                    const std::string& session_exercise_id) {
         return Database::get().execute_write([&](auto& txn) {
             auto r = txn.exec_params(
-                "DELETE FROM session_exercises se USING workout_sessions s "
+                "DELETE FROM health.session_exercises se USING health.workout_sessions s "
                 "WHERE se.id = $3::uuid AND se.session_id = $2::uuid AND s.id = se.session_id "
                 "AND s.owner_id = $1::uuid RETURNING se.id",
                 owner,
@@ -302,10 +306,10 @@ public:
             [&] {
                 return Database::get().execute_write([&](auto& txn) {
                     auto r = txn.exec_params(
-                        "INSERT INTO workout_sets (id, session_exercise_id, position, kind, weight_kg, reps, "
+                        "INSERT INTO health.workout_sets (id, session_exercise_id, position, kind, weight_kg, reps, "
                         " duration_seconds, distance_m, rpe, completed_at) "
                         "SELECT $1::uuid, se.id, $4, $5, $6, $7, $8, $9, $10, COALESCE($11::timestamptz, now()) "
-                        "FROM session_exercises se JOIN workout_sessions ws ON ws.id = se.session_id "
+                        "FROM health.session_exercises se JOIN health.workout_sessions ws ON ws.id = se.session_id "
                         "WHERE se.id = $3::uuid AND ws.owner_id = $2::uuid "
                         "ON CONFLICT (id) DO UPDATE SET position = EXCLUDED.position, kind = EXCLUDED.kind, "
                         " weight_kg = EXCLUDED.weight_kg, reps = EXCLUDED.reps, "
@@ -341,7 +345,7 @@ public:
     void remove_set(const std::string& owner, const std::string& set_id) {
         Database::get().execute_write([&](auto& txn) {
             auto r = txn.exec_params(
-                "DELETE FROM workout_sets w USING session_exercises se, workout_sessions s "
+                "DELETE FROM health.workout_sets w USING health.session_exercises se, health.workout_sessions s "
                 "WHERE w.id = $2::uuid AND se.id = w.session_exercise_id AND s.id = se.session_id "
                 "AND s.owner_id = $1::uuid RETURNING w.id",
                 owner,
@@ -374,9 +378,9 @@ public:
                     " 'latest_sample_at', (SELECT " +
                     iso("MAX(timestamp)") +
                     " FROM health.heart_rate_samples WHERE user_id = acc.id)) "
-                    "FROM workout_sessions s "
+                    "FROM health.workout_sessions s "
                     // The band data of the session's owner; no link, no samples.
-                    "LEFT JOIN LATERAL (SELECT xiaomi_user_id AS id FROM mi_accounts "
+                    "LEFT JOIN LATERAL (SELECT xiaomi_user_id AS id FROM health.mi_accounts "
                     "  WHERE owner_id = s.owner_id) acc ON true "
                     "WHERE s.id = $2::uuid AND s.owner_id = $1::uuid",
                 owner,
@@ -421,7 +425,7 @@ public:
                 "   WHERE user_id = acc.id AND timestamp > now() - interval '30 days'), "
                 " 'bodyweight_kg', (SELECT weight_kg FROM health.body_measurements WHERE user_id = acc.id "
                 "   ORDER BY timestamp DESC LIMIT 1)) "
-                "FROM (SELECT (SELECT xiaomi_user_id FROM mi_accounts WHERE owner_id = $1::uuid) AS id) acc",
+                "FROM (SELECT (SELECT xiaomi_user_id FROM health.mi_accounts WHERE owner_id = $1::uuid) AS id) acc",
                 owner);
             return nlohmann::json::parse(r[0][0].template as<std::string>());
         });
@@ -487,8 +491,8 @@ private:
     static constexpr const char* kReconcileHead =
         "WITH cand AS ("
         " SELECT s.id, s.started_at, s.finished_at, "
-        "  (SELECT m.xiaomi_user_id FROM mi_accounts m WHERE m.owner_id = s.owner_id) AS acct "
-        " FROM workout_sessions s "
+        "  (SELECT m.xiaomi_user_id FROM health.mi_accounts m WHERE m.owner_id = s.owner_id) AS acct "
+        " FROM health.workout_sessions s "
         " WHERE s.finished_at IS NOT NULL AND ";
     static constexpr const char* kReconcileTail =
         "), "
@@ -508,7 +512,7 @@ private:
         "       > EXTRACT(EPOCH FROM (c.finished_at - c.started_at)) "
         " ORDER BY c.id, LEAST(c.finished_at, w.end_at) - GREATEST(c.started_at, w.start_at) DESC, "
         "  w.workout_id) "
-        "UPDATE workout_sessions s SET "
+        "UPDATE health.workout_sessions s SET "
         " hr_samples = hr.n, "
         " hr_avg = COALESCE(band.avg_heart_rate_bpm, hr.avg_bpm), "
         " hr_max = COALESCE(band.max_heart_rate_bpm, hr.max_bpm), "
@@ -549,22 +553,22 @@ private:
                 "        ws.distance_m, ws.rpe, " +
                 iso("ws.completed_at") +
                 " AS completed_at "
-                "       FROM workout_sets ws WHERE ws.session_exercise_id = se.id) y), '[]'::json) AS sets, "
+                "       FROM health.workout_sets ws WHERE ws.session_exercise_id = se.id) y), '[]'::json) AS sets, "
                 // The sets of the latest earlier finished session that logged this
                 // exercise: what the page pre-fills weight and reps from.
                 "     COALESCE((SELECT json_agg(p ORDER BY p.position) FROM ("
                 "       SELECT ws.position, ws.kind, ws.weight_kg, ws.reps, ws.duration_seconds, "
                 "        ws.distance_m, ws.rpe "
-                "       FROM workout_sets ws WHERE ws.session_exercise_id = ("
-                "        SELECT se2.id FROM session_exercises se2 "
-                "        JOIN workout_sessions s2 ON s2.id = se2.session_id "
+                "       FROM health.workout_sets ws WHERE ws.session_exercise_id = ("
+                "        SELECT se2.id FROM health.session_exercises se2 "
+                "        JOIN health.workout_sessions s2 ON s2.id = se2.session_id "
                 "        WHERE se2.exercise_id = se.exercise_id AND s2.owner_id = s.owner_id "
                 "         AND s2.finished_at IS NOT NULL AND s2.started_at < s.started_at "
-                "         AND EXISTS (SELECT 1 FROM workout_sets w3 WHERE w3.session_exercise_id = se2.id) "
+                "         AND EXISTS (SELECT 1 FROM health.workout_sets w3 WHERE w3.session_exercise_id = se2.id) "
                 "        ORDER BY s2.started_at DESC LIMIT 1)) p), '[]'::json) AS previous_sets "
-                "    FROM session_exercises se JOIN exercises e ON e.id = se.exercise_id "
+                "    FROM health.session_exercises se JOIN health.exercises e ON e.id = se.exercise_id "
                 "    WHERE se.session_id = s.id) x), '[]'::json) AS exercises "
-                " FROM workout_sessions s WHERE s.id = $2::uuid AND s.owner_id = $1::uuid) t",
+                " FROM health.workout_sessions s WHERE s.id = $2::uuid AND s.owner_id = $1::uuid) t",
             owner,
             id);
         if (r.empty()) {

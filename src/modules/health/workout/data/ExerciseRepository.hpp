@@ -76,20 +76,20 @@ public:
         Page out;
         const std::string q = escape_like(f.q);
         Database::get().execute_read([&](auto& txn) {
-            auto agg =
-                txn.exec_params("SELECT COALESCE(json_agg(t), '[]'::json) FROM (SELECT " + std::string(kColumns) +
-                                    " FROM exercises e " + kWhere + " ORDER BY e.name, e.id LIMIT $8 OFFSET $9) t",
-                                owner,
-                                q,
-                                f.muscle,
-                                f.equipment,
-                                f.category,
-                                f.source,
-                                f.include_archived,
-                                limit,
-                                offset);
+            auto agg = txn.exec_params("SELECT COALESCE(json_agg(t), '[]'::json) FROM (SELECT " +
+                                           std::string(kColumns) + " FROM health.exercises e " + kWhere +
+                                           " ORDER BY e.name, e.id LIMIT $8 OFFSET $9) t",
+                                       owner,
+                                       q,
+                                       f.muscle,
+                                       f.equipment,
+                                       f.category,
+                                       f.source,
+                                       f.include_archived,
+                                       limit,
+                                       offset);
             out.rows = nlohmann::json::parse(agg[0][0].template as<std::string>());
-            auto total = txn.exec_params("SELECT COUNT(*) FROM exercises e " + std::string(kWhere),
+            auto total = txn.exec_params("SELECT COUNT(*) FROM health.exercises e " + std::string(kWhere),
                                          owner,
                                          q,
                                          f.muscle,
@@ -113,7 +113,7 @@ public:
     nlohmann::json create(const std::string& owner, const NewExercise& e) {
         return Database::get().execute_write([&](auto& txn) {
             auto r = txn.exec_params(
-                "INSERT INTO exercises (id, source, owner_id, name, category, equipment, primary_muscles, "
+                "INSERT INTO health.exercises (id, source, owner_id, name, category, equipment, primary_muscles, "
                 "secondary_muscles, instructions, tracking_mode) "
                 "VALUES ('custom_' || replace(gen_random_uuid()::text, '-', ''), 'custom', $1::uuid, $2, $3, "
                 "NULLIF($4, ''), ARRAY(SELECT json_array_elements_text($5::json)), "
@@ -142,7 +142,7 @@ public:
     nlohmann::json update(const std::string& owner, const std::string& id, const Patch& p, bool may_edit_library) {
         return Database::get().execute_write([&](auto& txn) {
             auto src = txn.exec_params(
-                "SELECT source FROM exercises WHERE id = $2 AND (source = 'library' OR owner_id = $1::uuid)",
+                "SELECT source FROM health.exercises WHERE id = $2 AND (source = 'library' OR owner_id = $1::uuid)",
                 owner,
                 id);
             if (src.empty()) {
@@ -158,7 +158,7 @@ public:
                                       "only tracking_mode and archived can be changed on a library exercise");
             }
             txn.exec_params(
-                "UPDATE exercises SET "
+                "UPDATE health.exercises SET "
                 "name = COALESCE($3, name), category = COALESCE($4, category), "
                 "equipment = CASE WHEN $5::text IS NULL THEN equipment ELSE NULLIF($5, '') END, "
                 "primary_muscles = CASE WHEN $6::text IS NULL THEN primary_muscles "
@@ -202,7 +202,7 @@ private:
     static std::optional<nlohmann::json> find_in(Txn& txn, const std::string& owner, const std::string& id) {
         return Repositories::JsonRows::one(txn,
                                            "SELECT " + std::string(kColumns) +
-                                               " FROM exercises e WHERE e.id = $2 "
+                                               " FROM health.exercises e WHERE e.id = $2 "
                                                "AND (e.source = 'library' OR e.owner_id = $1::uuid)",
                                            owner,
                                            id);

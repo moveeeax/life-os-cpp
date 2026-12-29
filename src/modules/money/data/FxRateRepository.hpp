@@ -30,7 +30,7 @@ public:
         Database::get().execute_write([&](auto& txn) {
             for (const auto& [quote, rate] : per_usd) {
                 txn.exec_params(
-                    "INSERT INTO money_fx_rates (date, quote, per_usd) VALUES ($1::date, $2, $3) "
+                    "INSERT INTO money.fx_rates (date, quote, per_usd) VALUES ($1::date, $2, $3) "
                     "ON CONFLICT (date, quote) DO UPDATE SET per_usd = EXCLUDED.per_usd, fetched_at = now()",
                     date,
                     quote,
@@ -46,7 +46,7 @@ public:
         }
         return Database::get().execute_read([&](auto& txn) -> std::optional<Rate> {
             auto r = txn.exec_params(
-                "SELECT to_char(date, 'YYYY-MM-DD'), per_usd FROM money_fx_rates WHERE quote = $2 AND date <= $1::date "
+                "SELECT to_char(date, 'YYYY-MM-DD'), per_usd FROM money.fx_rates WHERE quote = $2 AND date <= $1::date "
                 "ORDER BY date DESC LIMIT 1",
                 date,
                 quote);
@@ -59,7 +59,7 @@ public:
 
     bool has_day(const std::string& date) {
         return Database::get().execute_read([&](auto& txn) {
-            auto r = txn.exec_params("SELECT 1 FROM money_fx_rates WHERE date = $1::date LIMIT 1", date);
+            auto r = txn.exec_params("SELECT 1 FROM money.fx_rates WHERE date = $1::date LIMIT 1", date);
             return !r.empty();
         });
     }
@@ -86,11 +86,11 @@ public:
         codes += "}";
         return Database::get().execute_read([&](auto& txn) {
             auto r = txn.exec_params(
-                "WITH want AS (SELECT DISTINCT quote FROM money_fx_rates WHERE quote = ANY($3::text[])) "
+                "WITH want AS (SELECT DISTINCT quote FROM money.fx_rates WHERE quote = ANY($3::text[])) "
                 "SELECT to_char(d, 'YYYY-MM-DD') FROM generate_series($1::date, $2::date, interval '1 day') AS d "
-                "WHERE NOT EXISTS (SELECT 1 FROM money_fx_rates r WHERE r.date = d::date) "
+                "WHERE NOT EXISTS (SELECT 1 FROM money.fx_rates r WHERE r.date = d::date) "
                 "   OR EXISTS (SELECT 1 FROM want w WHERE NOT EXISTS ("
-                "        SELECT 1 FROM money_fx_rates r WHERE r.date = d::date AND r.quote = w.quote)) "
+                "        SELECT 1 FROM money.fx_rates r WHERE r.date = d::date AND r.quote = w.quote)) "
                 "ORDER BY d",
                 from,
                 to,
@@ -108,7 +108,7 @@ public:
     std::set<std::string> quotes_needed() {
         return Database::get().execute_read([&](auto& txn) {
             std::set<std::string> out{"USD", "EUR", "KZT", "RUB"};
-            auto r = txn.exec("SELECT DISTINCT code FROM money_currencies WHERE NOT archived");
+            auto r = txn.exec("SELECT DISTINCT code FROM money.currencies WHERE NOT archived");
             for (const auto& row : r) {
                 out.insert(row[0].template as<std::string>());
             }

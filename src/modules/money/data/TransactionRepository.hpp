@@ -162,7 +162,7 @@ public:
                                 f.offset);
             out.rows = nlohmann::json::parse(rows[0][0].template as<std::string>());
             auto total = txn.exec_params(
-                "SELECT COUNT(*) FROM money_transactions t JOIN money_accounts a ON a.id = t.account_id WHERE " + where,
+                "SELECT COUNT(*) FROM money.transactions t JOIN money.accounts a ON a.id = t.account_id WHERE " + where,
                 owner,
                 f.from,
                 f.to,
@@ -232,7 +232,7 @@ public:
                     }
                     const std::string merchant = p.merchant.value_or((*row)["merchant"].get<std::string>());
                     txn.exec_params(
-                        "UPDATE money_transactions SET date = COALESCE($3::date, date), "
+                        "UPDATE money.transactions SET date = COALESCE($3::date, date), "
                         " time = CASE WHEN $4::boolean THEN $5::time ELSE time END, "
                         " account_id = COALESCE($6::uuid, account_id), amount = COALESCE($7, amount), "
                         " category_id = COALESCE($8::uuid, category_id), merchant = $9, merchant_key = $10, "
@@ -274,7 +274,7 @@ public:
     void remove(const std::string& owner, const std::string& id) {
         Database::get().execute_write([&](auto& txn) {
             auto r = txn.exec_params(
-                "DELETE FROM money_transactions WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id", owner, id);
+                "DELETE FROM money.transactions WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id", owner, id);
             if (r.empty()) {
                 throw NotFound("money_transaction");
             }
@@ -285,7 +285,7 @@ public:
     nlohmann::json confirm(const std::string& owner, const std::string& id) {
         return Database::get().execute_write([&](auto& txn) {
             auto r = txn.exec_params(
-                "UPDATE money_transactions SET status = 'posted' "
+                "UPDATE money.transactions SET status = 'posted' "
                 "WHERE owner_id = $1::uuid AND id = $2::uuid AND status = 'pending' RETURNING id",
                 owner,
                 id);
@@ -304,7 +304,7 @@ public:
         return Database::get().execute_read([&](auto& txn) {
             auto r = txn.exec_params(
                 "SELECT COALESCE(json_agg(t), '[]'::json) FROM (SELECT " + kColumns +
-                    ", EXISTS (SELECT 1 FROM money_transactions d WHERE d.owner_id = t.owner_id AND d.status = "
+                    ", EXISTS (SELECT 1 FROM money.transactions d WHERE d.owner_id = t.owner_id AND d.status = "
                     "'posted' "
                     "   AND d.account_id = t.account_id AND d.amount = t.amount AND d.type = t.type "
                     "   AND d.date BETWEEN t.date - 1 AND t.date + 1) AS possible_duplicate" +
@@ -323,9 +323,9 @@ public:
                 "SELECT COALESCE(json_agg(t), '[]'::json) FROM (SELECT to_char(t.date, 'YYYY-MM-DD') AS date, "
                 " a.currency, t.type, c.id::text AS category_id, COALESCE(c.kind, '') AS category_kind, "
                 " COALESCE(c.flexibility, 'variable') AS flexibility, t.merchant_key, t.amount "
-                " FROM money_transactions t JOIN money_accounts a ON a.id = t.account_id "
-                " LEFT JOIN money_transactions o ON o.id = t.adjusts_id "
-                " LEFT JOIN money_categories c ON c.id = CASE WHEN t.type <> 'fx_adjustment' THEN t.category_id "
+                " FROM money.transactions t JOIN money.accounts a ON a.id = t.account_id "
+                " LEFT JOIN money.transactions o ON o.id = t.adjusts_id "
+                " LEFT JOIN money.categories c ON c.id = CASE WHEN t.type <> 'fx_adjustment' THEN t.category_id "
                 "   WHEN o.type = 'expense' THEN o.category_id END "
                 " WHERE t.owner_id = $1::uuid AND t.status = 'posted' AND t.date BETWEEN $2::date AND $3::date "
                 " ORDER BY t.date, t.created_at, t.id) t",
@@ -341,7 +341,7 @@ public:
         return Database::get().execute_read([&](auto& txn) {
             std::vector<std::string> out;
             auto r = txn.exec_params(
-                "SELECT DISTINCT merchant_key FROM money_transactions WHERE owner_id = $1::uuid AND status = 'posted' "
+                "SELECT DISTINCT merchant_key FROM money.transactions WHERE owner_id = $1::uuid AND status = 'posted' "
                 " AND merchant_key <> '' AND date < $2::date",
                 owner,
                 date);
@@ -362,15 +362,15 @@ private:
         " t.account_id, a.currency, t.amount, t.category_id, t.merchant, t.merchant_key, t.name, "
         " t.receipt_amount, t.receipt_currency, t.fx_note, t.adjusts_id, t.trip, t.note, t.source, t.status, "
         " t.external_id, "
-        " t.amount + COALESCE((SELECT SUM(j.amount) FROM money_transactions j WHERE j.adjusts_id = t.id "
+        " t.amount + COALESCE((SELECT SUM(j.amount) FROM money.transactions j WHERE j.adjusts_id = t.id "
         "   AND (j.status = 'posted' OR t.status = 'pending')), 0) "
         "   AS final_amount, "
         " COALESCE((SELECT json_agg(json_build_object('id', j.id, 'date', to_char(j.date, 'YYYY-MM-DD'), "
         "   'amount', j.amount, 'note', j.note, 'status', j.status) ORDER BY j.date, j.created_at) "
-        "   FROM money_transactions j WHERE j.adjusts_id = t.id), '[]'::json) AS adjustments, "
+        "   FROM money.transactions j WHERE j.adjusts_id = t.id), '[]'::json) AS adjustments, "
         " " SQL_ISO_UTC("t.created_at") " AS created_at, "
         " " SQL_ISO_UTC("t.updated_at") " AS updated_at";
-    inline static const std::string kFrom = " FROM money_transactions t JOIN money_accounts a ON a.id = t.account_id";
+    inline static const std::string kFrom = " FROM money.transactions t JOIN money.accounts a ON a.id = t.account_id";
     inline static const std::string kSelect = "SELECT " + kColumns + kFrom;
 
     template <typename Txn>
@@ -416,7 +416,7 @@ private:
                 throw Invariant("an adjustment needs the row it adjusts");
             }
             auto orig = txn.exec_params(
-                "SELECT account_id::text, type FROM money_transactions WHERE owner_id = $1::uuid AND id = $2::uuid",
+                "SELECT account_id::text, type FROM money.transactions WHERE owner_id = $1::uuid AND id = $2::uuid",
                 owner,
                 *in.adjusts_id);
             if (orig.empty()) {
@@ -449,7 +449,7 @@ private:
             }
         }
         auto r = txn.exec_params(
-            "INSERT INTO money_transactions (owner_id, type, date, time, account_id, amount, category_id, merchant, "
+            "INSERT INTO money.transactions (owner_id, type, date, time, account_id, amount, category_id, merchant, "
             " merchant_key, name, receipt_amount, receipt_currency, fx_note, adjusts_id, trip, note, source, status, "
             " external_id) VALUES ($1::uuid, $2, $3::date, $4::time, $5::uuid, $6, $7::uuid, $8, $9, $10, $11, $12, "
             "$13, "
@@ -488,13 +488,13 @@ private:
             return;
         }
         txn.exec_params(
-            "INSERT INTO money_merchants (owner_id, merchant_key, display_name, category_id, account_id, times, "
+            "INSERT INTO money.merchants (owner_id, merchant_key, display_name, category_id, account_id, times, "
             "last_seen) "
             "VALUES ($1::uuid, $2, $3, $4::uuid, $5::uuid, 1, $6::date) "
             "ON CONFLICT (owner_id, merchant_key) DO UPDATE SET display_name = EXCLUDED.display_name, "
-            " category_id = COALESCE(EXCLUDED.category_id, money_merchants.category_id), "
-            " account_id = EXCLUDED.account_id, times = money_merchants.times + 1, "
-            " last_seen = GREATEST(money_merchants.last_seen, EXCLUDED.last_seen)",
+            " category_id = COALESCE(EXCLUDED.category_id, merchants.category_id), "
+            " account_id = EXCLUDED.account_id, times = merchants.times + 1, "
+            " last_seen = GREATEST(merchants.last_seen, EXCLUDED.last_seen)",
             owner,
             key,
             row["merchant"].get<std::string>(),

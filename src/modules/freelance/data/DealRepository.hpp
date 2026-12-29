@@ -56,7 +56,7 @@ public:
             [&] {
                 return Database::get().execute_write([&](auto& txn) {
                     auto r = txn.exec_params(
-                        "INSERT INTO practice_deals (owner_id, client_id, title, stage, value, currency, start_date, "
+                        "INSERT INTO freelance.deals (owner_id, client_id, title, stage, value, currency, start_date, "
                         " end_date, note) "
                         "VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7::date, $8::date, $9) RETURNING id::text",
                         owner,
@@ -82,7 +82,7 @@ public:
     template <typename Txn>
     static std::optional<std::string> client_in(Txn& txn, const std::string& owner, const std::string& id) {
         auto r = txn.exec_params(
-            "SELECT client_id::text FROM practice_deals WHERE owner_id = $1::uuid AND id = $2::uuid", owner, id);
+            "SELECT client_id::text FROM freelance.deals WHERE owner_id = $1::uuid AND id = $2::uuid", owner, id);
         if (r.empty()) {
             return std::nullopt;
         }
@@ -99,7 +99,7 @@ public:
             [&] {
                 return Database::get().execute_write([&](auto& txn) {
                     auto r = txn.exec_params(
-                        "UPDATE practice_deals SET client_id = COALESCE($3::uuid, client_id), "
+                        "UPDATE freelance.deals SET client_id = COALESCE($3::uuid, client_id), "
                         " title = COALESCE($4, title), stage = COALESCE($5, stage), "
                         " value = CASE WHEN $6::boolean THEN $7 ELSE value END, "
                         " currency = CASE WHEN $8::boolean THEN $9 ELSE currency END, "
@@ -126,7 +126,7 @@ public:
                     }
                     if (p.client_id) {
                         txn.exec_params(
-                            "UPDATE practice_entries SET client_id = $3::uuid "
+                            "UPDATE freelance.entries SET client_id = $3::uuid "
                             "WHERE owner_id = $1::uuid AND deal_id = $2::uuid AND client_id IS DISTINCT FROM $3::uuid",
                             owner,
                             id,
@@ -141,8 +141,9 @@ public:
     /// Its entries stay, unlinked. @throws NotFound.
     void remove(const std::string& owner, const std::string& id) {
         Database::get().execute_write([&](auto& txn) {
-            if (txn.exec_params(
-                       "DELETE FROM practice_deals WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id", owner, id)
+            if (txn.exec_params("DELETE FROM freelance.deals WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id",
+                                owner,
+                                id)
                     .empty()) {
                 throw NotFound("deal");
             }
@@ -155,7 +156,7 @@ public:
             return Repositories::JsonRows::many(
                 txn,
                 "SELECT " + std::string(kColumns) +
-                    " FROM practice_deals d WHERE d.owner_id = $1::uuid AND ($2 = '' OR d.stage = $2) "
+                    " FROM freelance.deals d WHERE d.owner_id = $1::uuid AND ($2 = '' OR d.stage = $2) "
                     " AND ($3 = '' OR d.client_id = NULLIF($3, '')::uuid) "
                     " ORDER BY array_position(ARRAY['lead', 'negotiation', 'active', 'done', 'lost'], d.stage), "
                     " d.updated_at DESC",
@@ -167,23 +168,24 @@ public:
 
 private:
     static constexpr const char* kColumns =
-        "d.id, d.client_id, (SELECT c.name FROM practice_clients c WHERE c.id = d.client_id) AS client_name, "
+        "d.id, d.client_id, (SELECT c.name FROM freelance.clients c WHERE c.id = d.client_id) AS client_name, "
         " d.title, d.stage, d.value, d.currency, to_char(d.start_date, 'YYYY-MM-DD') AS start_date, "
         " to_char(d.end_date, 'YYYY-MM-DD') AS end_date, d.note, "
         " 0 AS open_tasks, "
         " (SELECT COALESCE(json_agg(x ORDER BY x.currency), '[]'::json) FROM (SELECT e.currency, "
-        "   SUM(e.amount) AS amount FROM practice_entries e WHERE e.deal_id = d.id AND e.kind = 'income' "
+        "   SUM(e.amount) AS amount FROM freelance.entries e WHERE e.deal_id = d.id AND e.kind = 'income' "
         "   GROUP BY e.currency) x) AS received, "
         " " SQL_ISO_UTC("d.created_at") " AS created_at, "
         " " SQL_ISO_UTC("d.updated_at") " AS updated_at";
 
     template <typename Txn>
     static std::optional<nlohmann::json> find_in(Txn& txn, const std::string& owner, const std::string& id) {
-        return Repositories::JsonRows::one(txn,
-                                           "SELECT " + std::string(kColumns) +
-                                               " FROM practice_deals d WHERE d.owner_id = $1::uuid AND d.id = $2::uuid",
-                                           owner,
-                                           id);
+        return Repositories::JsonRows::one(
+            txn,
+            "SELECT " + std::string(kColumns) +
+                " FROM freelance.deals d WHERE d.owner_id = $1::uuid AND d.id = $2::uuid",
+            owner,
+            id);
     }
 };
 

@@ -65,10 +65,10 @@ public:
             [&] {
                 return Database::get().execute_write([&](auto& txn) {
                     auto r = txn.exec_params(
-                        "INSERT INTO projects (owner_id, kind, name, code, description, link, status, platform, "
+                        "INSERT INTO tasks.projects (owner_id, kind, name, code, description, link, status, platform, "
                         " starts_on, ends_on, certificate, position, deadline, priority) "
                         "VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8, $9::date, $10::date, $11, "
-                        " (SELECT COALESCE(max(position), 0) + 1 FROM projects WHERE owner_id = $1::uuid), "
+                        " (SELECT COALESCE(max(position), 0) + 1 FROM tasks.projects WHERE owner_id = $1::uuid), "
                         " $12::date, $13) "
                         "RETURNING id::text",
                         owner,
@@ -97,7 +97,7 @@ public:
     /// Whether the project or course is the owner's.
     bool owns(const std::string& owner, const std::string& id) {
         return Database::get().execute_read(
-            [&](auto& txn) { return Repositories::JsonRows::owns_in(txn, "projects", owner, id); });
+            [&](auto& txn) { return Repositories::JsonRows::owns_in(txn, "tasks.projects", owner, id); });
     }
 
     /// @throws NotFound, CodeTaken, Invariant, InvalidDate.
@@ -106,7 +106,7 @@ public:
             [&] {
                 return Database::get().execute_write([&](auto& txn) {
                     auto r = txn.exec_params(
-                        "UPDATE projects SET name = COALESCE($3, name), code = COALESCE($4, code), "
+                        "UPDATE tasks.projects SET name = COALESCE($3, name), code = COALESCE($4, code), "
                         " description = COALESCE($5, description), link = COALESCE($6, link), "
                         " status = COALESCE($7, status), platform = COALESCE($8, platform), "
                         " starts_on = CASE WHEN $9::boolean THEN $10::date ELSE starts_on END, "
@@ -145,7 +145,7 @@ public:
     void remove(const std::string& owner, const std::string& id) {
         Database::get().execute_write([&](auto& txn) {
             auto r = txn.exec_params(
-                "DELETE FROM projects WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id", owner, id);
+                "DELETE FROM tasks.projects WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id", owner, id);
             if (r.empty()) {
                 throw NotFound("project");
             }
@@ -158,7 +158,7 @@ public:
             return Repositories::JsonRows::many(
                 txn,
                 "SELECT " + std::string(kColumns) +
-                    " FROM projects p WHERE p.owner_id = $1::uuid AND ($2 = '' OR p.kind = $2) "
+                    " FROM tasks.projects p WHERE p.owner_id = $1::uuid AND ($2 = '' OR p.kind = $2) "
                     " AND ($3 = '' OR p.status = $3) ORDER BY p.position, p.created_at",
                 owner,
                 kind,
@@ -176,11 +176,11 @@ private:
         " p.certificate, p.position, to_char(p.deadline, 'YYYY-MM-DD') AS deadline, p.priority, "
         " (SELECT CASE WHEN count(*) = 0 THEN NULL "
         "   ELSE (100 * count(*) FILTER (WHERE t.status = 'done') / count(*))::int END "
-        "   FROM task_items t WHERE t.project_id = p.id AND t.repeat IS NULL) AS progress, "
-        " (SELECT count(*) FROM task_items t WHERE t.project_id = p.id AND t.status <> 'done') AS open, "
-        " (SELECT count(*) FROM task_items t WHERE t.project_id = p.id AND t.status = 'done') AS done, "
+        "   FROM tasks.items t WHERE t.project_id = p.id AND t.repeat IS NULL) AS progress, "
+        " (SELECT count(*) FROM tasks.items t WHERE t.project_id = p.id AND t.status <> 'done') AS open, "
+        " (SELECT count(*) FROM tasks.items t WHERE t.project_id = p.id AND t.status = 'done') AS done, "
         " (SELECT json_build_object('id', t.id, 'title', t.title, 'due', to_char(t.due, 'YYYY-MM-DD')) "
-        "   FROM task_items t WHERE t.project_id = p.id AND t.status <> 'done' "
+        "   FROM tasks.items t WHERE t.project_id = p.id AND t.status <> 'done' "
         "   ORDER BY t.due NULLS LAST, t.created_at LIMIT 1) AS next, "
         " " SQL_ISO_UTC("p.created_at") " AS created_at, "
         " " SQL_ISO_UTC("p.updated_at") " AS updated_at";
@@ -194,11 +194,11 @@ private:
 
     template <typename Txn>
     static std::optional<nlohmann::json> find_in(Txn& txn, const std::string& owner, const std::string& id) {
-        return Repositories::JsonRows::one(
-            txn,
-            "SELECT " + std::string(kColumns) + " FROM projects p WHERE p.owner_id = $1::uuid AND p.id = $2::uuid",
-            owner,
-            id);
+        return Repositories::JsonRows::one(txn,
+                                           "SELECT " + std::string(kColumns) +
+                                               " FROM tasks.projects p WHERE p.owner_id = $1::uuid AND p.id = $2::uuid",
+                                           owner,
+                                           id);
     }
 };
 

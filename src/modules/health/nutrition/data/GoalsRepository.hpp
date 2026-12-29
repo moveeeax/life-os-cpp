@@ -36,9 +36,9 @@ public:
     /// The stored profile, or nullopt before the first save.
     std::optional<nlohmann::json> load(const std::string& owner) {
         return Database::get().execute_read([&](auto& txn) -> std::optional<nlohmann::json> {
-            auto r = txn.exec_params(
-                "SELECT row_to_json(t) FROM (SELECT " + kColumns + " FROM food_goals WHERE owner_id = $1::uuid) t",
-                owner);
+            auto r = txn.exec_params("SELECT row_to_json(t) FROM (SELECT " + kColumns +
+                                         " FROM health.food_goals WHERE owner_id = $1::uuid) t",
+                                     owner);
             if (r.empty()) {
                 return std::nullopt;
             }
@@ -50,7 +50,7 @@ public:
     nlohmann::json put(const std::string& owner, const Profile& p) {
         return Database::get().execute_write([&](auto& txn) {
             auto r = txn.exec_params(
-                "INSERT INTO food_goals (owner_id, height_cm, birth_date, sex, activity, target_weight_kg, "
+                "INSERT INTO health.food_goals (owner_id, height_cm, birth_date, sex, activity, target_weight_kg, "
                 " pace_kg_per_week, manual_weight_kg, profile_note, kcal_override, protein_override_g, "
                 " fat_override_g, carbs_override_g) "
                 "VALUES ($1::uuid, $2, $3::date, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) "
@@ -84,7 +84,7 @@ public:
         return Database::get().execute_read([&](auto& txn) -> std::optional<double> {
             auto r = txn.exec_params(
                 "SELECT weight_kg FROM health.body_measurements "
-                "WHERE user_id = (SELECT xiaomi_user_id FROM mi_accounts WHERE owner_id = $1::uuid) "
+                "WHERE user_id = (SELECT xiaomi_user_id FROM health.mi_accounts WHERE owner_id = $1::uuid) "
                 "ORDER BY timestamp DESC LIMIT 1",
                 owner);
             if (r.empty()) {
@@ -99,7 +99,7 @@ public:
         return Database::get().execute_read([&](auto& txn) -> std::optional<double> {
             auto r = txn.exec_params(
                 "SELECT SUM(active_kcal) FROM health.daily_activity "
-                "WHERE user_id = (SELECT xiaomi_user_id FROM mi_accounts WHERE owner_id = $1::uuid) "
+                "WHERE user_id = (SELECT xiaomi_user_id FROM health.mi_accounts WHERE owner_id = $1::uuid) "
                 "AND date = $2::date AND active_kcal IS NOT NULL",
                 owner,
                 date);

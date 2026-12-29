@@ -78,7 +78,7 @@ protected:
         Database::get().execute_write([](auto& txn) {
             for (const char* id : {kAnna, kBoris}) {
                 const std::string o = id;
-                txn.exec_params("DELETE FROM habits WHERE owner_id = $1::uuid", o);
+                txn.exec_params("DELETE FROM habits.habits WHERE owner_id = $1::uuid", o);
                 txn.exec_params(
                     "INSERT INTO users (id, email, confirmed, role_id) "
                     "VALUES ($1::uuid, $2, TRUE, (SELECT id FROM roles ORDER BY id LIMIT 1)) "
@@ -235,7 +235,7 @@ TEST_F(HabitsApiTest, ANewSourceIsRefused) {
 // A row written while habits read other data: its source is answered and may be sent back,
 // its days count the ticks by hand alone and it says no_data. A 1.33 name reads as its id.
 TEST_F(HabitsApiTest, AStoredSourceIsKeptAndCountsTicksOnly) {
-    sql(std::string("INSERT INTO habits (owner_id, name, schedule, goal, source, direction) VALUES ('") + kAnna +
+    sql(std::string("INSERT INTO habits.habits (owner_id, name, schedule, goal, source, direction) VALUES ('") + kAnna +
         "', 'Old steps', 'daily', 8000, 'steps', 'at_most')");
     const json row = list(kAnna)[0];
     const auto id = row["id"].get<std::string>();
@@ -310,7 +310,7 @@ TEST_F(HabitsApiTest, CreateEditArchiveDelete) {
         k204NoContent);
     EXPECT_EQ(list(kAnna).size(), 1U);
     const long left = Database::get().execute_read([&](auto& txn) {
-        return txn.exec_params("SELECT count(*) FROM habit_checks WHERE habit_id = $1::uuid", a)[0][0]
+        return txn.exec_params("SELECT count(*) FROM habits.checks WHERE habit_id = $1::uuid", a)[0][0]
             .template as<long>();
     });
     EXPECT_EQ(left, 0) << "the ticks went with the habit";
@@ -386,7 +386,7 @@ TEST_F(HabitsApiTest, TheTicksAreReadForTheAskedDaysOnly) {
     ASSERT_EQ(tick(kAnna, a, utc_day(-1))->statusCode(), k200OK);
     // A tick from before the history year, as an old account would hold.
     Database::get().execute_write([&](auto& txn) {
-        txn.exec_params("INSERT INTO habit_checks (owner_id, habit_id, date) VALUES ($1::uuid, $2::uuid, $3::date)",
+        txn.exec_params("INSERT INTO habits.checks (owner_id, habit_id, date) VALUES ($1::uuid, $2::uuid, $3::date)",
                         kAnna,
                         a,
                         utc_day(-500));
@@ -529,7 +529,7 @@ TEST_F(HabitsApiTest, AddingToADayReachesTheTarget) {
 TEST_F(HabitsApiTest, AMoodCheckInPerDay) {
     Database::get().execute_write([](auto& txn) {
         for (const char* id : {kAnna, kBoris}) {
-            txn.exec_params("DELETE FROM mood_checkins WHERE owner_id = $1::uuid", std::string(id));
+            txn.exec_params("DELETE FROM habits.mood_checkins WHERE owner_id = $1::uuid", std::string(id));
         }
         return true;
     });

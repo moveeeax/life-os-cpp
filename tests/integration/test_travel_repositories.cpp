@@ -45,7 +45,7 @@ protected:
             return;
         Database::get().execute_write([](auto& txn) {
             for (const char* table :
-                 {"travel_trip_items", "travel_trips", "travel_rules", "travel_crossings", "travel_settings"}) {
+                 {"travel.trip_items", "travel.trips", "travel.rules", "travel.crossings", "travel.settings"}) {
                 txn.exec(std::string("DELETE FROM ") + table);
             }
             for (const char* id : {kAnna, kBoris}) {
@@ -116,7 +116,7 @@ TEST_F(TravelRepositoriesTest, ADeletedTripTakesItsPlan) {
     trips.remove(kAnna, t);
     const auto left = Database::get().execute_read([&](auto& txn) {
         auto r =
-            txn.exec_params("SELECT count(*) FROM travel_trip_items WHERE owner_id = $1::uuid", std::string(kAnna));
+            txn.exec_params("SELECT count(*) FROM travel.trip_items WHERE owner_id = $1::uuid", std::string(kAnna));
         return r[0][0].template as<long>();
     });
     EXPECT_EQ(left, 0);
@@ -162,7 +162,7 @@ constexpr const char* kUpdatedAtFormat = "to_char(updated_at, 'YYYY-MM-DD HH24:M
 // longer sets the column by hand.
 TEST_F(TravelRepositoriesTest, UpdatedAtMovesByTheTriggerAlone) {
     const std::string t = trip(kAnna);
-    const std::string sql = std::string("SELECT ") + kUpdatedAtFormat + " FROM travel_trips WHERE id = $1::uuid";
+    const std::string sql = std::string("SELECT ") + kUpdatedAtFormat + " FROM travel.trips WHERE id = $1::uuid";
     const std::string before = updated_at_of(sql, t);
     std::this_thread::sleep_for(std::chrono::milliseconds(2));
     TripRepository::Patch p;

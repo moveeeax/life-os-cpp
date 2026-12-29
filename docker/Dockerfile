@@ -169,6 +169,8 @@ RUN --mount=type=cache,target=/opt/vcpkg/downloads,id=vcpkg-downloads-${TARGETAR
     ${LAUNCHER} && \
     cmake --build . --config Release -j$(nproc) && \
     if [ "$SCCACHE_GHA_ENABLED" = "on" ]; then sccache --show-stats; fi
+# The modules' migration files alone, for the runtime images.
+RUN mkdir -p /out && cd /app && find src/modules -path '*/migrations/*.sql' -exec cp --parents {} /out/ \;
 
 # Stage 2: Test runner (reuses builder, only runs tests)
 FROM builder AS test-runner
@@ -213,6 +215,7 @@ RUN cmake -B build-san -G Ninja \
     cmake --build build-san -j"$(nproc)" \
         --target life_os_cpp_tests_unit life_os_cpp_tests_integration
 
+
 # Stage 3: Shared runtime base
 FROM ubuntu:24.04 AS runtime-base
 
@@ -252,6 +255,8 @@ ENV APP_BINARY=${APP_BINARY}
 COPY --from=builder --chown=appuser:appuser /app/build/${APP_BINARY} /app/
 COPY --from=builder --chown=appuser:appuser /app/config /app/config/
 COPY --from=builder --chown=appuser:appuser /app/migrations /app/migrations/
+# The modules' migrations, in the layout the runner reads them in.
+COPY --from=builder --chown=appuser:appuser /out/src /app/src/
 # Email templates are loaded at runtime from templates/email (cwd-relative).
 COPY --from=builder --chown=appuser:appuser /app/templates /app/templates/
 
@@ -273,6 +278,8 @@ ENV WORKER_BINARY=${WORKER_BINARY}
 COPY --from=builder --chown=appuser:appuser /app/build/${WORKER_BINARY} /app/
 COPY --from=builder --chown=appuser:appuser /app/config /app/config/
 COPY --from=builder --chown=appuser:appuser /app/migrations /app/migrations/
+# The modules' migrations, in the layout the runner reads them in.
+COPY --from=builder --chown=appuser:appuser /out/src /app/src/
 # Worker jobs can send mail too — same templates as the API runtime.
 COPY --from=builder --chown=appuser:appuser /app/templates /app/templates/
 

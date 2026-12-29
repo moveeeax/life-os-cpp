@@ -57,10 +57,10 @@ protected:
     void TearDown() override {
         if (!::testing::Test::IsSkipped()) {
             Database::get().execute_write([&](auto& txn) {
-                txn.exec("DELETE FROM money_fx_rates WHERE quote IN ('KZT', 'EUR', 'THB')");
+                txn.exec("DELETE FROM money.fx_rates WHERE quote IN ('KZT', 'EUR', 'THB')");
                 for (const auto& q : saved_quotes_) {
                     txn.exec_params(
-                        "INSERT INTO money_fx_rates (date, quote, per_usd) VALUES ($1::date, $2, $3::numeric)",
+                        "INSERT INTO money.fx_rates (date, quote, per_usd) VALUES ($1::date, $2, $3::numeric)",
                         q[0],
                         q[1],
                         q[2]);
@@ -77,7 +77,7 @@ protected:
             return;
         saved_quotes_ = Database::get().execute_read([](auto& txn) {
             std::vector<std::vector<std::string>> rows;
-            for (const auto& r : txn.exec("SELECT date::text, quote, per_usd::text FROM money_fx_rates WHERE quote IN "
+            for (const auto& r : txn.exec("SELECT date::text, quote, per_usd::text FROM money.fx_rates WHERE quote IN "
                                           "('KZT', 'EUR', 'THB')")) {
                 rows.push_back({r[0].template as<std::string>(),
                                 r[1].template as<std::string>(),
@@ -88,41 +88,41 @@ protected:
         Database::get().execute_write([](auto& txn) {
             const std::string o = kOwner;
             for (const std::string& who : {std::string(kOwner), std::string(kBoris)}) {
-                txn.exec_params("DELETE FROM money_transfers WHERE owner_id = $1::uuid", who);
-                txn.exec_params("DELETE FROM money_transactions WHERE owner_id = $1::uuid", who);
-                txn.exec_params("DELETE FROM money_accounts WHERE owner_id = $1::uuid", who);
-                txn.exec_params("DELETE FROM money_categories WHERE owner_id = $1::uuid", who);
-                txn.exec_params("DELETE FROM money_currencies WHERE owner_id = $1::uuid", who);
+                txn.exec_params("DELETE FROM money.transfers WHERE owner_id = $1::uuid", who);
+                txn.exec_params("DELETE FROM money.transactions WHERE owner_id = $1::uuid", who);
+                txn.exec_params("DELETE FROM money.accounts WHERE owner_id = $1::uuid", who);
+                txn.exec_params("DELETE FROM money.categories WHERE owner_id = $1::uuid", who);
+                txn.exec_params("DELETE FROM money.currencies WHERE owner_id = $1::uuid", who);
             }
             const std::string b = kBoris;
-            txn.exec_params("INSERT INTO money_currencies (owner_id, code) VALUES ($1::uuid, 'KZT'), ($1::uuid, 'USD')",
+            txn.exec_params("INSERT INTO money.currencies (owner_id, code) VALUES ($1::uuid, 'KZT'), ($1::uuid, 'USD')",
                             b);
             txn.exec_params(
-                "INSERT INTO money_accounts (id, owner_id, name, currency, opening_balance) VALUES "
+                "INSERT INTO money.accounts (id, owner_id, name, currency, opening_balance) VALUES "
                 "('c0000000-0000-4000-8000-0000000000b1', $1::uuid, 'Boris Kaspi', 'KZT', 9000000), "
                 "('c0000000-0000-4000-8000-0000000000b2', $1::uuid, 'Boris Wise', 'USD', 7777)",
                 b);
             txn.exec_params(
-                "WITH c AS (INSERT INTO money_categories (owner_id, name, kind) VALUES ($1::uuid, 'Pay', 'income') "
+                "WITH c AS (INSERT INTO money.categories (owner_id, name, kind) VALUES ($1::uuid, 'Pay', 'income') "
                 " RETURNING id) "
-                "INSERT INTO money_transactions (owner_id, type, date, account_id, category_id, amount, name) "
+                "INSERT INTO money.transactions (owner_id, type, date, account_id, category_id, amount, name) "
                 "SELECT $1::uuid, 'income', '2026-10-05', 'c0000000-0000-4000-8000-0000000000b2', c.id, 1000, "
                 "'Boris pay' FROM c",
                 b);
-            txn.exec("DELETE FROM money_fx_rates WHERE quote IN ('KZT', 'EUR', 'THB')");
+            txn.exec("DELETE FROM money.fx_rates WHERE quote IN ('KZT', 'EUR', 'THB')");
             txn.exec_params(
-                "INSERT INTO money_currencies (owner_id, code) VALUES ($1::uuid, 'KZT'), ($1::uuid, 'USD'), "
+                "INSERT INTO money.currencies (owner_id, code) VALUES ($1::uuid, 'KZT'), ($1::uuid, 'USD'), "
                 "($1::uuid, 'THB')",
                 o);
             txn.exec_params(
-                "INSERT INTO money_accounts (id, owner_id, name, currency, opening_balance) VALUES "
+                "INSERT INTO money.accounts (id, owner_id, name, currency, opening_balance) VALUES "
                 "('c0000000-0000-4000-8000-000000000001', $1::uuid, 'Kaspi', 'KZT', 100000), "
                 "('c0000000-0000-4000-8000-000000000002', $1::uuid, 'Wise', 'USD', 50), "
                 "('c0000000-0000-4000-8000-000000000003', $1::uuid, 'Old', 'USD', 999)",
                 o);
-            txn.exec("UPDATE money_accounts SET archived = true WHERE id = 'c0000000-0000-4000-8000-000000000003'");
+            txn.exec("UPDATE money.accounts SET archived = true WHERE id = 'c0000000-0000-4000-8000-000000000003'");
             txn.exec(
-                "INSERT INTO money_fx_rates (date, quote, per_usd) VALUES "
+                "INSERT INTO money.fx_rates (date, quote, per_usd) VALUES "
                 "('2026-10-01', 'KZT', 500), ('2026-10-10', 'KZT', 490), ('2026-10-01', 'EUR', 0.9)");
             return true;
         });
@@ -170,7 +170,7 @@ TEST_F(MoneySummaryApiTest, InEurThroughTheDollar) {
 TEST_F(MoneySummaryApiTest, ACurrencyWithoutARateIsListedApart) {
     Database::get().execute_write([](auto& txn) {
         txn.exec_params(
-            "INSERT INTO money_accounts (owner_id, name, currency, opening_balance) "
+            "INSERT INTO money.accounts (owner_id, name, currency, opening_balance) "
             "VALUES ($1::uuid, 'Bangkok', 'THB', 3000)",
             std::string(kOwner));
         return true;
@@ -186,7 +186,7 @@ TEST_F(MoneySummaryApiTest, ACurrencyWithoutARateIsListedApart) {
 TEST_F(MoneySummaryApiTest, ATransferMovesMoneyWithoutCreatingIt) {
     Database::get().execute_write([](auto& txn) {
         txn.exec_params(
-            "INSERT INTO money_transfers (owner_id, date, from_account_id, to_account_id, amount_sent, "
+            "INSERT INTO money.transfers (owner_id, date, from_account_id, to_account_id, amount_sent, "
             "amount_received, fee) VALUES ($1::uuid, '2026-10-12', 'c0000000-0000-4000-8000-000000000002', "
             "'c0000000-0000-4000-8000-000000000001', 10, 4900, 1)",
             std::string(kOwner));
@@ -207,9 +207,9 @@ TEST_F(MoneySummaryApiTest, TheChangeWithoutAStartRateIsPartial) {
 
 TEST_F(MoneySummaryApiTest, TheChangeSplitAddsUpToTheLine) {
     Database::get().execute_write([](auto& txn) {
-        txn.exec("INSERT INTO money_fx_rates (date, quote, per_usd) VALUES ('2026-09-01', 'KZT', 520)");
+        txn.exec("INSERT INTO money.fx_rates (date, quote, per_usd) VALUES ('2026-09-01', 'KZT', 520)");
         txn.exec_params(
-            "INSERT INTO money_transfers (owner_id, date, from_account_id, to_account_id, amount_sent, "
+            "INSERT INTO money.transfers (owner_id, date, from_account_id, to_account_id, amount_sent, "
             "amount_received, fee) VALUES ($1::uuid, '2026-10-12', 'c0000000-0000-4000-8000-000000000002', "
             "'c0000000-0000-4000-8000-000000000001', 10, 4900, 1)",
             std::string(kOwner));
@@ -228,9 +228,9 @@ TEST_F(MoneySummaryApiTest, TheChangeSplitAddsUpToTheLine) {
 TEST_F(MoneySummaryApiTest, AccountRowsAreAtTheDate) {
     Database::get().execute_write([](auto& txn) {
         txn.exec_params(
-            "WITH c AS (INSERT INTO money_categories (owner_id, name, kind) VALUES ($1::uuid, 'Food', 'expense') "
+            "WITH c AS (INSERT INTO money.categories (owner_id, name, kind) VALUES ($1::uuid, 'Food', 'expense') "
             " RETURNING id) "
-            "INSERT INTO money_transactions (owner_id, type, date, account_id, category_id, amount, name) "
+            "INSERT INTO money.transactions (owner_id, type, date, account_id, category_id, amount, name) "
             "SELECT $1::uuid, 'expense', '2026-10-20', 'c0000000-0000-4000-8000-000000000001', c.id, 9000, 'Later' "
             "FROM c",
             std::string(kOwner));
@@ -247,7 +247,7 @@ TEST_F(MoneySummaryApiTest, AccountRowsAreAtTheDate) {
 TEST_F(MoneySummaryApiTest, AnEmptyAccountWithoutARateLeavesTheTotalWhole) {
     Database::get().execute_write([](auto& txn) {
         txn.exec_params(
-            "INSERT INTO money_accounts (owner_id, name, currency, opening_balance) "
+            "INSERT INTO money.accounts (owner_id, name, currency, opening_balance) "
             "VALUES ($1::uuid, 'Bangkok', 'THB', 0)",
             std::string(kOwner));
         return true;
@@ -315,7 +315,7 @@ TEST_F(MoneySummaryApiTest, APendingRowMovesNothingUntilConfirmed) {
     const std::string food = Database::get().execute_write([](auto& txn) {
         return txn
             .exec_params(
-                "INSERT INTO money_categories (owner_id, name, kind) VALUES ($1::uuid, 'Food', 'expense') "
+                "INSERT INTO money.categories (owner_id, name, kind) VALUES ($1::uuid, 'Food', 'expense') "
                 "RETURNING id::text",
                 std::string(kOwner))[0][0]
             .template as<std::string>();
