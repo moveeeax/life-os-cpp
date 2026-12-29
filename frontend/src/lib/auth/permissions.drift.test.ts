@@ -16,7 +16,9 @@ import { Permission } from './permissions';
  * red — exactly the drift the comment in permissions.ts promises to catch.
  */
 
-const ROLE_HPP = fileURLToPath(new URL('../../../../src/core/users/model/Role.hpp', import.meta.url));
+const ROLE_HPP = fileURLToPath(
+  new URL('../../../../src/core/users/model/Role.hpp', import.meta.url),
+);
 
 /** Pull `inline constexpr std::uint32_t kName = 0x..;` values out of Role.hpp. */
 function parsePermissionBits(src: string): Record<string, number> {
