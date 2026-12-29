@@ -38,8 +38,7 @@ export function CalendarCard({
       <CardHeader>
         <CardTitle>Google Calendar</CardTitle>
         <CardDescription>
-          Your events on the Now ribbon and in the brief. Ani reads events and free time; she adds,
-          moves or removes an event only after you confirm.
+          Your events on the Now ribbon. An event is added, moved or removed only when you do it.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3 text-sm">

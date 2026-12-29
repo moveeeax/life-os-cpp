@@ -957,9 +957,8 @@ run_case nginx-body-cap check-frontend-nginx-sync.sh break_nginx_body_cap \
     'client_max_body_size drifted' \
     'will 413 in one environment only'
 
-# check-helm-render.sh reads the charts and overlays, and for the ani worker
-# release also the code: the job types (src/ani), the ANI_* variables the
-# API must get (src) and the agent image and pod limit (config/config.json).
+# check-helm-render.sh reads the charts and overlays, and the code for the
+# ANI_TELEGRAM_* variables the API must get (src).
 HELM_RENDER_PATHS="helm deploy config/config.json src"
 
 run_case helm-fail-open check-helm-render.sh break_helm_fail_open \

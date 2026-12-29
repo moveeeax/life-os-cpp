@@ -284,9 +284,7 @@ services:
       REGISTRATION_OPEN: ${REGISTRATION_OPEN:-true}
       NOW_ENABLED: ${NOW_ENABLED:-false}
       WORKER_ID: ${WORKER_ID:-worker-1}
-      # Every job type this binary registers a handler for, except Ani's
-      # agent jobs (ani_* and telegram_poll; in production they run in the
-      # ani worker, deploy/values-ani-worker-prod.yaml), as docs/CONFIG.md
+      # Every job type this binary registers a handler for, as docs/CONFIG.md
       # lists them. The demo
       # handlers `echo`/`slow`/`fail` live in src/worker_main.cpp for manual
       # testing — opt them in explicitly when you want them, e.g.:

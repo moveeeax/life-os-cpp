@@ -2,7 +2,7 @@
  * @file SqlTime.hpp
  * @brief The SQL spellings of an API timestamp: a timestamptz column as
  *        ISO 8601 text in UTC, `2026-10-14T09:30:00+00:00` (SQL_ISO_UTC) or
- *        `2026-10-14T09:30:00Z` (SQL_ISO_UTC_Z, the Ani, files, LeetCode and
+ *        `2026-10-14T09:30:00Z` (SQL_ISO_UTC_Z, the files, LeetCode and
  *        billing metrics answers). Both reach API clients as they are, so a
  *        column keeps the spelling it has.
  * @details Macros, not functions, so the fragment concatenates into the

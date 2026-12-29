@@ -1,9 +1,7 @@
-import { useQuery } from '@tanstack/react-query';
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate } from 'react-router';
 
 import { useHabitsEnabled } from '@/hooks/useHabits';
-import { api } from '@/lib/api/client';
 import { useMe } from '@/hooks/useMe';
 import {
   useNowDay,
@@ -11,11 +9,9 @@ import {
   useSaveDockOrder,
   useSounds,
   useToday,
-  useWallpapers,
   useWeather,
 } from '@/hooks/useNow';
 import {
-  ANI_WALLPAPER_EVENT,
   CORNER_KEYS,
   greeting,
   localDate,
@@ -24,12 +20,10 @@ import {
   weatherLine,
   withoutChip,
 } from '@/lib/now';
-import { aniBase, useAni } from '@/lib/now/ani';
 import { KEEP_FROM, keepsNow, useWide } from '@/lib/now/wide';
 import { homeOf } from '@/shell/sections';
 import { useGlassNav } from '@/shell/useGlassNav';
 
-import { useFocusInbox } from './ani/inbox';
 import { useWeeklyReview } from './review/review';
 import { WeeklyReview } from './review/WeeklyReview';
 import { Corners } from './corners/Corners';
@@ -43,10 +37,6 @@ import { ModeCards } from './modes/ModeCards';
 import { Board } from './widgets/Board';
 import { Ribbon } from './ribbon/Ribbon';
 import './now.css';
-
-// Ani's corner (her chat, shelf, life and the engine import) only comes with
-// her: a wide screen with Ani on. A phone never loads it.
-const AniCorner = lazy(() => import('./ani/AniCorner').then((m) => ({ default: m.AniCorner })));
 
 /** The current time, updated on the minute. */
 function useMinute(): Date {
@@ -86,9 +76,9 @@ export function NowPage() {
 
 /**
  * Now under every tab of a wide screen: the corners, the dock, the left
- * tools and Ani stay while another section opens in the middle; on Now
- * itself the centre shows. Mounted once by the shell, so a focus session,
- * its sound and Ani carry on across tabs.
+ * tools stay while another section opens in the middle; on Now itself
+ * the centre shows. Mounted once by the shell, so a focus session and its
+ * sound carry on across tabs.
  */
 export function NowKept({ away }: { away: boolean }) {
   return <NowScreen away={away} />;
@@ -114,20 +104,6 @@ function NowScreen({ away = false }: { away?: boolean }) {
   const habitsOn = useHabitsEnabled(Boolean(me));
   const [picking, setPicking] = useState(false);
   const session = useFocusSession(me?.id ?? null);
-  // While a session runs Ani keeps quiet; the page still counts what waits for her.
-  const aniWaiting = useQuery({
-    queryKey: ['ani', 'inbox', 'count'],
-    enabled: session.phase === 'running' || session.phase === 'paused',
-    refetchInterval: 15_000,
-    retry: false,
-    queryFn: async ({ signal }) =>
-      (await api.getJson<{ data: { waiting: number } }>('/api/v1/ani/inbox/count', { signal })).data
-        .waiting,
-  });
-  // Her webhook or MCP can stop or replace a running focus session.
-  const onAniFocus = (action: 'start' | 'stop', minutes?: number) =>
-    action === 'start' && minutes ? session.start(minutes) : session.exit();
-  useFocusInbox(session.phase !== 'idle', onAniFocus);
   const player = useSoundPlayer(useSounds(me !== null).data ?? []);
   const data = today.data;
   const focus = data?.focus ?? null;
@@ -142,22 +118,6 @@ function NowScreen({ away = false }: { away?: boolean }) {
     for (const k of CORNER_KEYS) if (next[k] == null && raw[k]) next[k] = raw[k];
     saveOrder(next);
   };
-  // Ani: on a desktop wide enough for her ledge left of the dock; during a
-  // focus session she stays, quiet, above the focus screen. Her files sit
-  // next to the wallpapers.
-  const [ani] = useAni();
-  const wide = useWide(1024);
-  const base = aniBase(useWallpapers('desktop', ani.on && wide).data?.[0]?.url);
-  const showAni = ani.on && wide && base !== null;
-  // A session that reached its end (not one left early) sends her back
-  // with a word about a break.
-  const [afterFocus, setAfterFocus] = useState(false);
-  const lastPhase = useRef(session.phase);
-  useEffect(() => {
-    if (session.phase === 'idle' && lastPhase.current === 'done') setAfterFocus(true);
-    if (session.phase === 'running') setAfterFocus(false);
-    lastPhase.current = session.phase;
-  }, [session.phase]);
   const clock = new Intl.DateTimeFormat('en-GB', {
     timeZone: tz,
     hour: '2-digit',
@@ -165,7 +125,7 @@ function NowScreen({ away = false }: { away?: boolean }) {
   }).format(now);
 
   return (
-    <div className="n-now" data-ani={showAni ? '' : undefined} data-away={away ? '' : undefined}>
+    <div className="n-now" data-away={away ? '' : undefined}>
       <div className="n-where">
         {weather.data ? (
           // The weather takes the place of the zone: the city says where.
@@ -223,14 +183,7 @@ function NowScreen({ away = false }: { away?: boolean }) {
             player.play();
           }}
         />
-        <ModeCards
-          now={now}
-          date={date}
-          today={data}
-          day={nowDay.data}
-          tz={tz}
-          shareCrossings={showAni}
-        />
+        <ModeCards now={now} date={date} today={data} day={nowDay.data} tz={tz} />
         <Board widgets={settings.data?.widgets ?? []} today={data} date={date} tz={tz} />
         {today.isError && (
           <span className="n-note">
@@ -251,42 +204,8 @@ function NowScreen({ away = false }: { away?: boolean }) {
       {review.open && (
         <WeeklyReview today={today.data} date={date} tz={tz} onClose={review.close} />
       )}
-      {showAni && base && (
-        <Suspense fallback={null}>
-          <AniCorner
-            base={base}
-            context={{
-              name: me?.first_name ?? undefined,
-              tz,
-              date,
-              today: today.data,
-              weather: weather.data ?? undefined,
-              day: nowDay.data,
-            }}
-            afterFocus={afterFocus}
-            focusing={session.phase !== 'idle'}
-            onAfterFocus={() => setAfterFocus(false)}
-            onFocus={onAniFocus}
-            onTasksMoved={() => void today.refetch()}
-            onWallpaper={(which) =>
-              window.dispatchEvent(new CustomEvent(ANI_WALLPAPER_EVENT, { detail: { which } }))
-            }
-            onSound={(which) => {
-              // A browser may refuse sound before the first click: then the
-              // choice stays and the next click starts it.
-              if (which === 'off') player.stop();
-              else if (which) {
-                player.choose(which);
-                if (player.state !== 'playing')
-                  player.play(player.sounds.find((x) => x.id === which));
-              } else player.play();
-            }}
-          />
-        </Suspense>
-      )}
       {session.phase !== 'idle' && (
         <FocusMode
-          waiting={aniWaiting.data ?? 0}
           phase={session.phase}
           left={session.left}
           focus={focus && focus.date === session.focusDate ? focus : null}

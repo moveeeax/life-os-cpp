@@ -34,7 +34,9 @@ function KeyRow({ k }: { k: ApiKey }) {
       </button>
       {open && (
         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
-          <span data-num-ok>{k.scope === 'read' ? 'Read only' : 'Full access'}</span>
+          <span data-num-ok>
+            {k.scope === 'read' ? 'Read only' : k.scope === 'full' ? 'Full access' : 'No access'}
+          </span>
           <span className="font-mono" data-num-ok>
             {k.prefix}…
           </span>
@@ -82,8 +84,7 @@ export function ApiKeysCard() {
         <CardTitle>API keys</CardTitle>
         <CardDescription>
           For scripts and agents: send it as{' '}
-          <span className="font-mono">Authorization: Bearer &lt;key&gt;</span>. Ani’s MCP keys are
-          in her card.
+          <span className="font-mono">Authorization: Bearer &lt;key&gt;</span>.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">

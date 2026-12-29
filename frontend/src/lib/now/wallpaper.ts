@@ -13,9 +13,6 @@ export interface Pick {
   id?: string;
 }
 
-/** Ani's webhook or MCP asks the backdrop for another wallpaper (detail: {which?}). */
-export const ANI_WALLPAPER_EVENT = 'ani:wallpaper';
-
 export const PHONE_MAX_WIDTH = 768;
 
 export function deviceOf(width: number): Device {
@@ -43,25 +40,4 @@ function show(w: Wallpaper, opts: { reducedMotion: boolean; saveData: boolean })
     return w.poster_url ? { kind: 'image', src: w.poster_url, poster: null, id: w.id } : NONE;
   }
   return { kind: 'video', src: w.url, poster: w.poster_url, id: w.id };
-}
-
-/**
- * The wallpaper to switch to: @p which when it is in the set, else (none
- * asked) the one after @p current; an unknown id keeps the current one.
- */
-export function switchWallpaper(
-  list: Wallpaper[],
-  device: Device,
-  opts: { reducedMotion: boolean; saveData: boolean },
-  current: string | null,
-  which?: string,
-): Pick {
-  const usable = device === 'phone' ? list.filter((w) => w.kind === 'image') : list;
-  if (usable.length === 0) return NONE;
-  const at = usable.findIndex((w) => w.id === current);
-  if (which !== undefined) {
-    const asked = usable.find((w) => w.id === which);
-    return show(asked ?? usable[Math.max(0, at)], opts);
-  }
-  return show(usable[(at + 1) % usable.length], opts);
 }

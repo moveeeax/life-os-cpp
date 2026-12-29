@@ -54,13 +54,10 @@ extraEnvFrom:
       name: life-os-ani-voice
       optional: true
 
-# Ani's agent and Telegram (docs/RUNBOOK.md "Ani's agents"): the API reads the
-# switch, the pod limit, the token budget, the API URL and the Telegram
-# gateway from the Secret life-os-ani-agent, key by key (the list is in the
-# chart's values.yaml), so the upstream model key in the same Secret reaches
-# only the ani worker. Without the Secret the /api/v1/ani/agent routes answer
-# 404 and Telegram is off.
-aniAgentSecret:
+# Telegram gateway: the API reads the URL and token from the Secret
+# life-os-ani-agent, key by key (the list is in the chart's values.yaml).
+# Without the Secret Telegram is off.
+telegramSecret:
   name: life-os-ani-agent
 
 externalDatabase:
@@ -228,8 +225,8 @@ storage:
       accessKeyIdKey: access-key-id
       secretAccessKeyKey: secret-access-key
 
-# The site's address: the links the app renders (account e-mails, Ani's
-# webhook URL in the settings) start with it.
+# The site's address: the links the app renders (account e-mails)
+# start with it.
 app:
   baseUrl: "https://life-os.tarassov.me"
   name: Life OS
@@ -257,12 +254,6 @@ networkPolicy:
           matchLabels:
             app.kubernetes.io/name: cpp-frontend
             app.kubernetes.io/instance: life-os-cpp-frontend
-      # Ani's agent tools: the ani worker reads the user's data through the API
-      # (ANI_AGENT_API_URL, src/ani/tools/Tools.hpp).
-      - podSelector:
-          matchLabels:
-            app.kubernetes.io/name: life-os-cpp-worker
-            app.kubernetes.io/instance: life-os-ani-worker
     # PLACEHOLDER: the namespace of the Prometheus that will scrape :9090 is
     # not known from this repository. `monitoring` is the chart default and
     # harmless while no such namespace exists; set the real one together with

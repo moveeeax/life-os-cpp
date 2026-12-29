@@ -14,7 +14,6 @@ import type {
   MoodCheckin,
   MoodInput,
 } from '@/lib/habits';
-import { act } from '@/lib/now/act';
 
 const BASE = '/api/v1/habits';
 
@@ -91,7 +90,6 @@ export function useTickHabit(onSuccess?: () => void) {
           body: value === undefined ? {} : { value },
         })
       ).data;
-      act({ kind: 'habit_ticked' });
       return check;
     },
     { invalidate: HABIT_WRITES, onSuccess },

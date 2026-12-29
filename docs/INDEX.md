@@ -19,13 +19,13 @@ tree.
 | File | What's there |
 |---|---|
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | Current design and its reasons: system shape, Drogon, JSON, module layout, subsystem lifecycle, SPA boundary, API versioning, what is deliberately absent |
+| [`REFACTORING.md`](REFACTORING.md) | Draft spec: independent modules, per-module schemas, retired sections |
 | [`CONVENTIONS.md`](CONVENTIONS.md) | Canonical "add a domain entity" checklist (what `new-resource.sh` follows) + what NOT to abstract |
 | [`CONFIG.md`](CONFIG.md) | Single table mapping every JSON key ↔ env var ↔ default |
 | [`TESTING.md`](TESTING.md) | Test buckets (unit/integration/api/e2e), day-to-day loops incl. the `.devcontainer` zero-setup inner loop, coverage, nightly libFuzzer targets (`tests/fuzz/`), the disabled-race note |
 | [`DEVPOD.md`](DEVPOD.md) | Build and debug in Kubernetes: a DevPod workspace pod (arm64 `devbox` image, gdb) next to a throwaway `cpp-env` with Postgres, Redis and Mailpit; `scripts/devpod-up.sh`, what is and is not verified |
 | [`fitness/2026-09-29-mi-fitness-api-cpp-design.md`](fitness/2026-09-29-mi-fitness-api-cpp-design.md) | Historical design (2026-09-29) of the C++ port of mi-fitness-api; the shipped module differs (MIT, per-user accounts, `src/fitness/xiaomi/`), see its banner and the README's fitness section |
 | [`wallpapers.md`](wallpapers.md) | Wallpapers and focus sounds: S3 settings, bucket CORS and policy, file limits, the prod MinIO setup, a manual check |
-| [`ANI-MCP.md`](ANI-MCP.md) | Ani's MCP server: endpoint, the `ani` key scope, her tools and their limits, how to connect MCP clients (CLI and editor agents, OpenClaw, the xAI API) |
 | [`BENCHMARKS.md`](BENCHMARKS.md) | How to measure latency/throughput/footprint (`make bench` + presets) + a results template |
 | [`../src/account/billing/Wallet.hpp`](../src/account/billing/Wallet.hpp) | Billing module core (PayPal top-ups → credit wallet): append-only ledger, idempotent capture/refund — the canonical example of the no-self-referencing-upsert accumulation pattern. Controllers in `src/account/api/BillingController.hpp` / `AdminBillingController.hpp`, transactional emails in `src/account/email/BillingEmails.hpp` |
 | [`openapi.yaml`](openapi.yaml) | OpenAPI 3.1 spec for every registered route. `scripts/check-openapi-drift.sh` keeps the (method, path) set honest, `scripts/check-openapi-breaking.sh` refuses a breaking change against master, `scripts/check-openapi-gen-fresh.sh` keeps `tests/e2e/openapi.gen.json` regenerated; `frontend/npm run gen:api` consumes it for typed client |

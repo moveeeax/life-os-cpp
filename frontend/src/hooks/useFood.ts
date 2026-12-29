@@ -20,7 +20,6 @@ import type {
   FoodWeek,
   OffProduct,
 } from '@/lib/food/types';
-import { act } from '@/lib/now/act';
 
 // Paths with an id go through the client's untyped overload (it does not fill
 // path templates); the response types come from the same OpenAPI schemas.
@@ -118,7 +117,6 @@ export function useCreateEntry(onSuccess?: (entry: FoodEntry) => void) {
   return useApiMutation(
     async (body: FoodEntryInput) => {
       const entry = (await api.postJson<{ data: FoodEntry }>(`${BASE}/entries`, { body })).data;
-      act({ kind: 'food_added', name: entry.name });
       return entry;
     },
     { invalidate: DIARY, onSuccess },
@@ -232,7 +230,7 @@ export function useFoodParse() {
 
 export type FoodWater = components['schemas']['FoodWater'];
 
-/** The water of @p date (Now's widget and Ani's lines share the key). */
+/** The water of @p date (Now's widget shares the key). */
 export function useWater(
   date: string,
   options: Omit<UseQueryOptions<FoodWater>, 'queryKey' | 'queryFn'> = {},

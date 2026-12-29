@@ -43,12 +43,12 @@ describe('TelegramCard', () => {
   it('says the token is missing', async () => {
     mount({ configured: false, linked: false, elsewhere: false, link: null });
     expect(await screen.findByText(/no gateway token/)).toBeTruthy();
-    expect(screen.queryByText('Ani reads my Telegram')).toBeNull();
+    expect(screen.queryByText('Link my Telegram')).toBeNull();
   });
 
   it('links the account', async () => {
     mount({ configured: true, linked: false, elsewhere: false, link: null });
-    fireEvent.click(await screen.findByText('Ani reads my Telegram'));
+    fireEvent.click(await screen.findByText('Link my Telegram'));
     await waitFor(() => expect(api.putJson).toHaveBeenCalledWith('/api/v1/telegram'));
   });
 
@@ -72,7 +72,7 @@ describe('TelegramCard', () => {
     await waitFor(() => expect(api.deleteJson).toHaveBeenCalledWith('/api/v1/telegram'));
   });
 
-  it('turns on her voice messages to Saved Messages', async () => {
+  it('turns on the weekly review to Saved Messages', async () => {
     mount({
       configured: true,
       linked: true,
@@ -85,10 +85,10 @@ describe('TelegramCard', () => {
         created_at: '2026-10-29T10:00:00Z',
       },
     });
-    fireEvent.click(await screen.findByLabelText(/voice message to Saved Messages/));
+    fireEvent.click(await screen.findByLabelText(/Weekly review to Saved Messages/));
     await waitFor(() =>
       expect(api.putJson).toHaveBeenCalledWith('/api/v1/telegram/settings', {
-        body: { voice_to_self: true },
+        body: { review_to_self: true },
       }),
     );
   });

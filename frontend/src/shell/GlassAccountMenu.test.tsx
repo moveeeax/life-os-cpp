@@ -64,28 +64,6 @@ describe('Hide numbers in the account menu', () => {
   });
 });
 
-describe('Ani in the account menu', () => {
-  afterEach(() => {
-    try {
-      localStorage.removeItem('now:ani');
-    } catch {
-      // jsdom without storage
-    }
-  });
-
-  it('is offered on Now only and turns her on and off', () => {
-    mount();
-    expect(screen.queryByRole('button', { name: 'Show Ani' })).toBeNull();
-    cleanup();
-    mount('/now');
-    fireEvent.click(screen.getByRole('button', { name: 'Show Ani' }));
-    expect(localStorage.getItem('now:ani')).toBe('1');
-    fireEvent.click(screen.getByRole('button', { name: /^Account:/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Hide Ani' }));
-    expect(localStorage.getItem('now:ani')).toBe('0');
-  });
-});
-
 describe('Weekly review in the account menu', () => {
   it('opens the review on Now', () => {
     const seen = vi.fn();

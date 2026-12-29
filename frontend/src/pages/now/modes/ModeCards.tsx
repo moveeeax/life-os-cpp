@@ -5,13 +5,7 @@ import { useModuleOn } from '@/hooks/useModuleProbe';
 import { useMoneySettings } from '@/hooks/useMoney';
 import { useArrivalRate } from '@/hooks/useNow';
 import { useTelegramWaiting } from '@/hooks/useTelegram';
-import {
-  useCounters,
-  useCrossings,
-  useRecentCrossings,
-  useTrip,
-  useTrips,
-} from '@/hooks/useTravel';
+import { useCounters, useRecentCrossings, useTrip, useTrips } from '@/hooks/useTravel';
 import type { NowDay, Today } from '@/lib/now/types';
 import { clockIn, hhmm } from '@/lib/dates';
 import { CURRENCY_OF } from '@/lib/now/currency';
@@ -45,10 +39,7 @@ export function ModeCards({
   today,
   day,
   tz,
-  shareCrossings = false,
 }: {
-  /** Ani is on and reads every crossing already: use that list instead of a short page. */
-  shareCrossings?: boolean;
   now: Date;
   date: string;
   tz: string;
@@ -85,10 +76,7 @@ export function ModeCards({
     flights.length > 0,
     tripsSettled,
   );
-  // Ani reads the whole history anyway (anniversaries): share it rather than add a call.
-  const recent = useRecentCrossings(need.crossings && !shareCrossings);
-  const all = useCrossings(need.crossings && shareCrossings);
-  const crossings = shareCrossings ? all : recent;
+  const crossings = useRecentCrossings(need.crossings);
   const arrived = need.crossings ? arrival(crossings.data, date) : null;
   const mode: Mode | null = modeOf(hour, flights.length > 0, !!arrived, pin);
   const counters = useCounters(date, mode === 'arrive' && !!arrived);

@@ -26,11 +26,6 @@
 #include <nlohmann/json.hpp>
 
 #include "account/billing/PayPalClient.hpp"
-#include "ani/Settings.hpp"
-#include "ani/chat/Reminders.hpp"
-#include "ani/chat/TelegramPoll.hpp"
-#include "ani/chat/Turn.hpp"
-#include "ani/pods/Lifecycle.hpp"
 #include "modules/files/jobs/Sweep.hpp"
 #include "modules/fitness/jobs/SyncJob.hpp"
 #include "modules/github/domain/Settings.hpp"
@@ -39,14 +34,12 @@
 #include "modules/money/jobs/RatesJob.hpp"
 #include "modules/now/jobs/MediaSweep.hpp"
 #include "modules/tasks/domain/Tasks.hpp"
-#include "modules/telegram/domain/Gateway.hpp"
 #include "platform/cache/Cache.hpp"
 #include "platform/database/Database.hpp"
 #include "platform/database/Migrations.hpp"
 #include "platform/email/Mailer.hpp"
 #include "platform/jobs/Jobs.hpp"
 #include "platform/jobs/Outbox.hpp"
-#include "platform/jobs/Tick.hpp"
 #include "platform/observability/Observability.hpp"
 #include "platform/security/Auth.hpp"
 #include "platform/security/Idempotency.hpp"
@@ -62,8 +55,6 @@ namespace {
 // The one startup run of the scheduled ticks (fitness sync, money rates,
 // money advisor): late enough for the event loop and the pools to be up.
 constexpr std::chrono::milliseconds kScheduleFirstRun{std::chrono::seconds(30)};
-// How long the marker of a minute's tick job lives (platform/jobs/Tick.hpp): a lost job holds its type this long.
-constexpr long kMinuteTickMarkerSeconds = 600;
 }  // namespace
 
 void check_password_value(const std::string& password) {
@@ -599,10 +590,8 @@ void Application::init_jobs_(Config::AppConfig& cfg) {
     register_money_advisor_schedule_(cfg);
     register_now_media_sweep_schedule_();
     register_files_sweep_schedule_();
-    register_ani_agents_schedule_();
     register_leetcode_schedule_();
     register_github_schedule_();
-    register_telegram_schedule_();
 }
 
 void Application::register_fitness_sync_schedule_(Config::AppConfig& cfg) {
@@ -780,65 +769,6 @@ void Application::register_github_schedule_() {
             }
         },
         std::chrono::milliseconds(std::chrono::minutes(2)));
-}
-
-void Application::register_telegram_schedule_() {
-    // The owner's Telegram: every minute a tick queues telegram_poll; the ani worker reads the new messages.
-    if (!Tasks::is_initialized() || !Database::is_initialized() || !Jobs::is_initialized() || !Telegram::settings()) {
-        return;
-    }
-    spdlog::info("telegram poll enabled: every minute");
-    Tasks::schedule_recurring("telegram_poll_schedule", std::chrono::minutes(1), [] {
-        if (!Jobs::is_initialized()) {
-            return;
-        }
-        try {
-            // One poll queued or running at a time (platform/jobs/Tick.hpp): ticks of a worker that is down do not pile
-            // up.
-            Jobs::Tick::submit(Agent::TelegramPoll::kPollJob, nlohmann::json::object(), kMinuteTickMarkerSeconds);
-        } catch (const std::exception& e) {
-            spdlog::warn("telegram poll tick failed: {}", e.what());
-        }
-    });
-}
-
-void Application::register_ani_agents_schedule_() {
-    // Same shape as the sweeps: a tick in the API pod queues the reconcile pass, the worker
-    // (which alone holds Kubernetes rights) runs it. A minute keeps the idle stop close to its limit.
-    if (!Tasks::is_initialized() || !Database::is_initialized() || !Jobs::is_initialized())
-        return;
-    if (!Agent::enabled())
-        return;
-    spdlog::info("ani agents reconcile enabled: every minute");
-    Tasks::schedule_recurring("ani_agents_reconcile_schedule", std::chrono::minutes(1), [] {
-        if (!Jobs::is_initialized())
-            return;
-        try {
-            Jobs::Tick::submit(Agent::kReconcileJob, nlohmann::json::object(), kMinuteTickMarkerSeconds);
-        } catch (const std::exception& e) {
-            spdlog::warn("ani agents reconcile tick failed: {}", e.what());
-        }
-    });
-    // The webhook inbox: unplayed items past their time expire, old ended ones go.
-    Tasks::schedule_recurring("ani_inbox_purge_schedule", std::chrono::hours(1), [] {
-        if (!Jobs::is_initialized())
-            return;
-        try {
-            Jobs::get().submit(Agent::kInboxPurgeJob, nlohmann::json::object());
-        } catch (const std::exception& e) {
-            spdlog::warn("ani inbox purge tick failed: {}", e.what());
-        }
-    });
-    // Her recurring reminders: the due ones become lines every minute.
-    Tasks::schedule_recurring("ani_reminders_due_schedule", std::chrono::minutes(1), [] {
-        if (!Jobs::is_initialized())
-            return;
-        try {
-            Jobs::Tick::submit(Agent::Reminders::kDueJob, nlohmann::json::object(), kMinuteTickMarkerSeconds);
-        } catch (const std::exception& e) {
-            spdlog::warn("ani reminders tick failed: {}", e.what());
-        }
-    });
 }
 
 void Application::register_outbox_drain_(Config::AppConfig& cfg) {

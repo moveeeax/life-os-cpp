@@ -83,7 +83,7 @@ function seenWeek(): string | null {
 /**
  * Whether the review is open: by itself on Sunday from 10:00 (checked every
  * minute, so a page left open since the morning opens it too; once a week,
- * announced with REVIEW_EVENT so Ani says her line), or from the account
+ * announced with REVIEW_EVENT), or from the account
  * menu (REVIEW_EVENT), which does not count as the week's own opening.
  */
 export function useWeeklyReview(date: string) {

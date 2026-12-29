@@ -114,13 +114,12 @@ data:
             proxy_connect_timeout 5s;
         }
 
-        # Ani's personal webhook carries its secret token in the path
-        # (/api/v1/ani/hook/aniwh_...). The access log would write it in
-        # full to the pod's stdout, where kubectl logs and any log shipper
-        # read it, so this location logs nothing; the API logs the call with
-        # the token cut (Agent::Hook::redact). The error log names the request
-        # line too (an upstream timeout is level error), so only crit and
-        # above are written here. Otherwise the same as /api/.
+        # The removed webhook had its secret token in the path
+        # (/api/v1/ani/hook/aniwh_...) and outside systems may still call it.
+        # The access log would write it in full to the pod's stdout, so this
+        # location logs nothing; the API cuts the token from its own logs. The
+        # error log names the request line too, so only crit and above are
+        # written here. Otherwise the same as /api/.
         location /api/v1/ani/hook/ {
             access_log off;
             error_log /dev/stderr crit;

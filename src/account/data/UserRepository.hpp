@@ -321,7 +321,7 @@ public:
         "mood_checkins",
         "tape_measurements",
         "fitness_goals",
-        "ani_level_start",
+        "ani_level_start",  // ani_* tables: the feature is removed, the rows stay until deletion
         "habit_checks",
         "habits",
         "notes",

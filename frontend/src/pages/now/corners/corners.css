@@ -390,27 +390,6 @@
   background: transparent;
 }
 
-/* With Ani on: the dock starts right of her ledge, Links moves under Add.
-   Here rather than in ani.css, which comes later with her code, so the dock
-   stands in its place from the first paint. */
-.n-now[data-ani] .n-dock {
-  left: max(220px, 50vw - 500px);
-  transform: none;
-  width: min(1000px, 100vw - 360px);
-}
-.n-now[data-ani] .c-panel.c-dock {
-  left: calc(max(220px, 50vw - 500px) + min(1000px, 100vw - 360px) / 2);
-}
-.n-now[data-ani] .n-bl {
-  bottom: auto;
-  top: calc(max(14px, env(safe-area-inset-top, 0px)) + 106px);
-}
-.n-now[data-ani] .c-panel.c-bl {
-  bottom: auto;
-  top: calc(max(14px, env(safe-area-inset-top, 0px)) + 164px);
-  --c-origin: top left;
-}
-
 /* Phone: the corners fold into one row, the dock is a list, and both sit in
    the flow of the page under the focus rather than fixed over it: the dock's
    height depends on the tiles placed and their wrapping, and a phone's
