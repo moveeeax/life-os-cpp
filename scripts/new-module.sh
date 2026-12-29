@@ -16,7 +16,7 @@
 #
 #   API_MODULE_USER_GUARD(Core::<name>_enabled(), "<name>", req, callback, owner);
 #
-# (api/Guards.hpp): 404 "<name>" while the module is off, then 401 without an
+# (http/Guards.hpp): 404 "<name>" while the module is off, then 401 without an
 # identity, then 403 no_user_account for a principal that is not a user.
 # The deploy/ overlays (deploy/values-*prod.yaml) are not touched:
 # turn the module on there when it is ready.
@@ -186,10 +186,10 @@ cat <<EOF
 
 ==> Module '${NAME}' switched in (off everywhere). Next steps:
   1. Endpoints: ./scripts/new-endpoint.sh ${PASCAL}Controller Get /api/v1/${NAME} --with-test
-  2. First line of every handler of the module (api/Guards.hpp):
+  2. First line of every handler of the module (http/Guards.hpp):
          API_MODULE_USER_GUARD(Core::${NAME}_enabled(), "${NAME}", req, callback, owner);
      Request bodies: parse_object(req, body, callback); deletes: no_content(callback)
-     (api/HandlerSupport.hpp).
+     (http/HandlerSupport.hpp).
   3. Enable locally: ${NAME_UPPER}_ENABLED=true make up
      Enable on prod: ${NAME}.enabled: true in deploy/values-prod.yaml (and
      deploy/values-worker-prod.yaml if the worker runs its jobs).

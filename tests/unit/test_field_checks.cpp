@@ -1,6 +1,6 @@
 /**
  * @file test_field_checks.cpp
- * @brief The checks in src/api/FieldChecks.hpp: significant
+ * @brief The checks in src/http/FieldChecks.hpp: significant
  *        digits of a JSON number, the 15-digit cap, opt_int not narrowing,
  *        text_or_empty refusing another type, a time of day, a currency
  *        code, the tri-state patch reader and the ?date= of a route.
@@ -15,7 +15,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "api/FieldChecks.hpp"
+#include "http/FieldChecks.hpp"
 
 using Api::Fields::amount_range;
 using Api::Fields::significant_digits;

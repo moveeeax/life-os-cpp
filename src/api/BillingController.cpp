@@ -14,12 +14,12 @@
 
 #include <nlohmann/json.hpp>
 
-#include "api/Guards.hpp"
-#include "api/HandlerSupport.hpp"
-#include "api/RequestUtils.hpp"
-#include "api/Validation.hpp"
 #include "billing/PayPalClient.hpp"
 #include "email/BillingEmails.hpp"
+#include "http/Guards.hpp"
+#include "http/HandlerSupport.hpp"
+#include "http/RequestUtils.hpp"
+#include "http/Validation.hpp"
 #include "repositories/BillingRepository.hpp"
 #include "repositories/UserRepository.hpp"
 #include "utils/Config.hpp"

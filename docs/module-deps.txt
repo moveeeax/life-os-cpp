@@ -65,7 +65,6 @@ api -> notes
 api -> now
 api -> repositories/agent
 api -> modules/money/data
-api -> observability
 api -> repositories
 api -> repositories/fitness
 api -> repositories/food
@@ -118,7 +117,6 @@ food/now -> repositories/food
 llm -> net
 llm -> utils
 app -> modules/money/api
-modules/money/api -> api
 modules/money/api -> jobs
 modules/money/api -> modules/money/data
 modules/money/api -> modules/money/domain
@@ -373,3 +371,15 @@ parse/jobs -> repositories/tasks
 parse/jobs -> tasks/jobs
 repositories/parse -> database
 repositories/parse -> repositories
+api -> http
+http -> domain
+http -> jobs
+http -> observability
+http -> repositories
+http -> repositories/practice
+http -> repositories/tasks
+http -> repositories/travel
+http -> security
+http -> storage
+http -> utils
+modules/money/api -> http

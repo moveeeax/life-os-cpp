@@ -81,13 +81,13 @@ API, TLS and WebSocket support.
 - Each controller is an `HttpController<>` whose routes are declared with
   `ADD_METHOD_TO` inside `METHOD_LIST_BEGIN/END`, one line per endpoint.
 - Cross-cutting behaviour (request id and tracing, auth, rate limiting,
-  idempotency, CORS, metrics) is attached in `src/api/Middleware.cpp` through
+  idempotency, CORS, metrics) is attached in `src/http/Middleware.cpp` through
   Drogon's advice hooks (`registerSyncAdvice`, `registerPreHandlingAdvice`,
   `registerPostHandlingAdvice`). There is no separate filter framework.
 
 Cost: controllers and middleware are written against Drogon's request and
 response types, so replacing the framework means touching every controller
-and `src/api/Middleware.cpp`.
+and `src/http/Middleware.cpp`.
 
 Rejected: Crow (weaker middleware story), Pistache (smaller community),
 Boost.Beast (no controllers or middleware, everything by hand), cpprestsdk

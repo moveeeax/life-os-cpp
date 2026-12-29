@@ -15,10 +15,10 @@
 #include <nlohmann/json.hpp>
 
 #include "api/AuthController.hpp"
-#include "api/Guards.hpp"
-#include "api/HandlerSupport.hpp"
-#include "api/Validation.hpp"
 #include "email/AccountEmails.hpp"
+#include "http/Guards.hpp"
+#include "http/HandlerSupport.hpp"
+#include "http/Validation.hpp"
 #include "repositories/ApiKeyRepository.hpp"
 #include "repositories/UsedTokenRepository.hpp"
 #include "repositories/UserRepository.hpp"

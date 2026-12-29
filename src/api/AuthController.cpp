@@ -15,10 +15,10 @@
 
 #include "agent/Lifecycle.hpp"
 #include "agent/Settings.hpp"
-#include "api/HandlerSupport.hpp"
-#include "api/Validation.hpp"
 #include "cache/Cache.hpp"
 #include "email/AccountEmails.hpp"
+#include "http/HandlerSupport.hpp"
+#include "http/Validation.hpp"
 #include "repositories/RoleRepository.hpp"
 #include "repositories/UserRepository.hpp"
 #include "security/Audit.hpp"

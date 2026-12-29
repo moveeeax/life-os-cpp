@@ -16,7 +16,7 @@
 #include <cstdint>
 #include <string>
 
-#include "api/PathNormalize.hpp"
+#include "http/PathNormalize.hpp"
 #include "utils/Strings.hpp"
 
 namespace {

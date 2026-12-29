@@ -23,9 +23,6 @@
 
 #include <nlohmann/json.hpp>
 
-#include "api/Guards.hpp"
-#include "api/HandlerSupport.hpp"
-#include "api/RequestUtils.hpp"
 #include "domain/Role.hpp"
 #include "fitness/Export.hpp"
 #include "fitness/LinkService.hpp"
@@ -36,6 +33,9 @@
 #include "fitness/xiaomi/RegionDetect.hpp"
 #include "fitness/xiaomi/Regions.hpp"
 #include "fitness/xiaomi/Service.hpp"
+#include "http/Guards.hpp"
+#include "http/HandlerSupport.hpp"
+#include "http/RequestUtils.hpp"
 #include "jobs/Jobs.hpp"
 #include "repositories/fitness/GoalsRepository.hpp"
 #include "repositories/fitness/MiAccountRepository.hpp"

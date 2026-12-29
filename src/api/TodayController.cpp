@@ -20,11 +20,6 @@
 
 #include <nlohmann/json.hpp>
 
-#include "api/FieldChecks.hpp"
-#include "api/Guards.hpp"
-#include "api/HandlerSupport.hpp"
-#include "api/RequestUtils.hpp"
-#include "api/Validation.hpp"
 #include "cache/Cache.hpp"
 #include "domain/Role.hpp"
 #include "fitness/now/Digest.hpp"
@@ -32,6 +27,11 @@
 #include "github/now/Digest.hpp"
 #include "goals/now/Digest.hpp"
 #include "habits/now/Digest.hpp"
+#include "http/FieldChecks.hpp"
+#include "http/Guards.hpp"
+#include "http/HandlerSupport.hpp"
+#include "http/RequestUtils.hpp"
+#include "http/Validation.hpp"
 #include "modules/money/now/Digest.hpp"
 #include "net/Http.hpp"
 #include "now/Settings.hpp"

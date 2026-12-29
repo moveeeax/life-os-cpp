@@ -14,9 +14,9 @@
 
 #include <nlohmann/json.hpp>
 
-#include "api/Guards.hpp"
-#include "api/HandlerSupport.hpp"
-#include "api/Validation.hpp"
+#include "http/Guards.hpp"
+#include "http/HandlerSupport.hpp"
+#include "http/Validation.hpp"
 #include "repositories/fitness/GoalsRepository.hpp"
 #include "utils/ErrorResponse.hpp"
 #include "utils/Modules.hpp"

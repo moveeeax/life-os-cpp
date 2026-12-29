@@ -23,8 +23,8 @@
 
 #include <nlohmann/json.hpp>
 
-#include "api/RequestUtils.hpp"
-#include "api/Validation.hpp"
+#include "http/RequestUtils.hpp"
+#include "http/Validation.hpp"
 #include "utils/Date.hpp"
 #include "utils/ErrorResponse.hpp"
 #include "utils/Utf8.hpp"

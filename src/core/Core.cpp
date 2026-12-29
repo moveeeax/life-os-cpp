@@ -515,7 +515,7 @@ void Application::register_replication_lag_metric_(Config::AppConfig& cfg) {
             // refresh_sec forever, and the traced path minted an orphan
             // root "db.read" trace per tick (~5.7k garbage traces/day per
             // pod). Same reasoning as the probe-endpoint tracing exclusion
-            // in api/Middleware.cpp — internal maintenance must not trace.
+            // in http/Middleware.cpp — internal maintenance must not trace.
             auto lag = Database::get().with_replica_connection([](pqxx::connection& c) -> std::optional<double> {
                 pqxx::nontransaction txn(c);
                 // pg_last_xact_replay_timestamp() alone measures "time since the
