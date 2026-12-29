@@ -6,6 +6,11 @@ Versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.69.0] - 2026-12-29
+
+### Removed
+- CI, nightly workflows and releases run on arm64 runners only; `linux/amd64` images are no longer published, and the `cpp-env` chart selects arm64 nodes by default.
+
 ## [1.68.1] - 2026-12-29
 
 ### Changed
