@@ -41,5 +41,5 @@ kubectl -n db run psql-check --rm -i --restart=Never \
 resource is deleted: health data must not vanish together with the manifest.
 
 Application address: `postgresql-rw.db.svc.cluster.local:5432`, reads from
-the replica `postgresql-ro.db.svc.cluster.local:5432`. Redis is in the same
-place: `redis.db.svc.cluster.local:6379`.
+the replica `postgresql-ro.db.svc.cluster.local:5432`. Redis lives in namespace
+`redis` with Sentinel and is installed from outside this repository.
