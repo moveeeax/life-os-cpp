@@ -1,6 +1,5 @@
 import { Link } from 'react-router';
 
-import { AniSettingsCard } from '@/components/AniSettingsCard';
 import { ApiKeysCard } from '@/components/ApiKeysCard';
 import { CalendarCard } from '@/components/CalendarCard';
 import { GithubCard } from '@/components/GithubCard';
@@ -41,7 +40,6 @@ export function ProfilePage() {
       <CalendarCard />
       <GithubCard />
       <LeetCodeCard />
-      <AniSettingsCard />
       {userIsAdmin(user) && <TelegramCard />}
       <ApiKeysCard />
       <div className="grid gap-3 sm:grid-cols-3">

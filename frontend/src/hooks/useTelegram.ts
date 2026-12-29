@@ -23,7 +23,7 @@ export const TELEGRAM_WAITING_STALE_MS = 10 * 60_000;
 
 type WaitingOptions = Omit<UseQueryOptions<TelegramWaiting[]>, 'queryKey' | 'queryFn'>;
 
-/** The chats waiting for an answer: Now's widget, the evening mode card and Ani's lines. */
+/** The chats waiting for an answer: Now's widget and the evening mode card. */
 export function useTelegramWaiting(options: WaitingOptions = {}) {
   return useQuery({
     queryKey: qk.telegramWaiting(),

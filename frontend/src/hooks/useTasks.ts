@@ -17,7 +17,6 @@ import {
   type TaskParseLine,
   type TaskPatch,
 } from '@/lib/tasks';
-import { act } from '@/lib/now/act';
 
 // Paths with an id go through the client's untyped overload (it does not fill
 // path templates); the response types come from the same OpenAPI schemas.
@@ -100,7 +99,6 @@ export function useUpdateTask(id: string, onSuccess?: () => void) {
           query: { tz: localZone() },
         })
       ).data;
-      if (body.status === 'done') act({ kind: 'task_done', title: task.title });
       return task;
     },
     { invalidate: ALL, onSuccess },

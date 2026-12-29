@@ -344,44 +344,19 @@ three is empty).
 | `NOW_ENABLED` | `now.enabled` | bool | `false` | Master switch for the now module (`Core::now_enabled()`): `GET /api/v1/today` (the day's digest for the Now screen), the focus of the day, and the wallpaper library. Routes stay registered, handlers 404 while off. |
 | `ANI_VOICE_API_KEY` | `now.ani_voice.api_key` | string | empty | OpenAI API key for talking with Ani on Now: `POST /api/v1/now/voice-session` mints a short-lived Realtime client secret with it (30 per user and hour); the key itself never reaches the browser. Empty: the route answers 503 `not_configured`. In prod it comes from the Secret `life-os-ani-voice`. |
 | `ANI_VOICE_MODEL` | `now.ani_voice.model` | string | `gpt-realtime-mini` | The Realtime model of those sessions. |
-| `ANI_VOICE_TTS_MODEL` | `now.ani_voice.tts_model` | string | `gpt-4o-mini-tts` | The text-to-speech model that reads the replies of Ani's agent aloud (`GET /api/v1/ani/turns/{id}/speech`), in `ANI_VOICE_VOICE`. |
+| `ANI_VOICE_TTS_MODEL` | `now.ani_voice.tts_model` | string | `gpt-4o-mini-tts` | The text-to-speech model of `GET /api/v1/now/voice-line`, in `ANI_VOICE_VOICE`. |
 | `ANI_VOICE_VOICE` | `now.ani_voice.voice` | string | `marin` | Ani's voice in those sessions (a Realtime voice name). |
 
-## Ani agent
-
-Ani's agent on Now: an OpenClaw pod per user in its own namespace, started by
-the worker when the user wakes it and stopped on logout, after the idle limit
-or the age limit; its state is saved to S3 (`<prefix>private/<owner>/ani/`)
-when it stops and restored when it starts. The worker alone talks to the
-Kubernetes API (its service account, see the worker chart's `aniAgents`) and
-serves the pods' model proxy on its health port (`POST
-/ani/llm/v1/chat/completions`); the API only changes the state and queues the
-jobs. In prod the knobs come from the Secret `life-os-ani-agent`: the ani
-worker takes it whole, the API key by key (`aniAgentSecret` of the API
-chart) without `ANI_AGENT_UPSTREAM_KEY` and `ANI_AGENT_PROXY_URL`.
+## Telegram and Google Calendar
 
 | Env | JSON key | Type | Default | Notes |
 |---|---|---|---|---|
-| `ANI_AGENT_ENABLED` | `ani.agent.enabled` | bool | `false` | Master switch. Off: `/api/v1/ani/agent*` answer 404, no reconcile tick, no proxy route. |
-| `ANI_AGENT_IMAGE` | `ani.agent.image` | string | `ghcr.io/openclaw/openclaw:2026.10.7-slim` | The OpenClaw image of the pods (arm64 and amd64). |
-| `ANI_AGENT_KEEPER_IMAGE` | `ani.agent.keeper_image` | string | `curlimages/curl:8.17.0` | The image of the restore init container and the keeper sidecar (sh, tar, curl). |
-| `ANI_AGENT_NAMESPACE` | `ani.agent.namespace` | string | `life-os-agents` | Where the pods and their Secrets live; the worker's Role is bound there. |
-| `ANI_AGENT_NODE_LABEL` | `ani.agent.node_label` | string | `node-role.kubernetes.io/worker` | A node label key the pods require (node affinity, `Exists`), so they stay off the control-plane nodes. Empty: any node. |
-| `ANI_AGENT_MAX_RUNNING` | `ani.agent.max_running` | int | `8` | Agents not stopped at once, across users; a wake past it answers 503 `busy`. |
-| `ANI_AGENT_IDLE_MINUTES` | `ani.agent.idle_minutes` | int | `20` | A running agent with no wake and no model call this long is stopped. |
-| `ANI_AGENT_MAX_HOURS` | `ani.agent.max_hours` | int | `12` | A run is stopped this long after its start, busy or not (its presigned snapshot URL lives one hour more). |
-| `ANI_AGENT_MODEL` | `ani.agent.model` | string | `gpt-6-luna` | The upstream model every proxied call is pinned to. |
-| `ANI_AGENT_UPSTREAM_URL` | `ani.agent.upstream_url` | string | `https://api.openai.com/v1` | An OpenAI-compatible base URL the proxy forwards to (`/chat/completions`). |
-| `ANI_AGENT_UPSTREAM_KEY` | `ani.agent.upstream_key` | string | empty | The upstream's key. Only the ani worker has it (the API pod does not get it); the pods get a per-run proxy token. Empty in the worker: no pod is started and the proxy route is not served. |
-| `ANI_AGENT_PROXY_URL` | `ani.agent.proxy_url` | string | empty | The proxy as the pods reach it, ending in `/v1`, e.g. `http://life-os-ani-worker.life-os.svc.cluster.local:9091/ani/llm/v1` in prod. Worker only, like the key; empty in the worker: no pod is started. |
-| `ANI_AGENT_API_URL` | `ani.agent.api_url` | string | empty | The site's API as the worker reaches it, e.g. `http://life-os-cpp.life-os.svc.cluster.local:8080`: the agent's tools read the user's data there with a five-minute token of the user. Empty: the agent chats without tools. |
-| `ANI_AGENT_MONTHLY_TOKENS` | `ani.agent.monthly_tokens` | int | `20000000` | Prompt plus completion tokens per user and calendar month (UTC); past it the proxy answers 429 `insufficient_quota`. |
-| `ANI_TELEGRAM_URL` | `ani.telegram.url` | string | `https://tg.tarassov.me` | The owner's telegram-rest-gateway (REST), which Ani's Telegram tools and the minutely poll call (src/telegram/). |
-| `ANI_TELEGRAM_TOKEN` | `ani.telegram.token` | string | empty | The gateway client token of the owner's account (`<accountId>.<secret>`, scopes read and write), kept in the Secret `life-os-ani-agent`; Life OS never hands it to the agent. Empty: Telegram is off everywhere. |
+| `ANI_TELEGRAM_URL` | `ani.telegram.url` | string | `https://tg.tarassov.me` | The owner's telegram-rest-gateway (REST), which the Telegram routes call (`src/account/telegram/`). The `ANI_` prefix is historical. |
+| `ANI_TELEGRAM_TOKEN` | `ani.telegram.token` | string | empty | The gateway client token of the owner's account (`<accountId>.<secret>`, scopes read and write), kept in the Secret `life-os-ani-agent`. Empty: Telegram is off everywhere. |
 | `GOOGLE_CALENDAR_CLIENT_ID` | `calendar.google.client_id` | string | empty | The Google OAuth Web client of the site (Secret `life-os-app`). Empty: Google Calendar is off. |
 | `GOOGLE_CALENDAR_CLIENT_SECRET` | `calendar.google.client_secret` | string | empty | Its secret (Secret `life-os-app`). |
 | `GOOGLE_CALENDAR_REDIRECT_URL` | `calendar.google.redirect_url` | string | `https://life-os.tarassov.me/api/v1/calendar/oauth/callback` | Where Google's consent comes back; must match the client's authorized redirect exactly. |
-| `CALENDAR_TOKEN_KEY` | `calendar.google.token_key` | string | empty | 32 random bytes, base64url without padding, that seal the users' refresh tokens (platform/utils/Seal.hpp), in the Secret `life-os-app`; the API and the ani worker (Ani's calendar tools) read it. Changing it disconnects every calendar (docs/RUNBOOK.md, Rotate a secret). |
+| `CALENDAR_TOKEN_KEY` | `calendar.google.token_key` | string | empty | 32 random bytes, base64url without padding, that seal the users' refresh tokens (platform/utils/Seal.hpp), in the Secret `life-os-app`; the API reads it. Changing it disconnects every calendar (docs/RUNBOOK.md, Rotate a secret). |
 
 ## Storage (S3)
 
@@ -418,7 +393,7 @@ chart) without `ANI_AGENT_UPSTREAM_KEY` and `ANI_AGENT_PROXY_URL`.
 | Env | JSON key | Type | Default | Notes |
 |---|---|---|---|---|
 | `WORKER_ID` | `worker.id` | string | `worker-1` | Names the Redis processing list of this instance. Helm: the pod name (`metadata.name`) unless `worker.id` is set, so replicas never share a list |
-| `WORKER_TYPES` | `worker.types` | csv | all registered handler types | Queues the worker pulls from. Unset → every type with a registered handler. The fourteen handlers this binary registers besides Ani's agent: `account_email`, `email.send`, `webhook.deliver`, `fitness_sync`, `leetcode_sync`, `github_sync`, `food_parse`, `money_parse`, `money_rates`, `money_advisor`, `tasks_parse`, `unified_parse`, `now_media_sweep`, `files_sweep`; the agent's nine (`ani_agent_start`, `ani_agent_stop`, `ani_agents_reconcile`, `ani_turn`, `ani_action`, `ani_hook_event`, `ani_inbox_purge`, `ani_reminders_due`, `telegram_poll`) run in the ani worker (`deploy/values-ani-worker-prod.yaml`, checked by `scripts/check-helm-render.sh`). Production sets the list in both worker charts' `worker.types`. When you DO set it, a type left out piles up undrained: the compose stack lists the fourteen, `config.json` ships `default` (no handler of that name; the startup guard warns). |
+| `WORKER_TYPES` | `worker.types` | csv | all registered handler types | Queues the worker pulls from. Unset → every type with a registered handler. The fourteen handlers this binary registers: `account_email`, `email.send`, `webhook.deliver`, `fitness_sync`, `leetcode_sync`, `github_sync`, `food_parse`, `money_parse`, `money_rates`, `money_advisor`, `tasks_parse`, `unified_parse`, `now_media_sweep`, `files_sweep`. Production sets the list in the worker chart's `worker.types`. When you DO set it, a type left out piles up undrained: the compose stack lists the fourteen, `config.json` ships `default` (no handler of that name; the startup guard warns). |
 | `WORKER_STRICT_TYPES` | `worker.strict_types` | bool | `false` | A `WORKER_TYPES` entry without a registered handler logs a warning; `true` upgrades it to a refusal to start |
 | `WORKER_CONCURRENCY` | `worker.concurrency` | int | `2` | |
 | `WORKER_PRIORITY_TYPES` | `worker.priority_types` | csv | empty | Types that also get one worker thread of their own (`<WORKER_ID>-p`) beside the `WORKER_CONCURRENCY` shared ones, so a job a user waits for on screen never waits behind a long job of another type. Prod's main worker sets `food_parse,money_parse,tasks_parse,unified_parse` (its single shared thread also runs `fitness_sync`, up to 30 minutes per data type). |

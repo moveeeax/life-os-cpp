@@ -265,7 +265,7 @@
 }
 
 /* Now kept under every tab (a wide screen with Now on): the section opens in
-   the middle, between Ani's corner on the left and the right edge, above the
+   the middle, above the
    corners row, and scrolls inside; the picture is only lightly dimmed. */
 .glass[data-keep] .g-shade {
   background: rgba(8, 10, 24, 0.18);

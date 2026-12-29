@@ -16,8 +16,6 @@
 #include "account/data/RoleRepository.hpp"
 #include "account/data/UserRepository.hpp"
 #include "account/email/AccountEmails.hpp"
-#include "ani/Settings.hpp"
-#include "ani/pods/Lifecycle.hpp"
 #include "http/HandlerSupport.hpp"
 #include "http/Validation.hpp"
 #include "platform/cache/Cache.hpp"
@@ -176,14 +174,6 @@ void AuthController::logout(const HttpRequestPtr& req, std::function<void(const 
     const std::string refresh = Security::Auth::extract_refresh_token(req, cfg.cookies);
     if (!refresh.empty()) {
         revoke_refresh(cfg, refresh);
-        // The user left: their agent pod stops now instead of at its idle limit.
-        if (::Agent::enabled()) {
-            std::string err;
-            if (const auto claims = Security::Auth::verify_hs256_jwt(refresh, cfg.jwt_secret, err)) {
-                if (const std::string sub = claims->value("sub", ""); !sub.empty())
-                    ::Agent::request_stop(sub);
-            }
-        }
     }
 
     auto http = Response::ok({{"message", "logged out"}});

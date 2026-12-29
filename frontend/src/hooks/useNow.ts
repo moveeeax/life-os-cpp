@@ -12,7 +12,6 @@ import {
   type AdminWallpaper,
   type Device,
   type Focus,
-  type FocusStats,
   type Sound,
   type SoundCreate,
   type FocusInput,
@@ -276,26 +275,9 @@ export function useNowDay(date: string, tz: string) {
 
 type ReadOptions<T> = Omit<UseQueryOptions<T>, 'queryKey' | 'queryFn'>;
 
-/** Focus minutes this week and the longest run, counted in @p tz. */
-export function useFocusStats(tz: string, options: ReadOptions<FocusStats> = {}) {
-  return useQuery({
-    queryKey: qk.now.focusStats(tz),
-    retry: false,
-    staleTime: 10 * 60_000,
-    queryFn: async ({ signal }) =>
-      (
-        await api.getJson<{ data: FocusStats }>('/api/v1/now/focus-stats', {
-          query: { tz },
-          signal,
-        })
-      ).data,
-    ...options,
-  });
-}
-
 /**
  * One unit of the arrival currency @p local in the view currency @p view on
- * @p date (the trip mode card and Ani's hello abroad share the read). Off
+ * @p date (the trip mode card). Off
  * without a local currency or when it is the view currency.
  */
 export function useArrivalRate(

@@ -7,7 +7,6 @@
 #include "app/JobHandlers.hpp"
 
 #include "account/email/jobs/Register.hpp"
-#include "ani/jobs/Register.hpp"
 #include "modules/files/jobs/Register.hpp"
 #include "modules/fitness/jobs/Register.hpp"
 #include "modules/food/jobs/Register.hpp"
@@ -25,7 +24,6 @@ namespace Core {
 void register_job_handlers() {
     auto& d = Jobs::Dispatcher::get();
     Jobs::register_builtin_handlers();
-    Agent::register_jobs(d);
     Email::register_jobs(d);
     Files::register_jobs(d);
     Fitness::register_jobs(d);

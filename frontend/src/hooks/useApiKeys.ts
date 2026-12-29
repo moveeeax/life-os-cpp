@@ -11,14 +11,12 @@ export type ApiKeyScope = 'full' | 'read';
 
 const KEYS = '/api/v1/account/api-keys';
 
-/** The caller's live keys for scripts and agents; Ani's MCP keys live in her card. */
+/** The caller's live keys for scripts and agents. */
 export function useApiKeys() {
   return useQuery({
     queryKey: qk.apiKeys(),
     queryFn: async ({ signal }) =>
-      (await api.getJson<{ data: ApiKey[] }>(KEYS, { signal })).data.filter(
-        (k) => k.scope !== 'ani' && !k.revoked_at,
-      ),
+      (await api.getJson<{ data: ApiKey[] }>(KEYS, { signal })).data.filter((k) => !k.revoked_at),
   });
 }
 

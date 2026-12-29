@@ -91,7 +91,8 @@ inline std::string normalize_path_for_metrics(const std::string& path) {
     const bool account_token_route = segs.size() == base + 3 && segs[0] == "api" && segs[base] == "account" &&
                                      (segs[base + 1] == "confirm" || segs[base + 1] == "reset-password" ||
                                       segs[base + 1] == "change-email" || segs[base + 1] == "join-from-invite");
-    // Ani's webhook: /api[/vN]/ani/hook/<token>, the token is the credential.
+    // The removed webhook /api[/vN]/ani/hook/<token>: outside systems may still call it,
+    // and the token in the path must not reach logs.
     const bool hook_token_route =
         segs.size() == base + 3 && segs[0] == "api" && segs[base] == "ani" && segs[base + 1] == "hook";
 

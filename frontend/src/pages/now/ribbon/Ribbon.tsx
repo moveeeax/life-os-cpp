@@ -17,9 +17,7 @@ import {
   pctOf,
   pinsOf,
   type Block,
-  RIBBON_POINT,
 } from './layout';
-import { giveProps } from '@/lib/now/drag';
 import './ribbon.css';
 
 /**
@@ -51,9 +49,7 @@ export function Ribbon({
   const nextLine = next
     ? nextWords(next, hhmm(Date.parse(day.data!.events.find((e) => e.id === next.id)!.start), tz))
     : null;
-  const [lit, setLit] = useState<string | null>(null);
   const [slot, setSlot] = useState<Block | null>(null);
-  const timer = useRef<number | undefined>(undefined);
   const qc = useQueryClient();
   // "Add a focus block" on its way: a second click adds no second event; a failure stays in the menu.
   const [adding, setAdding] = useState(false);
@@ -81,20 +77,6 @@ export function Ribbon({
     if (pct <= 0 || pct >= 100) return;
     el.scrollLeft = Math.max(0, 14 + ((el.scrollWidth - 28) * pct) / 100 - el.clientWidth / 3);
   }, [hasDay, date, tz, now]);
-
-  useEffect(() => {
-    const onPoint = (e: Event) => {
-      const id = (e as CustomEvent<string>).detail;
-      setLit(id);
-      window.clearTimeout(timer.current);
-      timer.current = window.setTimeout(() => setLit(null), 6000);
-    };
-    window.addEventListener(RIBBON_POINT, onPoint);
-    return () => {
-      window.removeEventListener(RIBBON_POINT, onPoint);
-      window.clearTimeout(timer.current);
-    };
-  }, []);
 
   if (!day.data) return null;
   const today = date === new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(new Date(now));
@@ -165,13 +147,10 @@ export function Ribbon({
           {blocks.map((b) => (
             <div
               key={b.key}
-              className={`r-b r-${b.kind}${b.id && b.id === lit ? ' r-lit' : ''}`}
+              className={`r-b r-${b.kind}`}
               style={{ left: `${b.left}%`, width: `${b.width}%` }}
               title={`${b.title}, ${hhmm(b.start, tz)}–${hhmm(b.end, tz)}`}
               data-event={b.id}
-              {...(b.kind === 'meet' && b.id
-                ? giveProps({ kind: 'event', id: b.id, title: b.title })
-                : {})}
             >
               {b.kind !== 'free' && b.width > 4.5 ? b.title : ''}
             </div>

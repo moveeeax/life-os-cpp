@@ -12,8 +12,8 @@
 #include <gtest/gtest.h>
 
 #include "InMemoryCache.hpp"
-#include "modules/calendar/api/CalendarCache.hpp"
-#include "modules/calendar/domain/Google.hpp"
+#include "account/calendar/api/CalendarCache.hpp"
+#include "account/calendar/domain/Google.hpp"
 #include "platform/cache/Cache.hpp"
 
 namespace {

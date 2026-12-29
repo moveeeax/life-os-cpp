@@ -19,13 +19,13 @@
 
 #include <nlohmann/json.hpp>
 
+#include "account/calendar/api/CalendarCache.hpp"
+#include "account/calendar/data/LinkRepository.hpp"
+#include "account/calendar/domain/Access.hpp"
+#include "account/calendar/domain/Google.hpp"
 #include "http/FieldChecks.hpp"
 #include "http/Guards.hpp"
 #include "http/HandlerSupport.hpp"
-#include "modules/calendar/api/CalendarCache.hpp"
-#include "modules/calendar/data/LinkRepository.hpp"
-#include "modules/calendar/domain/Access.hpp"
-#include "modules/calendar/domain/Google.hpp"
 #include "modules/now/data/DayRepository.hpp"
 #include "platform/database/Zones.hpp"
 #include "platform/net/Http.hpp"

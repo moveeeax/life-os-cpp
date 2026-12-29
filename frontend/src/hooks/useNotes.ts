@@ -6,7 +6,6 @@ import { useModuleOn } from '@/hooks/useModuleProbe';
 import { api } from '@/lib/api/client';
 import { qk } from '@/lib/api/queryKeys';
 import type { Note, NoteFacet, NoteInput } from '@/lib/notes';
-import { act } from '@/lib/now/act';
 
 const BASE = '/api/v1/notes';
 
@@ -47,7 +46,6 @@ export function useNote(id: string) {
     queryKey: qk.notes.one(id),
     queryFn: async ({ signal }) => {
       const note = (await api.getJson<{ data: Note }>(`${BASE}/${id}`, { signal })).data;
-      act({ kind: 'note_opened', title: note.title });
       return note;
     },
   });

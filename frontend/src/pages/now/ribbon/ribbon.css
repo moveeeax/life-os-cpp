@@ -89,14 +89,6 @@
 .r-b.r-gym {
   background: rgba(252, 211, 77, 0.32);
 }
-.r-b.r-lit {
-  background: rgba(199, 210, 254, 0.95);
-  color: #141832;
-  box-shadow:
-    0 0 0 2px rgba(255, 255, 255, 0.7),
-    0 0 24px rgba(199, 210, 254, 0.7);
-  transition: background 0.3s;
-}
 .r-pin {
   position: absolute;
   top: -6px;
@@ -166,7 +158,4 @@
   color: var(--g-ink);
 }
 @media (prefers-reduced-motion: reduce) {
-  .r-b.r-lit {
-    transition: none;
-  }
 }

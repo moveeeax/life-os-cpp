@@ -175,6 +175,3 @@ export function nextWords(
 export function freeAt(blocks: Block[], pct: number): Block | null {
   return blocks.find((b) => b.kind === 'free' && pct >= b.left && pct <= b.left + b.width) ?? null;
 }
-
-/** Ani points at a block of the ribbon with this event (detail: the calendar event's id). */
-export const RIBBON_POINT = 'now:ribbon:point';

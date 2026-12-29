@@ -23,7 +23,7 @@ export function PrivacyPage() {
         <CardHeader>
           <CardTitle>Privacy policy</CardTitle>
           <p className="text-sm text-muted-foreground">
-            Life OS, life-os.tarassov.me · updated October 29, 2026
+            Life OS, life-os.tarassov.me · updated December 29, 2026
           </p>
         </CardHeader>
         <CardContent className="space-y-6 text-sm leading-relaxed text-muted-foreground">
@@ -44,31 +44,23 @@ export function PrivacyPage() {
           <Section title="Google Calendar">
             <p>
               When you connect Google Calendar, Life OS asks Google for access to your calendar so
-              that your events appear on the Now page and Ani, the assistant on that page, can tell
-              you about your day and free time. It reads your events when a page or Ani needs them
-              and keeps no copy of your calendar. What Ani reads or says about an event (its title,
-              time or place) can stay in her conversation history: in her chat on Now until you
-              clear it, and in her agent's saved conversation until your account is deleted. It
-              creates, moves or deletes an event only when you do it yourself or confirm a change
-              Ani proposes. The access token is kept on the server, encrypted, and is deleted and
-              revoked at Google when you press Disconnect.
+              that your events appear on the Now page. It reads your events when a page needs them
+              and keeps no copy of your calendar. It creates, moves or deletes an event only when
+              you do it yourself. The access token is kept on the server, encrypted, and is deleted
+              and revoked at Google when you press Disconnect.
             </p>
             <p>{LIMITED_USE}</p>
           </Section>
           <Section title="Telegram">
             <p>
-              The owner's own Telegram account can be linked for Ani. New messages to that account
-              are read once a minute; their text is kept only inside the note Ani gets about them
-              and her conversation, and is not stored otherwise. Messages are sent or edited only
-              after the owner confirms them.
+              The owner's own Telegram account can be linked. Messages are read, sent or edited only
+              when the owner asks for it.
             </p>
           </Section>
-          <Section title="Ani">
+          <Section title="The former assistant">
             <p>
-              Ani's replies are written by a language model of OpenAI, reached through the server.
-              What you ask her and the parts of your data a question needs are sent to it for that
-              answer. Facts Ani keeps about you are listed in Account, where you can change or
-              delete them.
+              The assistant Ani is switched off. Conversations and facts it kept stay in the
+              database until your account is deleted.
             </p>
           </Section>
           <Section title="Removing your data">

@@ -14,7 +14,7 @@
 #      included only by the binary entry points and api/HealthController.hpp
 #      — everyone else uses the tiny platform/utils/Modules.hpp.
 #   3. platform/webhooks -> platform/email is dead (it closed the email/jobs/webhooks cycle).
-#   4. platform/ includes nothing from modules/, account/, ani/, api/, http/,
+#   4. platform/ includes nothing from modules/, account/, api/, http/,
 #      core/ or app/.
 #
 # Pure bash+grep, runs in well under a second, no build needed.
@@ -88,7 +88,7 @@ while IFS='|' read -r file edge inc; do
     fi
 
     # Rule 4: platform/ is infrastructure and knows nothing about the application.
-    if [[ "$from" == platform/* && "$to" =~ ^(modules|account|ani|api|http|core|app)(/|$) ]]; then
+    if [[ "$from" == platform/* && "$to" =~ ^(modules|account|api|http|core|app)(/|$) ]]; then
         echo "ERROR: forbidden edge $from -> $to" >&2
         echo "  $file includes \"$inc\" — platform/ may not depend on application code." >&2
         fail=1

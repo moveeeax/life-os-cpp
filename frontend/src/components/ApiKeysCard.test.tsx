@@ -8,8 +8,8 @@ import { api } from '@/lib/api/client';
 import { ApiKeysCard } from './ApiKeysCard';
 
 /**
- * The API keys card on /account: lists full and read keys (Ani's MCP keys stay
- * in her card), shows a new key once, and revokes only after a second press.
+ * The API keys card on /account: lists live keys (the former assistant's ones as
+ * having no access, so they can be revoked), shows a new key once, and revokes only after a second press.
  */
 
 const SECRET = 'cpk_' + 'f'.repeat(64);
@@ -83,10 +83,10 @@ function renderCard() {
 }
 
 describe('ApiKeysCard', () => {
-  it('lists live full and read keys only', async () => {
+  it('lists live keys only', async () => {
     renderCard();
     expect(await screen.findByText('cli')).toBeTruthy();
-    expect(screen.queryByText('Ani MCP')).toBeNull();
+    expect(screen.getByText('Ani MCP')).toBeTruthy();
     expect(screen.queryByText('old')).toBeNull();
   });
 
