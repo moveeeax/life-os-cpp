@@ -20,6 +20,7 @@ tree.
 |---|---|
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | Current design and its reasons: system shape, Drogon, JSON, module layout, subsystem lifecycle, SPA boundary, API versioning, what is deliberately absent |
 | [`REFACTORING.md`](REFACTORING.md) | Draft spec: independent modules, per-module schemas, retired sections |
+| [`BASE-TEMPLATE.md`](BASE-TEMPLATE.md) | Spec for 3.0.0: the base template as `auth`, `account`, `admin` over a shared `core`, and the routes that move |
 | [`CONVENTIONS.md`](CONVENTIONS.md) | Canonical "add a domain entity" checklist (what `new-resource.sh` follows) + what NOT to abstract |
 | [`CONFIG.md`](CONFIG.md) | Single table mapping every JSON key ↔ env var ↔ default |
 | [`TESTING.md`](TESTING.md) | Test buckets (unit/integration/api/e2e), day-to-day loops incl. the `.devcontainer` zero-setup inner loop, coverage, nightly libFuzzer targets (`tests/fuzz/`), the disabled-race note |
