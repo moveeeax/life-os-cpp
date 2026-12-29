@@ -1,8 +1,8 @@
 /**
  * @file test_wallet.cpp
  * @brief Integration tests for the billing module's money core:
- *        src/account/billing/Wallet.hpp (Billing::credit_capture / refund_capture /
- *        adjust / spend / balance_of / history) plus src/account/data/BillingRepository.hpp
+ *        src/core/billing/domain/Wallet.hpp (Billing::credit_capture / refund_capture /
+ *        adjust / spend / balance_of / history) plus src/core/billing/data/BillingRepository.hpp
  *        (Repositories::PackageRepository / PaymentRepository /
  *        BillingSettingsRepository).
  *
@@ -21,12 +21,12 @@
 
 #include <gtest/gtest.h>
 
-#include "account/billing/PayPalClient.hpp"
-#include "account/billing/Wallet.hpp"
-#include "account/data/BillingRepository.hpp"
-#include "account/data/RoleRepository.hpp"
-#include "account/data/UserRepository.hpp"
-#include "account/model/Billing.hpp"
+#include "core/billing/data/BillingRepository.hpp"
+#include "core/billing/domain/PayPalClient.hpp"
+#include "core/billing/domain/Wallet.hpp"
+#include "core/billing/model/Billing.hpp"
+#include "core/users/data/RoleRepository.hpp"
+#include "core/users/data/UserRepository.hpp"
 #include "test_helpers.hpp"
 
 using json = nlohmann::json;

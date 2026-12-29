@@ -4,8 +4,8 @@
 
 #include <nlohmann/json.hpp>
 
-#include "account/email/AccountEmails.hpp"
-#include "api/JobsController.hpp"
+#include "admin/jobs/api/JobsController.hpp"
+#include "core/users/emails/AccountEmails.hpp"
 #include "modules/money/jobs/RatesJob.hpp"
 #include "platform/email/GenericEmail.hpp"
 #include "platform/webhooks/Webhooks.hpp"

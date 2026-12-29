@@ -137,8 +137,8 @@ to the six without mail and webhooks.
 
 | Type | Producer | Payload | Retry and duplicate |
 |---|---|---|---|
-| `account_email` | `Email::AccountEmails::send_*` in the API (confirm, reset, change-email, invite) when `MAIL_VIA_JOBS=true` and Jobs is on; inline send otherwise | `{kind, user_id, new_email?}` | The worker issues the token at send time (`src/account/email/AccountEmailWorker.hpp`), throws on a render or SMTP failure, retries, then DLQ. A duplicate sends the mail again with a fresh token. Needs `JWT_SECRET` and `MAIL_*` on the worker |
-| `email.send` | `Email::SendEmail::send` in the API (billing receipts, `src/account/email/BillingEmails.hpp`); inline send when Jobs is off | `{to, subject, text, html?}` | Throws on SMTP refusal, retries, then DLQ. A duplicate is a second copy of the mail |
+| `account_email` | `Email::AccountEmails::send_*` in the API (confirm, reset, change-email, invite) when `MAIL_VIA_JOBS=true` and Jobs is on; inline send otherwise | `{kind, user_id, new_email?}` | The worker issues the token at send time (`src/core/users/emails/AccountEmailWorker.hpp`), throws on a render or SMTP failure, retries, then DLQ. A duplicate sends the mail again with a fresh token. Needs `JWT_SECRET` and `MAIL_*` on the worker |
+| `email.send` | `Email::SendEmail::send` in the API (billing receipts, `src/core/billing/emails/BillingEmails.hpp`); inline send when Jobs is off | `{to, subject, text, html?}` | Throws on SMTP refusal, retries, then DLQ. A duplicate is a second copy of the mail |
 | `webhook.deliver` | Nothing yet: `src/platform/webhooks/Webhooks.hpp` is the delivery seam, no subscriptions table submits it | `{url, event, body, secret?}` | Signed POST (`X-Webhook-Signature: sha256=` HMAC of the body when `secret` is set); a non-2xx throws, retries, then DLQ. The receiver has to dedupe by `event` and body |
 | `fitness_sync` | `POST /api/v1/health/metrics/sync`, and the `fitness_sync_schedule` timer in the worker every `MI_FITNESS_SYNC_SCHEDULE_HOURS` for every linked account | `{run_id, owner_id, from, to, data_types}` | The run row in `sync_runs` is created before the submit. No link, module off or no `MI_FITNESS_TOKEN_KEY` finish the run as `failed` without a retry; a cloud or database error propagates and the queue retries. A duplicate runs the same range again (upserts per day). 180 s per data type (`MI_FITNESS_SYNC_TYPE_TIMEOUT`) |
 | `food_parse` | `POST /api/v1/health/nutrition/parse` | `{job_id, owner_id, max_attempts}` | Row in `food_parse_jobs`. Module off, no `FOOD_LLM_*`, a provider refusal (401/403) or an answer outside the schema close the row as `failed` with no retry; 429, 5xx and timeouts throw and the queue retries up to the row's attempts. A redelivery of a row that is `running` is deferred until the row turns stale (`JobRows::kStaleRunning`, 10 min); a `done` or `failed` row is left alone. DLQ closes the row with `queue_gave_up` |
@@ -772,7 +772,7 @@ suspected leaked.
 `CALENDAR_TOKEN_KEY` (Secret `life-os-app`) seals the users' Google refresh
 tokens in `calendar_links` (`src/platform/utils/Seal.hpp`); the API opens them. Same as the Mi key, there is no
 re-keying path: after a rotation a sealed token does not open
-(`src/account/calendar/domain/Access.cpp`), the link is marked broken, the calendar
+(`src/account/integrations/calendar/domain/Access.cpp`), the link is marked broken, the calendar
 routes answer 409 `calendar_disconnected` and each user connects Google
 again on the Calendar card. Generate the key as 32 random bytes,
 base64url without padding (`openssl rand -base64 32 | tr '+/' '-_' | tr -d '='`),
@@ -805,7 +805,7 @@ Public reads go through `S3_PUBLIC_BASE_URL` anonymously and are not
 affected.
 
 `PAYPAL_CLIENT_SECRET` is the OAuth client secret of the PayPal REST calls
-(`src/account/billing/PayPalClient.hpp`: order create and capture, webhook
+(`src/core/billing/domain/PayPalClient.hpp`: order create and capture, webhook
 signature verification). Create the new secret in the PayPal app settings,
 put it in the Secret, roll, then retire the old one. While the pods still
 hold a revoked secret every top-up capture and every webhook verification

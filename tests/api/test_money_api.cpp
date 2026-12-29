@@ -19,7 +19,7 @@
 #include <nlohmann/json.hpp>
 
 #include "InMemoryCache.hpp"
-#include "account/model/Role.hpp"
+#include "core/users/model/Role.hpp"
 #include "modules/money/api/MoneyController.hpp"
 #include "modules/money/data/FxRateRepository.hpp"
 #include "modules/money/data/ParseJobRepository.hpp"

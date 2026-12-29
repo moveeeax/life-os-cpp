@@ -1,13 +1,13 @@
 /**
  * @file test_billing_api.cpp
  * @brief Controller tests for the user-facing billing API
- *        (src/account/api/BillingController.hpp): packages, wallet, topup, capture,
+ *        (src/core/billing/domain/api/BillingController.hpp): packages, wallet, topup, capture,
  *        and the PayPal webhook. tests/api bucket — drives the controller
  *        directly via TestHelpers::make_request/authed against real
  *        Postgres/Redis.
  *
  * PayPal is stubbed via Billing::install_for_testing() (the test seam in
- * src/account/billing/PayPalClient.hpp) — a FakePayPalClient subclass overrides
+ * src/core/billing/domain/PayPalClient.hpp) — a FakePayPalClient subclass overrides
  * create_order/capture_order/verify_webhook_signature with canned data. No
  * network call is possible from this file.
  *
@@ -37,12 +37,12 @@
 
 #include <nlohmann/json.hpp>
 
-#include "account/api/BillingController.hpp"
-#include "account/billing/PayPalClient.hpp"
-#include "account/billing/Wallet.hpp"
-#include "account/data/BillingRepository.hpp"
-#include "account/data/RoleRepository.hpp"
-#include "account/data/UserRepository.hpp"
+#include "account/billing/api/BillingController.hpp"
+#include "core/billing/data/BillingRepository.hpp"
+#include "core/billing/domain/PayPalClient.hpp"
+#include "core/billing/domain/Wallet.hpp"
+#include "core/users/data/RoleRepository.hpp"
+#include "core/users/data/UserRepository.hpp"
 #include "platform/database/Database.hpp"
 #include "platform/security/Auth.hpp"
 #include "test_helpers.hpp"

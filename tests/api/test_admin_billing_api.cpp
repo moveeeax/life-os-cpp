@@ -35,13 +35,13 @@
 
 #include <nlohmann/json.hpp>
 
-#include "account/api/AdminBillingController.hpp"
-#include "account/api/BillingController.hpp"
-#include "account/billing/PayPalClient.hpp"
-#include "account/billing/Wallet.hpp"
-#include "account/data/BillingRepository.hpp"
-#include "account/data/RoleRepository.hpp"
-#include "account/data/UserRepository.hpp"
+#include "account/billing/api/BillingController.hpp"
+#include "admin/billing/api/AdminBillingController.hpp"
+#include "core/billing/data/BillingRepository.hpp"
+#include "core/billing/domain/PayPalClient.hpp"
+#include "core/billing/domain/Wallet.hpp"
+#include "core/users/data/RoleRepository.hpp"
+#include "core/users/data/UserRepository.hpp"
 #include "platform/cache/Cache.hpp"
 #include "platform/database/Database.hpp"
 #include "platform/email/GenericEmail.hpp"

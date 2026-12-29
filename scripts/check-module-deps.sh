@@ -14,8 +14,10 @@
 #      included only by the binary entry points and api/HealthController.hpp
 #      — everyone else uses the tiny platform/utils/Modules.hpp.
 #   3. platform/webhooks -> platform/email is dead (it closed the email/jobs/webhooks cycle).
-#   4. platform/ includes nothing from modules/, account/, api/, http/,
-#      core/ or app/.
+#   4. platform/ includes nothing from modules/, auth/, account/, admin/,
+#      system/, api/, http/, core/ or app/.
+#   5. core/ includes only core/ and platform/; auth/, account/, admin/ and
+#      system/ do not include each other; modules include none of them.
 #
 # Pure bash+grep, runs in well under a second, no build needed.
 set -euo pipefail
@@ -88,9 +90,27 @@ while IFS='|' read -r file edge inc; do
     fi
 
     # Rule 4: platform/ is infrastructure and knows nothing about the application.
-    if [[ "$from" == platform/* && "$to" =~ ^(modules|account|api|http|core|app)(/|$) ]]; then
+    if [[ "$from" == platform/* && "$to" =~ ^(modules|auth|account|admin|system|api|http|core|app)(/|$) ]]; then
         echo "ERROR: forbidden edge $from -> $to" >&2
         echo "  $file includes \"$inc\" — platform/ may not depend on application code." >&2
+        fail=1
+        continue
+    fi
+
+    # Rule 5: the base template is layered (docs/BASE-TEMPLATE.md §3). core/ holds
+    # what the sections share and knows none of them; a section (auth, account,
+    # admin, system) knows no other section; a module knows core/ and no section.
+    top="${from%%/*}"
+    target="${to%%/*}"
+    broken=0
+    case "$top" in
+    core) [[ "$target" == core || "$target" == platform ]] || broken=1 ;;
+    auth | account | admin | system) [[ "$target" =~ ^(auth|account|admin|system|modules)$ && "$target" != "$top" ]] && broken=1 ;;
+    modules) [[ "$target" =~ ^(auth|account|admin|system)$ ]] && broken=1 ;;
+    esac
+    if [ "$broken" -eq 1 ]; then
+        echo "ERROR: forbidden edge $from -> $to" >&2
+        echo "  $file includes \"$inc\" — put what both need in core/ (docs/BASE-TEMPLATE.md §3)." >&2
         fail=1
         continue
     fi

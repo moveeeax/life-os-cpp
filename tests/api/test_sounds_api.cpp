@@ -18,8 +18,8 @@
 
 #include <nlohmann/json.hpp>
 
-#include "account/media/api/SoundsController.hpp"
-#include "account/model/Role.hpp"
+#include "admin/library/api/SoundsController.hpp"
+#include "core/users/model/Role.hpp"
 #include "platform/database/Database.hpp"
 #include "platform/storage/ObjectStore.hpp"
 #include "test_helpers.hpp"

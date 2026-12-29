@@ -17,7 +17,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "account/model/Role.hpp"
+#include "core/users/model/Role.hpp"
 #include "modules/health/nutrition/api/FoodController.hpp"
 #include "modules/health/nutrition/domain/Http.hpp"
 #include "platform/cache/Cache.hpp"

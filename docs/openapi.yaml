@@ -73,92 +73,6 @@ components:
         pattern: '^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$'
 
   schemas:
-    Preferences:
-      type: object
-      required: [wallpaper_desktop_id, wallpaper_phone_id, sound_id]
-      properties:
-        wallpaper_desktop_id: { type: [string, 'null'], format: uuid }
-        wallpaper_phone_id: { type: [string, 'null'], format: uuid }
-        sound_id: { type: [string, 'null'], format: uuid }
-    Wallpaper:
-      type: object
-      required: [id, kind, url, poster_url, width, height]
-      properties:
-        id: { type: string, format: uuid }
-        kind: { type: string, enum: [video, image] }
-        url: { type: string, description: Public URL of the file (bucket or CDN) }
-        poster_url: { type: [string, 'null'], description: JPEG frame of a video; null for an image }
-        width: { type: [integer, 'null'] }
-        height: { type: [integer, 'null'] }
-    AdminWallpaper:
-      type: object
-      required: [id, kind, device, object_key, poster_key, content_type, bytes, poster_bytes, width, height, status, created_by, created_at, url, poster_url]
-      properties:
-        id: { type: string, format: uuid }
-        kind: { type: string, enum: [video, image] }
-        device: { type: string, enum: [desktop, phone] }
-        object_key: { type: string }
-        poster_key: { type: [string, 'null'] }
-        content_type: { type: string }
-        bytes: { type: integer, format: int64 }
-        poster_bytes: { type: [integer, 'null'], format: int64 }
-        width: { type: [integer, 'null'] }
-        height: { type: [integer, 'null'] }
-        status: { type: string, enum: [pending, ready] }
-        created_by: { type: string, format: uuid }
-        created_at: { type: string, format: date-time }
-        url: { type: string }
-        poster_url: { type: [string, 'null'] }
-    WallpaperCreate:
-      type: object
-      required: [kind, device, content_type, bytes]
-      properties:
-        kind: { type: string, enum: [video, image] }
-        device: { type: string, enum: [desktop, phone], description: A phone takes images only }
-        content_type: { type: string, enum: [video/mp4, video/webm, image/jpeg, image/webp] }
-        bytes: { type: integer, format: int64, minimum: 1, description: 'Video at most 100 MB, image at most 10 MB' }
-        poster_bytes: { type: integer, format: int64, minimum: 1, maximum: 1048576, description: 'Required for a video, refused for an image' }
-        width: { type: integer, minimum: 1, maximum: 10000 }
-        height: { type: integer, minimum: 1, maximum: 10000 }
-    WallpaperUpload:
-      type: object
-      required: [url, headers]
-      properties:
-        url: { type: string, description: 'Presigned PUT, valid 15 minutes' }
-        headers:
-          type: object
-          description: Headers the PUT must carry exactly as given
-          additionalProperties: { type: string }
-    Sound:
-      type: object
-      required: [id, title, url, duration_seconds]
-      properties:
-        id: { type: string, format: uuid }
-        title: { type: string }
-        url: { type: string, description: Public URL of the file (bucket or CDN) }
-        duration_seconds: { type: [integer, 'null'] }
-    AdminSound:
-      type: object
-      required: [id, title, object_key, content_type, bytes, duration_seconds, status, created_by, created_at, url]
-      properties:
-        id: { type: string, format: uuid }
-        title: { type: string }
-        object_key: { type: string }
-        content_type: { type: string }
-        bytes: { type: integer, format: int64 }
-        duration_seconds: { type: [integer, 'null'] }
-        status: { type: string, enum: [pending, ready] }
-        created_by: { type: string, format: uuid }
-        created_at: { type: string, format: date-time }
-        url: { type: string }
-    SoundCreate:
-      type: object
-      required: [title, content_type, bytes]
-      properties:
-        title: { type: string, minLength: 1, maxLength: 80 }
-        content_type: { type: string, enum: [audio/mpeg, audio/mp4, audio/x-m4a, audio/aac, audio/ogg] }
-        bytes: { type: integer, format: int64, minimum: 1, maximum: 31457280 }
-        duration_seconds: { type: integer, minimum: 1, maximum: 86400 }
     TaskArea:
       type: string
       enum: [finance, health, travel, growth, relationships, projects]
@@ -210,6 +124,132 @@ components:
         goal_title: { type: [string, 'null'], description: Null until an interface between modules exists }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+    ParseApplied:
+      type: [object, 'null']
+      description: >-
+        What the worker created for a job asked to apply its rows, null for any other job. The job reads as
+        accepted. `error: apply_failed` means applying failed and nothing was created: the lines wait for the
+        accept route. A key appears for the kinds the parse covers.
+      properties:
+        money:
+          type: array
+          description: The ledger rows; posted on the request's account, the account the parse named, or the one open account of the line's currency, else pending (in the inbox, under a guessed category when the parse named none)
+          items: { type: object, required: [id, status], properties: { id: { type: string, format: uuid }, status: { type: string, enum: [posted, pending] } } }
+        tasks:
+          type: array
+          description: The open tasks created
+          items: { type: object, required: [id], properties: { id: { type: string, format: uuid } } }
+        food:
+          type: array
+          description: The diary entries created, on the job's date and meal
+          items: { type: object, required: [id], properties: { id: { type: string, format: uuid } } }
+        water:
+          type: [object, 'null']
+          description: The water added to the job's day
+          properties: { ml: { type: integer } }
+        skipped:
+          type: array
+          description: Lines that could not become a row (a spend with no open account at all, reason no_account, or no category of its kind, reason no_category); they stay in the job's lines
+          items: { type: object, required: [kind, line, reason], properties: { kind: { type: string }, line: { type: integer, description: Index in the kind's lines }, reason: { type: string } } }
+        error: { type: string, enum: [apply_failed] }
+    # Mirrors ErrorResponse::make in src/platform/utils/ErrorResponse.cpp — every
+    # error body carries `error` AND the numeric `status` (message/extras
+    # optional). The schema used to omit `status`; the e2e schema validation
+    # surfaced the drift.
+    Error:
+      type: object
+      required: [error, status]
+      properties:
+        error: { type: string }
+        status: { type: integer, description: "HTTP status code, duplicated into the body" }
+        message: { type: string }
+        code: { type: string }
+
+    # Mirrors Domain::to_json(Role) in src/core/users/model/Role.hpp.
+    Role:
+      type: object
+      required: [id, name, permissions, is_default]
+      properties:
+        id:          { type: integer }
+        name:        { type: string }
+        permissions: { type: integer, description: Bitmask — Domain::Permission::k* }
+        is_default:  { type: boolean }
+
+    # Mirrors Domain::to_json(User) in src/core/users/model/User.hpp.
+    # `role` is only present when the row was loaded with its role joined.
+    User:
+      type: object
+      required: [id, email, full_name, confirmed, role_id, created_at, updated_at]
+      properties:
+        id:         { type: string, format: uuid }
+        email:      { type: string, format: email }
+        first_name: { type: ['string', 'null'] }
+        last_name:  { type: ['string', 'null'] }
+        full_name:  { type: string }
+        confirmed:  { type: boolean }
+        role_id:    { type: integer }
+        role:       { $ref: '#/components/schemas/Role' }
+        created_at: { type: string }
+        updated_at: { type: string }
+
+    # Generic "{message: ...}" envelope: logout, delete user/role, etc.
+    MessageResponse:
+      type: object
+      properties:
+        message: { type: string }
+
+    # Mirrors Domain::to_json(Package) in src/core/billing/model/Billing.hpp.
+    BillingPackage:
+      type: object
+      required: [id, title, amount_cents, credits, active, sort, created_at, updated_at]
+      properties:
+        id:           { type: string, format: uuid }
+        title:        { type: string }
+        amount_cents: { type: integer, format: int64 }
+        credits:      { type: integer, format: int64 }
+        active:       { type: boolean }
+        sort:         { type: integer }
+        created_at:   { type: string }
+        updated_at:   { type: string }
+
+    # Mirrors Domain::to_json(WalletEntry) in src/core/billing/model/Billing.hpp — the
+    # full internal/admin shape, INCLUDING created_by. Not used by the
+    # user-facing GET /api/v1/billing/wallet response — see PublicWalletEntry.
+    WalletEntry:
+      type: object
+      required: [id, user_id, delta_credits, kind, reference, note, created_at]
+      properties:
+        id:            { type: string, format: uuid }
+        user_id:       { type: string, format: uuid }
+        delta_credits: { type: integer, format: int64 }
+        kind:          { type: string, enum: [topup, spend, adjustment, refund] }
+        reference:     { type: string }
+        note:          { type: string }
+        created_by:    { type: ['string', 'null'], format: uuid }
+        created_at:    { type: string }
+    # GET /api/auth/me, POST /api/auth/login, POST /api/auth/refresh.
+    # Mirrors AuthController::me/login/refresh — Response::ok({{"user", user}}).
+    MeResponse:
+      type: object
+      required: [user]
+      properties:
+        user: { $ref: '#/components/schemas/User' }
+
+    # POST /api/v1/auth/register. Mirrors AuthController::registerUser —
+    # Response::created({{"user", user}, {"message", ...}}).
+    RegisterResponse:
+      type: object
+      required: [user, message]
+      properties:
+        user:    { $ref: '#/components/schemas/User' }
+        message: { type: string }
+    Preferences:
+      type: object
+      required: [wallpaper_desktop_id, wallpaper_phone_id, sound_id]
+      properties:
+        wallpaper_desktop_id: { type: [string, 'null'], format: uuid }
+        wallpaper_phone_id: { type: [string, 'null'], format: uuid }
+        sound_id: { type: [string, 'null'], format: uuid }
     CalendarStatus:
       type: object
       required: [configured, link]
@@ -273,108 +313,8 @@ components:
         kind: { type: string, description: 'text, photo, voice, document and the like' }
         text: { type: string, description: 'The text or caption; "[voice]" and such for media without words' }
         chat: { type: string, description: The chat id (search results only) }
-    PrivateFile:
-      type: object
-      required: [id, parent_kind, parent_id, name, content_type, bytes, status, created_at]
-      properties:
-        id: { type: string, format: uuid }
-        parent_kind: { type: string, enum: [medical_record, travel_document] }
-        parent_id: { type: string, format: uuid }
-        name: { type: string }
-        content_type: { type: string }
-        bytes: { type: integer }
-        status: { type: string, enum: [pending, ready] }
-        created_at: { type: string, format: date-time }
-    PrivateFileInput:
-      type: object
-      required: [parent_kind, parent_id, name, content_type, bytes]
-      properties:
-        parent_kind: { type: string, enum: [medical_record, travel_document] }
-        parent_id: { type: string, format: uuid }
-        name: { type: string, minLength: 1, maxLength: 200, description: 'The file name as shown and downloaded; a path keeps its last segment' }
-        content_type: { type: string, enum: [application/pdf, image/jpeg, image/png, image/webp, image/heic] }
-        bytes: { type: integer, minimum: 1, maximum: 26214400 }
-    PrivateFileUpload:
-      type: object
-      required: [url, headers]
-      properties:
-        url: { type: string, description: Presigned PUT valid 15 minutes }
-        headers:
-          type: object
-          description: Send exactly these headers with the PUT; they are signed
-          required: [Content-Type, Cache-Control]
-          properties:
-            Content-Type: { type: string }
-            Cache-Control: { type: string }
-    PrivateFileDownload:
-      type: object
-      required: [url, expires_in]
-      properties:
-        url: { type: string, description: Presigned GET; do not store it }
-        expires_in: { type: integer, description: Seconds the link stays valid }
-    ParseApplied:
-      type: [object, 'null']
-      description: >-
-        What the worker created for a job asked to apply its rows, null for any other job. The job reads as
-        accepted. `error: apply_failed` means applying failed and nothing was created: the lines wait for the
-        accept route. A key appears for the kinds the parse covers.
-      properties:
-        money:
-          type: array
-          description: The ledger rows; posted on the request's account, the account the parse named, or the one open account of the line's currency, else pending (in the inbox, under a guessed category when the parse named none)
-          items: { type: object, required: [id, status], properties: { id: { type: string, format: uuid }, status: { type: string, enum: [posted, pending] } } }
-        tasks:
-          type: array
-          description: The open tasks created
-          items: { type: object, required: [id], properties: { id: { type: string, format: uuid } } }
-        food:
-          type: array
-          description: The diary entries created, on the job's date and meal
-          items: { type: object, required: [id], properties: { id: { type: string, format: uuid } } }
-        water:
-          type: [object, 'null']
-          description: The water added to the job's day
-          properties: { ml: { type: integer } }
-        skipped:
-          type: array
-          description: Lines that could not become a row (a spend with no open account at all, reason no_account, or no category of its kind, reason no_category); they stay in the job's lines
-          items: { type: object, required: [kind, line, reason], properties: { kind: { type: string }, line: { type: integer, description: Index in the kind's lines }, reason: { type: string } } }
-        error: { type: string, enum: [apply_failed] }
-    # Mirrors ErrorResponse::make in src/platform/utils/ErrorResponse.cpp — every
-    # error body carries `error` AND the numeric `status` (message/extras
-    # optional). The schema used to omit `status`; the e2e schema validation
-    # surfaced the drift.
-    Error:
-      type: object
-      required: [error, status]
-      properties:
-        error: { type: string }
-        status: { type: integer, description: "HTTP status code, duplicated into the body" }
-        message: { type: string }
-        code: { type: string }
 
-    # Mirrors Jobs::Job::to_json() in src/platform/jobs/Job.hpp.
-    Job:
-      type: object
-      required: [id, type, status, created_at]
-      properties:
-        id:          { type: string, format: uuid }
-        type:        { type: string }
-        payload:     { type: object, additionalProperties: true }
-        status:
-          type: string
-          enum: [pending, processing, completed, failed, dead]
-        result:      { nullable: true }
-        error:       { type: string }
-        worker_id:   { type: string }
-        trace_id:    { type: string, description: W3C trace id of the submitting request — deep-link into Jaeger }
-        traceparent: { type: string, description: W3C traceparent of the submitting request; the worker continues that trace (empty when there was none) }
-        retry_count: { type: integer }
-        max_retries: { type: integer }
-        created_at:  { type: integer, format: int64, description: Epoch seconds }
-        updated_at:  { type: integer, format: int64, description: Epoch seconds }
-
-    # Mirrors Domain::to_json(ApiKey) in src/account/model/ApiKey.hpp. key_hash
+    # Mirrors Domain::to_json(ApiKey) in src/core/users/model/ApiKey.hpp. key_hash
     # never leaves the database.
     ApiKey:
       type: object
@@ -407,169 +347,6 @@ components:
           properties:
             key: { type: string, description: The plaintext key (cpk_...); shown only in this response }
 
-    # Mirrors Domain::to_json(Role) in src/account/model/Role.hpp.
-    Role:
-      type: object
-      required: [id, name, permissions, is_default]
-      properties:
-        id:          { type: integer }
-        name:        { type: string }
-        permissions: { type: integer, description: Bitmask — Domain::Permission::k* }
-        is_default:  { type: boolean }
-
-    # Mirrors Domain::to_json(User) in src/account/model/User.hpp.
-    # `role` is only present when the row was loaded with its role joined.
-    User:
-      type: object
-      required: [id, email, full_name, confirmed, role_id, created_at, updated_at]
-      properties:
-        id:         { type: string, format: uuid }
-        email:      { type: string, format: email }
-        first_name: { type: ['string', 'null'] }
-        last_name:  { type: ['string', 'null'] }
-        full_name:  { type: string }
-        confirmed:  { type: boolean }
-        role_id:    { type: integer }
-        role:       { $ref: '#/components/schemas/Role' }
-        created_at: { type: string }
-        updated_at: { type: string }
-
-    UserListResponse:
-      type: object
-      required: [data, total, limit, offset]
-      properties:
-        data:
-          type: array
-          items: { $ref: '#/components/schemas/User' }
-        total:  { type: integer }
-        limit:  { type: integer }
-        offset: { type: integer }
-
-    JobListResponse:
-      type: object
-      required: [data, total, limit, offset]
-      properties:
-        data:
-          type: array
-          items: { $ref: '#/components/schemas/Job' }
-        total:  { type: integer }
-        limit:  { type: integer }
-        offset: { type: integer }
-
-    DlqListResponse:
-      type: object
-      required: [data, count, depth]
-      properties:
-        data:
-          type: array
-          items: { $ref: '#/components/schemas/Job' }
-        count: { type: integer, description: Number of jobs returned (after type filter + limit) }
-        depth: { type: integer, description: Total DLQ depth (unfiltered) }
-
-    AuditEntry:
-      type: object
-      required: [id, action, target_type, details, created_at]
-      properties:
-        id:          { type: integer, format: int64 }
-        actor_id:    { type: string, nullable: true, description: Acting principal subject (uuid), or null for a system action }
-        action:      { type: string, description: 'Dotted verb, e.g. user.create' }
-        target_type: { type: string, description: 'Affected entity kind, e.g. user / role' }
-        target_id:   { type: string, nullable: true, description: Affected entity id (uuid or int as text) }
-        details:     { type: object, additionalProperties: true, description: Action-specific context }
-        created_at:  { type: string, format: date-time }
-
-    AuditListResponse:
-      type: object
-      required: [data, total, limit, offset]
-      properties:
-        data:
-          type: array
-          items: { $ref: '#/components/schemas/AuditEntry' }
-        total:  { type: integer }
-        limit:  { type: integer }
-        offset: { type: integer }
-
-    JobCreate:
-      type: object
-      required: [type]
-      properties:
-        type:        { type: string, minLength: 1 }
-        payload:     { type: object, additionalProperties: true }
-        max_retries: { type: integer, minimum: 0, maximum: 20 }
-
-    # GET /api/auth/me, POST /api/auth/login, POST /api/auth/refresh.
-    # Mirrors AuthController::me/login/refresh — Response::ok({{"user", user}}).
-    MeResponse:
-      type: object
-      required: [user]
-      properties:
-        user: { $ref: '#/components/schemas/User' }
-
-    # GET/PATCH /api/admin/users/{id}, POST /api/admin/users.
-    # Mirrors AdminController::getUser/updateUser/createUser —
-    # Response::ok/created({{"data", user}}).
-    UserDetailResponse:
-      type: object
-      required: [data]
-      properties:
-        data: { $ref: '#/components/schemas/User' }
-
-    # POST /api/admin/invite. Mirrors AdminController::inviteUser —
-    # Response::created({{"data", user}, {"message", "Invitation sent"}}).
-    InviteResponse:
-      type: object
-      required: [data]
-      properties:
-        data:    { $ref: '#/components/schemas/User' }
-        message: { type: string }
-
-    # GET /api/admin/roles. Mirrors AdminController::listRoles —
-    # Response::list({{"data", [...roles]}}).
-    RolesResponse:
-      type: object
-      required: [data]
-      properties:
-        data:
-          type: array
-          items: { $ref: '#/components/schemas/Role' }
-
-    # POST/PATCH /api/admin/roles[/{id}]. Mirrors AdminController::createRole/
-    # updateRole — Response::ok({{"data", role}}).
-    RoleDetailResponse:
-      type: object
-      required: [data]
-      properties:
-        data: { $ref: '#/components/schemas/Role' }
-
-    # Generic "{message: ...}" envelope: logout, delete user/role, etc.
-    MessageResponse:
-      type: object
-      properties:
-        message: { type: string }
-
-    # POST /api/v1/auth/register. Mirrors AuthController::registerUser —
-    # Response::created({{"user", user}, {"message", ...}}).
-    RegisterResponse:
-      type: object
-      required: [user, message]
-      properties:
-        user:    { $ref: '#/components/schemas/User' }
-        message: { type: string }
-
-    # Mirrors Domain::to_json(Package) in src/account/model/Billing.hpp.
-    BillingPackage:
-      type: object
-      required: [id, title, amount_cents, credits, active, sort, created_at, updated_at]
-      properties:
-        id:           { type: string, format: uuid }
-        title:        { type: string }
-        amount_cents: { type: integer, format: int64 }
-        credits:      { type: integer, format: int64 }
-        active:       { type: boolean }
-        sort:         { type: integer }
-        created_at:   { type: string }
-        updated_at:   { type: string }
-
     # GET /api/v1/billing/packages also surfaces the current per-unit rate and
     # the custom-amount bounds — a custom-amount input validates
     # against these client-side, and a package's own price/credits ratio can
@@ -585,22 +362,6 @@ components:
         credits_per_unit: { type: integer, format: int64, description: "billing.credits_per_unit — credits per 100 cents" }
         min_amount_cents: { type: integer, format: int64, description: Minimum accepted amount_cents for a custom top-up }
         max_amount_cents: { type: integer, format: int64, description: Maximum accepted amount_cents for a custom top-up }
-
-    # Mirrors Domain::to_json(WalletEntry) in src/account/model/Billing.hpp — the
-    # full internal/admin shape, INCLUDING created_by. Not used by the
-    # user-facing GET /api/v1/billing/wallet response — see PublicWalletEntry.
-    WalletEntry:
-      type: object
-      required: [id, user_id, delta_credits, kind, reference, note, created_at]
-      properties:
-        id:            { type: string, format: uuid }
-        user_id:       { type: string, format: uuid }
-        delta_credits: { type: integer, format: int64 }
-        kind:          { type: string, enum: [topup, spend, adjustment, refund] }
-        reference:     { type: string }
-        note:          { type: string }
-        created_by:    { type: ['string', 'null'], format: uuid }
-        created_at:    { type: string }
 
     # GET /api/v1/billing/wallet's ledger rows. Deliberately OMITS
     # created_by (an admin's raw UUID on adjustment rows) — that's
@@ -685,6 +446,205 @@ components:
           required: [handled]
           properties:
             handled: { type: boolean, description: "true if this event type drives real crediting/refund logic (whether or not it was a no-op replay); false for an ignored/unrecognized event type" }
+    Wallpaper:
+      type: object
+      required: [id, kind, url, poster_url, width, height]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [video, image] }
+        url: { type: string, description: Public URL of the file (bucket or CDN) }
+        poster_url: { type: [string, 'null'], description: JPEG frame of a video; null for an image }
+        width: { type: [integer, 'null'] }
+        height: { type: [integer, 'null'] }
+    AdminWallpaper:
+      type: object
+      required: [id, kind, device, object_key, poster_key, content_type, bytes, poster_bytes, width, height, status, created_by, created_at, url, poster_url]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [video, image] }
+        device: { type: string, enum: [desktop, phone] }
+        object_key: { type: string }
+        poster_key: { type: [string, 'null'] }
+        content_type: { type: string }
+        bytes: { type: integer, format: int64 }
+        poster_bytes: { type: [integer, 'null'], format: int64 }
+        width: { type: [integer, 'null'] }
+        height: { type: [integer, 'null'] }
+        status: { type: string, enum: [pending, ready] }
+        created_by: { type: string, format: uuid }
+        created_at: { type: string, format: date-time }
+        url: { type: string }
+        poster_url: { type: [string, 'null'] }
+    WallpaperCreate:
+      type: object
+      required: [kind, device, content_type, bytes]
+      properties:
+        kind: { type: string, enum: [video, image] }
+        device: { type: string, enum: [desktop, phone], description: A phone takes images only }
+        content_type: { type: string, enum: [video/mp4, video/webm, image/jpeg, image/webp] }
+        bytes: { type: integer, format: int64, minimum: 1, description: 'Video at most 100 MB, image at most 10 MB' }
+        poster_bytes: { type: integer, format: int64, minimum: 1, maximum: 1048576, description: 'Required for a video, refused for an image' }
+        width: { type: integer, minimum: 1, maximum: 10000 }
+        height: { type: integer, minimum: 1, maximum: 10000 }
+    WallpaperUpload:
+      type: object
+      required: [url, headers]
+      properties:
+        url: { type: string, description: 'Presigned PUT, valid 15 minutes' }
+        headers:
+          type: object
+          description: Headers the PUT must carry exactly as given
+          additionalProperties: { type: string }
+    Sound:
+      type: object
+      required: [id, title, url, duration_seconds]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        url: { type: string, description: Public URL of the file (bucket or CDN) }
+        duration_seconds: { type: [integer, 'null'] }
+    AdminSound:
+      type: object
+      required: [id, title, object_key, content_type, bytes, duration_seconds, status, created_by, created_at, url]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        object_key: { type: string }
+        content_type: { type: string }
+        bytes: { type: integer, format: int64 }
+        duration_seconds: { type: [integer, 'null'] }
+        status: { type: string, enum: [pending, ready] }
+        created_by: { type: string, format: uuid }
+        created_at: { type: string, format: date-time }
+        url: { type: string }
+    SoundCreate:
+      type: object
+      required: [title, content_type, bytes]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 80 }
+        content_type: { type: string, enum: [audio/mpeg, audio/mp4, audio/x-m4a, audio/aac, audio/ogg] }
+        bytes: { type: integer, format: int64, minimum: 1, maximum: 31457280 }
+        duration_seconds: { type: integer, minimum: 1, maximum: 86400 }
+
+    # Mirrors Jobs::Job::to_json() in src/platform/jobs/Job.hpp.
+    Job:
+      type: object
+      required: [id, type, status, created_at]
+      properties:
+        id:          { type: string, format: uuid }
+        type:        { type: string }
+        payload:     { type: object, additionalProperties: true }
+        status:
+          type: string
+          enum: [pending, processing, completed, failed, dead]
+        result:      { nullable: true }
+        error:       { type: string }
+        worker_id:   { type: string }
+        trace_id:    { type: string, description: W3C trace id of the submitting request — deep-link into Jaeger }
+        traceparent: { type: string, description: W3C traceparent of the submitting request; the worker continues that trace (empty when there was none) }
+        retry_count: { type: integer }
+        max_retries: { type: integer }
+        created_at:  { type: integer, format: int64, description: Epoch seconds }
+        updated_at:  { type: integer, format: int64, description: Epoch seconds }
+
+    UserListResponse:
+      type: object
+      required: [data, total, limit, offset]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/User' }
+        total:  { type: integer }
+        limit:  { type: integer }
+        offset: { type: integer }
+
+    JobListResponse:
+      type: object
+      required: [data, total, limit, offset]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/Job' }
+        total:  { type: integer }
+        limit:  { type: integer }
+        offset: { type: integer }
+
+    DlqListResponse:
+      type: object
+      required: [data, count, depth]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/Job' }
+        count: { type: integer, description: Number of jobs returned (after type filter + limit) }
+        depth: { type: integer, description: Total DLQ depth (unfiltered) }
+
+    AuditEntry:
+      type: object
+      required: [id, action, target_type, details, created_at]
+      properties:
+        id:          { type: integer, format: int64 }
+        actor_id:    { type: string, nullable: true, description: Acting principal subject (uuid), or null for a system action }
+        action:      { type: string, description: 'Dotted verb, e.g. user.create' }
+        target_type: { type: string, description: 'Affected entity kind, e.g. user / role' }
+        target_id:   { type: string, nullable: true, description: Affected entity id (uuid or int as text) }
+        details:     { type: object, additionalProperties: true, description: Action-specific context }
+        created_at:  { type: string, format: date-time }
+
+    AuditListResponse:
+      type: object
+      required: [data, total, limit, offset]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/AuditEntry' }
+        total:  { type: integer }
+        limit:  { type: integer }
+        offset: { type: integer }
+
+    JobCreate:
+      type: object
+      required: [type]
+      properties:
+        type:        { type: string, minLength: 1 }
+        payload:     { type: object, additionalProperties: true }
+        max_retries: { type: integer, minimum: 0, maximum: 20 }
+
+    # GET/PATCH /api/admin/users/{id}, POST /api/admin/users.
+    # Mirrors AdminController::getUser/updateUser/createUser —
+    # Response::ok/created({{"data", user}}).
+    UserDetailResponse:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: '#/components/schemas/User' }
+
+    # POST /api/admin/invite. Mirrors AdminController::inviteUser —
+    # Response::created({{"data", user}, {"message", "Invitation sent"}}).
+    InviteResponse:
+      type: object
+      required: [data]
+      properties:
+        data:    { $ref: '#/components/schemas/User' }
+        message: { type: string }
+
+    # GET /api/admin/roles. Mirrors AdminController::listRoles —
+    # Response::list({{"data", [...roles]}}).
+    RolesResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/Role' }
+
+    # POST/PATCH /api/admin/roles[/{id}]. Mirrors AdminController::createRole/
+    # updateRole — Response::ok({{"data", role}}).
+    RoleDetailResponse:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: '#/components/schemas/Role' }
 
     # GET/POST/PATCH /api/v1/admin/billing/packages[/{id}]. Same shape as the
     # user-facing BillingPackage — the admin view just isn't filtered to
@@ -865,6 +825,45 @@ components:
                   email:           { type: string, format: email }
                   topup_credits:   { type: integer, format: int64 }
                   revenue_cents:   { type: integer, format: int64 }
+    PrivateFile:
+      type: object
+      required: [id, parent_kind, parent_id, name, content_type, bytes, status, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        parent_kind: { type: string, enum: [medical_record, travel_document] }
+        parent_id: { type: string, format: uuid }
+        name: { type: string }
+        content_type: { type: string }
+        bytes: { type: integer }
+        status: { type: string, enum: [pending, ready] }
+        created_at: { type: string, format: date-time }
+    PrivateFileInput:
+      type: object
+      required: [parent_kind, parent_id, name, content_type, bytes]
+      properties:
+        parent_kind: { type: string, enum: [medical_record, travel_document] }
+        parent_id: { type: string, format: uuid }
+        name: { type: string, minLength: 1, maxLength: 200, description: 'The file name as shown and downloaded; a path keeps its last segment' }
+        content_type: { type: string, enum: [application/pdf, image/jpeg, image/png, image/webp, image/heic] }
+        bytes: { type: integer, minimum: 1, maximum: 26214400 }
+    PrivateFileUpload:
+      type: object
+      required: [url, headers]
+      properties:
+        url: { type: string, description: Presigned PUT valid 15 minutes }
+        headers:
+          type: object
+          description: Send exactly these headers with the PUT; they are signed
+          required: [Content-Type, Cache-Control]
+          properties:
+            Content-Type: { type: string }
+            Cache-Control: { type: string }
+    PrivateFileDownload:
+      type: object
+      required: [url, expires_in]
+      properties:
+        url: { type: string, description: Presigned GET; do not store it }
+        expires_in: { type: integer, description: Seconds the link stays valid }
     FreelanceAmount:
       type: object
       required: [currency, amount]
@@ -3317,7 +3316,6 @@ paths:
       responses:
         '200': { description: All components healthy }
         '503': { description: One or more components unhealthy }
-
   # ── Auth ───────────────────────────────────────────────────────────────────
   /api/v1/auth/register:
     post:
@@ -3622,6 +3620,24 @@ paths:
       responses:
         '200': { description: Account ready — the invitee can now sign in }
         '400': { description: Invalid or expired invitation token }
+  /api/v1/account/change-password:
+    post:
+      summary: Change password while logged in (verifies old password)
+      tags: [account]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [old_password, new_password]
+              properties:
+                old_password: { type: string }
+                new_password: { type: string, minLength: 8, maxLength: 128 }
+      responses:
+        '200': { description: "Password updated. Every session of the account ends, access tokens included; the caller gets a fresh session in Set-Cookie." }
+        '401': { description: Wrong current password or not authenticated }
   /api/v1/account/preferences:
     get:
       summary: The wallpaper and sound the caller picked
@@ -3665,24 +3681,6 @@ paths:
                   data: { $ref: '#/components/schemas/Preferences' }
         '400': { description: 'Not a uuid, or not a ready item of that kind' }
         '401': { description: Not signed in }
-  /api/v1/account/change-password:
-    post:
-      summary: Change password while logged in (verifies old password)
-      tags: [account]
-      security: [{ BearerAuth: [] }]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [old_password, new_password]
-              properties:
-                old_password: { type: string }
-                new_password: { type: string, minLength: 8, maxLength: 128 }
-      responses:
-        '200': { description: "Password updated. Every session of the account ends, access tokens included; the caller gets a fresh session in Set-Cookie." }
-        '401': { description: Wrong current password or not authenticated }
 
   /api/v1/account/api-keys:
     get:
@@ -3731,344 +3729,6 @@ paths:
         '200': { description: Key revoked }
         '401': { description: Not authenticated }
         '404': { description: No such key (or not yours) }
-
-  /api/v1/idempotency/seen:
-    get:
-      summary: Which of the caller's Idempotency-Keys the server already applied
-      description: >-
-        A mutating request carrying an Idempotency-Key that was answered 2xx
-        leaves a marker for its key and caller, kept idempotency.ttl_sec (24 h
-        by default). An offline queue asks with its pending keys before it lays
-        them over a screen's answer, so a write in flight is not counted twice.
-        Only the caller's own keys are seen; none while the middleware is off.
-      tags: [account]
-      security: [{ BearerAuth: [] }]
-      parameters:
-        - { name: keys, in: query, required: true, schema: { type: string }, description: 'Comma-separated keys, 1 to 100, each up to 200 characters' }
-      responses:
-        '200':
-          description: The keys already applied, in the order asked
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [data]
-                properties:
-                  data: { type: array, items: { type: string } }
-        '400': { description: 'No keys, more than 100, or a key over 200 characters (invalid_query)' }
-        '401': { description: Not authenticated }
-
-  # ── Admin (require Permission::ADMINISTER) ────────────────────────────────
-  /api/v1/admin/users:
-    get:
-      summary: List users (admin)
-      tags: [admin]
-      security: [{ BearerAuth: [] }]
-      parameters:
-        - { name: limit,  in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
-        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
-      responses:
-        '200':
-          description: User page
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/UserListResponse' }
-        '403':
-          description: Not an admin
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-    post:
-      summary: Create a confirmed user (admin)
-      tags: [admin]
-      security: [{ BearerAuth: [] }]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [email, password]
-              properties:
-                email:      { type: string, format: email }
-                password:   { type: string, minLength: 8, maxLength: 128 }
-                first_name: { type: string }
-                last_name:  { type: string }
-                role_id:    { type: integer }
-      responses:
-        '201':
-          description: Created
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/UserDetailResponse' }
-        '400': { description: Validation failed }
-        '403': { description: Not an admin }
-        '409': { description: Email already registered }
-  /api/v1/admin/invite:
-    post:
-      summary: Invite a user via email (admin)
-      tags: [admin]
-      security: [{ BearerAuth: [] }]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [email]
-              properties:
-                email:      { type: string, format: email }
-                first_name: { type: string }
-                last_name:  { type: string }
-                role_id:    { type: integer }
-      responses:
-        '201':
-          description: Invited
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/InviteResponse' }
-        '403': { description: Not an admin }
-        '409': { description: Email already registered }
-  /api/v1/admin/users/{id}:
-    parameters:
-      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
-    get:
-      summary: User detail (admin)
-      tags: [admin]
-      security: [{ BearerAuth: [] }]
-      responses:
-        '200':
-          description: User row with role
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/UserDetailResponse' }
-        '403': { description: Not an admin }
-        '404': { description: User not found }
-    patch:
-      summary: Update user — email / role_id / first_name / last_name (admin)
-      tags: [admin]
-      security: [{ BearerAuth: [] }]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: false
-              properties:
-                email:      { type: string, format: email }
-                role_id:    { type: integer }
-                first_name: { type: string }
-                last_name:  { type: string }
-      responses:
-        '200':
-          description: Updated
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/UserDetailResponse' }
-        '400': { description: Self role-change refused or validation failed }
-        '403': { description: Not an admin }
-        '404': { description: User not found }
-        '409': { description: Email already taken }
-    delete:
-      summary: Delete user (admin)
-      tags: [admin]
-      security: [{ BearerAuth: [] }]
-      responses:
-        '200':
-          description: Deleted
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/MessageResponse' }
-        '400': { description: Self-delete refused }
-        '403': { description: Not an admin }
-        '404': { description: User not found }
-  /api/v1/admin/roles:
-    get:
-      summary: List roles (admin)
-      tags: [admin]
-      security: [{ BearerAuth: [] }]
-      responses:
-        '200':
-          description: Roles
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/RolesResponse' }
-        '403': { description: Not an admin }
-    post:
-      summary: Create a role (admin)
-      tags: [admin]
-      security: [{ BearerAuth: [] }]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [name, permissions]
-              properties:
-                name:        { type: string, minLength: 1, maxLength: 64 }
-                permissions: { type: integer, description: Bitmask — see Domain::Permission::k* in src/account/model/Role.hpp }
-                is_default:  { type: boolean, default: false }
-      responses:
-        '201':
-          description: Created
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/RoleDetailResponse' }
-        '400': { description: Validation failed }
-        '403': { description: Not an admin }
-        '409': { description: Role name already exists }
-  /api/v1/admin/roles/{id}:
-    parameters:
-      - { name: id, in: path, required: true, schema: { type: integer } }
-    patch:
-      summary: Update role (admin) — partial; pass any of name / permissions / is_default
-      tags: [admin]
-      security: [{ BearerAuth: [] }]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: false
-              properties:
-                name:        { type: string, minLength: 1, maxLength: 64 }
-                permissions: { type: integer }
-                is_default:  { type: boolean }
-      responses:
-        '200':
-          description: Updated
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/RoleDetailResponse' }
-        '400': { description: Empty patch or invalid id }
-        '403': { description: Not an admin }
-        '404': { description: Role not found }
-        '409': { description: Role name already exists }
-    delete:
-      summary: Delete role (admin)
-      tags: [admin]
-      security: [{ BearerAuth: [] }]
-      responses:
-        '200':
-          description: Deleted
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/MessageResponse' }
-        '400': { description: Default role cannot be deleted }
-        '403': { description: Not an admin }
-        '404': { description: Role not found }
-        '409': { description: Role is referenced by users — reassign first }
-
-  /api/v1/admin/audit:
-    get:
-      summary: List the audit trail (admin)
-      description: Requires the audit-read permission bit (Domain::Permission::kAuditRead); full admins hold it.
-      tags: [admin]
-      security: [{ BearerAuth: [] }]
-      parameters:
-        - { name: limit,       in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
-        - { name: offset,      in: query, schema: { type: integer, minimum: 0, default: 0 } }
-        - { name: action,      in: query, schema: { type: string }, description: "Exact action filter, e.g. user.create" }
-        - { name: actor_id,    in: query, schema: { type: string }, description: Filter by acting principal subject }
-        - { name: target_type, in: query, schema: { type: string }, description: "Filter by target kind, e.g. user / role" }
-        - { name: from,        in: query, schema: { type: string, format: date-time }, description: created_at lower bound }
-        - { name: to,          in: query, schema: { type: string, format: date-time }, description: created_at upper bound }
-      responses:
-        '200':
-          description: Audit page (newest first)
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/AuditListResponse' }
-        '403': { description: Missing the audit-read permission }
-
-  /api/v1/jobs:
-    get:
-      summary: List jobs (admin; newest first, offset-paginated)
-      tags: [jobs]
-      security: [{ BearerAuth: [] }]
-      parameters:
-        - { name: type,   in: query, schema: { type: string } }
-        - { name: limit,  in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 20 } }
-        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
-      responses:
-        '200':
-          description: "Job page: { data, total, limit, offset }"
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/JobListResponse' }
-        '401':
-          description: Not authenticated (auth middleware — the route is not in api.public_paths)
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '403': { description: Not an admin }
-    post:
-      summary: Submit a background job
-      tags: [jobs]
-      security: [{ BearerAuth: [] }]
-      parameters:
-        - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/JobCreate' }
-      responses:
-        '201': { description: Submitted }
-        '400': { description: Validation failed }
-
-  /api/v1/jobs/{id}:
-    parameters:
-      - name: id
-        in: path
-        required: true
-        schema: { type: string, format: uuid }
-    get:
-      summary: Get job status
-      tags: [jobs]
-      security: [{ BearerAuth: [] }]
-      responses:
-        '200': { description: OK }
-        '404': { description: Not found }
-    delete:
-      summary: Cancel a pending/processing job
-      tags: [jobs]
-      security: [{ BearerAuth: [] }]
-      responses:
-        '200': { description: Cancelled }
-        '404': { description: Not found or already finished }
-
-  /api/v1/jobs/dlq:
-    get:
-      summary: List dead-letter queue jobs
-      tags: [jobs]
-      security: [{ BearerAuth: [] }]
-      parameters:
-        - { name: type,  in: query, schema: { type: string } }
-        - { name: limit, in: query, schema: { type: integer, default: 100 } }
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/DlqListResponse' }
-
-  /api/v1/jobs/dlq/{id}/requeue:
-    parameters:
-      - name: id
-        in: path
-        required: true
-        schema: { type: string, format: uuid }
-    post:
-      summary: Requeue a DLQ job (resets retry_count, pushes to live queue)
-      tags: [jobs]
-      security: [{ BearerAuth: [] }]
-      responses:
-        '200': { description: Requeued }
-        '404': { description: Not found or not in DLQ }
 
   # ── Billing (user-facing wallet/PayPal top-up; require billing.enabled) ────
   /api/v1/billing/packages:
@@ -4220,313 +3880,6 @@ paths:
         '401': { description: "Signature verification failed (malformed body, missing paypal-* headers, or PayPal reported the signature invalid) — nothing credited/refunded" }
         '404': { description: Billing module disabled }
         '500': { description: "PayPal's own verify-webhook-signature API was unreachable/non-2xx, OR a signature-valid event could not be processed (malformed shape, or a refund/reversal that couldn't be resolved/applied) — retry later; nothing was silently dropped" }
-
-  # ── Billing admin API (require billing.enabled + full admin) ──────────────
-  /api/v1/admin/billing/payments:
-    get:
-      summary: List payments (admin)
-      description: Paged, newest first. Optional ?status= and ?user_id= filters (AND'd together when both are given).
-      tags: [admin, billing]
-      security: [{ BearerAuth: [] }]
-      parameters:
-        - { name: status,  in: query, schema: { type: string, enum: [created, approved, captured, failed, refunded] } }
-        - { name: user_id, in: query, schema: { type: string, format: uuid } }
-        - { name: limit,   in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
-        - { name: offset,  in: query, schema: { type: integer, minimum: 0, default: 0 } }
-      responses:
-        '200':
-          description: Payment page
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/AdminPaymentListResponse' }
-        '400': { description: user_id filter is not a valid UUID }
-        '403': { description: Not an admin }
-        '404': { description: Billing module disabled }
-  /api/v1/admin/billing/packages:
-    get:
-      summary: List every top-up package, active and inactive (admin)
-      tags: [admin, billing]
-      security: [{ BearerAuth: [] }]
-      responses:
-        '200':
-          description: Full package catalogue
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/AdminPackageListResponse' }
-        '403': { description: Not an admin }
-        '404': { description: Billing module disabled }
-    post:
-      summary: Create a top-up package (admin)
-      tags: [admin, billing]
-      security: [{ BearerAuth: [] }]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [title, amount_cents, credits]
-              properties:
-                title:        { type: string, minLength: 1, maxLength: 200 }
-                amount_cents: { type: integer, format: int64, minimum: 1 }
-                credits:      { type: integer, format: int64, minimum: 1 }
-                active:       { type: boolean, default: true }
-                sort:         { type: integer, default: 0 }
-      responses:
-        '201':
-          description: Created
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/AdminPackageResponse' }
-        '400': { description: Validation failed }
-        '403': { description: Not an admin }
-        '404': { description: Billing module disabled }
-  /api/v1/admin/billing/packages/{id}:
-    parameters:
-      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
-    patch:
-      summary: Update a top-up package — partial; any of title/amount_cents/credits/active/sort (admin)
-      tags: [admin, billing]
-      security: [{ BearerAuth: [] }]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                title:        { type: string, minLength: 1, maxLength: 200 }
-                amount_cents: { type: integer, format: int64, minimum: 1 }
-                credits:      { type: integer, format: int64, minimum: 1 }
-                active:       { type: boolean }
-                sort:         { type: integer }
-      responses:
-        '200':
-          description: Updated
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/AdminPackageResponse' }
-        '400': { description: "Empty patch, invalid id, or validation failed" }
-        '403': { description: Not an admin }
-        '404': { description: "Billing module disabled, or no such package" }
-    delete:
-      summary: Delete a top-up package (admin)
-      tags: [admin, billing]
-      security: [{ BearerAuth: [] }]
-      responses:
-        '200':
-          description: Deleted
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/MessageResponse' }
-        '400': { description: Invalid id }
-        '403': { description: Not an admin }
-        '404': { description: "Billing module disabled, or no such package" }
-  /api/v1/admin/billing/settings:
-    get:
-      summary: Read the billing rate/bounds settings (admin)
-      tags: [admin, billing]
-      security: [{ BearerAuth: [] }]
-      responses:
-        '200':
-          description: Current settings
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/BillingSettingsResponse' }
-        '403': { description: Not an admin }
-        '404': { description: Billing module disabled }
-    put:
-      summary: Replace the billing rate/bounds settings (admin)
-      description: >
-        A full replace — all three fields are required. Takes effect for the
-        NEXT top-up computed after this call; an in-flight or already-created
-        payment keeps the rate_snapshot/credits_expected it was created with
-        (see Billing::credit_capture — unaffected by this endpoint).
-      tags: [admin, billing]
-      security: [{ BearerAuth: [] }]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [credits_per_unit, min_amount_cents, max_amount_cents]
-              properties:
-                credits_per_unit: { type: integer, format: int64, minimum: 1 }
-                min_amount_cents: { type: integer, format: int64, minimum: 1 }
-                max_amount_cents: { type: integer, format: int64, minimum: 1 }
-      responses:
-        '200':
-          description: Updated
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/BillingSettingsResponse' }
-        '400': { description: "Missing/invalid field, or max_amount_cents < min_amount_cents" }
-        '403': { description: Not an admin }
-        '404': { description: Billing module disabled }
-  /api/v1/admin/billing/users/{id}/adjust:
-    post:
-      summary: Manually adjust a user's wallet balance (admin)
-      description: >
-        Routes through Billing::adjust — the only code allowed to write
-        wallet_entries/wallet_balances. note is mandatory (non-empty);
-        created_by on the resulting ledger row is always the authenticated
-        admin's own id, never a client-supplied value. Writes an audit_log row.
-        With notify=true, the target user receives a best-effort
-        wallet-adjustment email (note is reused verbatim as the reason) after
-        the adjustment and its audit row have both committed — email delivery
-        never affects the money path or the response.
-      tags: [admin, billing]
-      security: [{ BearerAuth: [] }]
-      parameters:
-        - { name: id, in: path, required: true, schema: { type: string, format: uuid }, description: Target user id }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [delta_credits, note]
-              properties:
-                delta_credits: { type: integer, format: int64, description: "Signed; positive credits, negative debits. Zero is refused (400)." }
-                note:          { type: string, minLength: 1, maxLength: 2000 }
-                notify:        { type: boolean, default: false, description: "When true, sends the target user a best-effort wallet-adjustment email after the adjustment succeeds. Non-boolean values are silently ignored." }
-      responses:
-        '200':
-          description: Adjusted
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/AdjustResponse' }
-        '400': { description: "Empty/missing note, zero delta_credits, malformed user/admin id, or invalid id path param" }
-        '403': { description: Not an admin }
-        '404': { description: "Billing module disabled, or no such user" }
-        '409': { description: A negative delta_credits would drive the balance below zero }
-  /api/v1/admin/billing/metrics:
-    get:
-      summary: Business metrics — revenue, conversion, refunds, outstanding liability, top lists (admin)
-      description: >
-        revenue/count/avg and conversion are computed over a rolling window
-        (now() - interval); refunds counts only billing_refunds rows with
-        outcome='applied'; outstanding_credits/outstanding_value_cents are an
-        all-time snapshot of wallet_balances, NOT windowed; series is
-        calendar-bucketed (hourly for period=day, daily for week/month) with
-        every bucket present (zero-filled, no gaps).
-      tags: [admin, billing]
-      security: [{ BearerAuth: [] }]
-      parameters:
-        - { name: period, in: query, schema: { type: string, enum: [day, week, month], default: week }, description: "day = last 24h (hourly buckets), week = last 7d (daily buckets), month = last 30d (daily buckets)" }
-      responses:
-        '200':
-          description: Metrics snapshot
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/BillingMetricsResponse' }
-        '400': { description: "period is not one of day, week, month" }
-        '403': { description: Not an admin }
-        '404': { description: Billing module disabled }
-  /api/v1/wallpapers:
-    get:
-      summary: The ready wallpapers of a device, with their public URLs
-      tags: [now]
-      security: [{ BearerAuth: [] }]
-      parameters:
-        - { name: device, in: query, required: true, schema: { type: string, enum: [desktop, phone] } }
-      responses:
-        '200':
-          description: The ready wallpapers, oldest first
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [data]
-                properties:
-                  data: { type: array, items: { $ref: '#/components/schemas/Wallpaper' } }
-        '400': { description: device is not desktop or phone }
-        '401': { description: Not authenticated }
-        '503': { description: Storage not configured (storage_not_configured) }
-  /api/v1/admin/wallpapers:
-    get:
-      summary: Every wallpaper, pending ones included, newest first (admin)
-      tags: [admin, now]
-      security: [{ BearerAuth: [] }]
-      responses:
-        '200':
-          description: The library
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [data]
-                properties:
-                  data: { type: array, items: { $ref: '#/components/schemas/AdminWallpaper' } }
-        '403': { description: Not an admin }
-        '503': { description: Storage not configured (storage_not_configured) }
-    post:
-      summary: Start a wallpaper upload; answers presigned PUT URLs for the file and the poster (admin)
-      tags: [admin, now]
-      security: [{ BearerAuth: [] }]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/WallpaperCreate' }
-      responses:
-        '201':
-          description: A pending row and where to upload
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [data]
-                properties:
-                  data:
-                    type: object
-                    required: [id, upload, poster_upload]
-                    properties:
-                      id: { type: string, format: uuid }
-                      upload: { $ref: '#/components/schemas/WallpaperUpload' }
-                      poster_upload:
-                        oneOf:
-                          - { $ref: '#/components/schemas/WallpaperUpload' }
-                          - { type: 'null' }
-        '400': { description: Validation failed }
-        '403': { description: Not an admin }
-        '503': { description: Storage not configured (storage_not_configured) }
-  /api/v1/admin/wallpapers/{id}/ready:
-    parameters:
-      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
-    post:
-      summary: Mark a wallpaper ready once the file and the poster are in the bucket at the declared sizes (admin)
-      tags: [admin, now]
-      security: [{ BearerAuth: [] }]
-      responses:
-        '200':
-          description: Ready
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [data]
-                properties:
-                  data: { $ref: '#/components/schemas/Wallpaper' }
-        '400': { description: The id is not a UUID }
-        '403': { description: Not an admin }
-        '404': { description: No such wallpaper }
-        '409': { description: An object is missing or has another size (upload_incomplete) }
-        '503': { description: 'Storage not configured or not answering (storage_not_configured, storage_error)' }
-  /api/v1/admin/wallpapers/{id}:
-    parameters:
-      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
-    delete:
-      summary: Delete a wallpaper and its objects (admin)
-      tags: [admin, now]
-      security: [{ BearerAuth: [] }]
-      responses:
-        '204': { description: Deleted }
-        '400': { description: The id is not a UUID }
-        '403': { description: Not an admin }
-        '404': { description: No such wallpaper }
-        '503': { description: 'Storage not configured or not answering (storage_not_configured, storage_error)' }
   /api/v1/calendar:
     get:
       summary: The caller's Google Calendar link
@@ -5157,6 +4510,624 @@ paths:
         '404': { description: 'Telegram is not set up (telegram_not_configured), not linked to the caller or the caller is no longer an admin (telegram_not_linked), or no such chat (telegram_not_found)' }
         '429': { description: The gateway is rate limited }
         '502': { description: 'The gateway refused or did not answer (telegram_unavailable, telegram_<code>)' }
+  # ── Admin (require Permission::ADMINISTER) ────────────────────────────────
+  /api/v1/admin/users:
+    get:
+      summary: List users (admin)
+      tags: [admin]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: limit,  in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      responses:
+        '200':
+          description: User page
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserListResponse' }
+        '403':
+          description: Not an admin
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    post:
+      summary: Create a confirmed user (admin)
+      tags: [admin]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:      { type: string, format: email }
+                password:   { type: string, minLength: 8, maxLength: 128 }
+                first_name: { type: string }
+                last_name:  { type: string }
+                role_id:    { type: integer }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserDetailResponse' }
+        '400': { description: Validation failed }
+        '403': { description: Not an admin }
+        '409': { description: Email already registered }
+  /api/v1/admin/invite:
+    post:
+      summary: Invite a user via email (admin)
+      tags: [admin]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:      { type: string, format: email }
+                first_name: { type: string }
+                last_name:  { type: string }
+                role_id:    { type: integer }
+      responses:
+        '201':
+          description: Invited
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InviteResponse' }
+        '403': { description: Not an admin }
+        '409': { description: Email already registered }
+  /api/v1/admin/users/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: User detail (admin)
+      tags: [admin]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: User row with role
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserDetailResponse' }
+        '403': { description: Not an admin }
+        '404': { description: User not found }
+    patch:
+      summary: Update user — email / role_id / first_name / last_name (admin)
+      tags: [admin]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                email:      { type: string, format: email }
+                role_id:    { type: integer }
+                first_name: { type: string }
+                last_name:  { type: string }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserDetailResponse' }
+        '400': { description: Self role-change refused or validation failed }
+        '403': { description: Not an admin }
+        '404': { description: User not found }
+        '409': { description: Email already taken }
+    delete:
+      summary: Delete user (admin)
+      tags: [admin]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MessageResponse' }
+        '400': { description: Self-delete refused }
+        '403': { description: Not an admin }
+        '404': { description: User not found }
+  /api/v1/admin/roles:
+    get:
+      summary: List roles (admin)
+      tags: [admin]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Roles
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RolesResponse' }
+        '403': { description: Not an admin }
+    post:
+      summary: Create a role (admin)
+      tags: [admin]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, permissions]
+              properties:
+                name:        { type: string, minLength: 1, maxLength: 64 }
+                permissions: { type: integer, description: Bitmask — see Domain::Permission::k* in src/core/users/model/Role.hpp }
+                is_default:  { type: boolean, default: false }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RoleDetailResponse' }
+        '400': { description: Validation failed }
+        '403': { description: Not an admin }
+        '409': { description: Role name already exists }
+  /api/v1/admin/roles/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    patch:
+      summary: Update role (admin) — partial; pass any of name / permissions / is_default
+      tags: [admin]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                name:        { type: string, minLength: 1, maxLength: 64 }
+                permissions: { type: integer }
+                is_default:  { type: boolean }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RoleDetailResponse' }
+        '400': { description: Empty patch or invalid id }
+        '403': { description: Not an admin }
+        '404': { description: Role not found }
+        '409': { description: Role name already exists }
+    delete:
+      summary: Delete role (admin)
+      tags: [admin]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MessageResponse' }
+        '400': { description: Default role cannot be deleted }
+        '403': { description: Not an admin }
+        '404': { description: Role not found }
+        '409': { description: Role is referenced by users — reassign first }
+
+  /api/v1/admin/audit:
+    get:
+      summary: List the audit trail (admin)
+      description: Requires the audit-read permission bit (Domain::Permission::kAuditRead); full admins hold it.
+      tags: [admin]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: limit,       in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: offset,      in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: action,      in: query, schema: { type: string }, description: "Exact action filter, e.g. user.create" }
+        - { name: actor_id,    in: query, schema: { type: string }, description: Filter by acting principal subject }
+        - { name: target_type, in: query, schema: { type: string }, description: "Filter by target kind, e.g. user / role" }
+        - { name: from,        in: query, schema: { type: string, format: date-time }, description: created_at lower bound }
+        - { name: to,          in: query, schema: { type: string, format: date-time }, description: created_at upper bound }
+      responses:
+        '200':
+          description: Audit page (newest first)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuditListResponse' }
+        '403': { description: Missing the audit-read permission }
+
+  /api/v1/jobs:
+    get:
+      summary: List jobs (admin; newest first, offset-paginated)
+      tags: [jobs]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: type,   in: query, schema: { type: string } }
+        - { name: limit,  in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 20 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      responses:
+        '200':
+          description: "Job page: { data, total, limit, offset }"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JobListResponse' }
+        '401':
+          description: Not authenticated (auth middleware — the route is not in api.public_paths)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403': { description: Not an admin }
+    post:
+      summary: Submit a background job
+      tags: [jobs]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/JobCreate' }
+      responses:
+        '201': { description: Submitted }
+        '400': { description: Validation failed }
+
+  /api/v1/jobs/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      summary: Get job status
+      tags: [jobs]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+        '404': { description: Not found }
+    delete:
+      summary: Cancel a pending/processing job
+      tags: [jobs]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200': { description: Cancelled }
+        '404': { description: Not found or already finished }
+
+  /api/v1/jobs/dlq:
+    get:
+      summary: List dead-letter queue jobs
+      tags: [jobs]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: type,  in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, default: 100 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DlqListResponse' }
+
+  /api/v1/jobs/dlq/{id}/requeue:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      summary: Requeue a DLQ job (resets retry_count, pushes to live queue)
+      tags: [jobs]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200': { description: Requeued }
+        '404': { description: Not found or not in DLQ }
+
+  # ── Billing admin API (require billing.enabled + full admin) ──────────────
+  /api/v1/admin/billing/payments:
+    get:
+      summary: List payments (admin)
+      description: Paged, newest first. Optional ?status= and ?user_id= filters (AND'd together when both are given).
+      tags: [admin, billing]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: status,  in: query, schema: { type: string, enum: [created, approved, captured, failed, refunded] } }
+        - { name: user_id, in: query, schema: { type: string, format: uuid } }
+        - { name: limit,   in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: offset,  in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      responses:
+        '200':
+          description: Payment page
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminPaymentListResponse' }
+        '400': { description: user_id filter is not a valid UUID }
+        '403': { description: Not an admin }
+        '404': { description: Billing module disabled }
+  /api/v1/admin/billing/packages:
+    get:
+      summary: List every top-up package, active and inactive (admin)
+      tags: [admin, billing]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Full package catalogue
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminPackageListResponse' }
+        '403': { description: Not an admin }
+        '404': { description: Billing module disabled }
+    post:
+      summary: Create a top-up package (admin)
+      tags: [admin, billing]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, amount_cents, credits]
+              properties:
+                title:        { type: string, minLength: 1, maxLength: 200 }
+                amount_cents: { type: integer, format: int64, minimum: 1 }
+                credits:      { type: integer, format: int64, minimum: 1 }
+                active:       { type: boolean, default: true }
+                sort:         { type: integer, default: 0 }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminPackageResponse' }
+        '400': { description: Validation failed }
+        '403': { description: Not an admin }
+        '404': { description: Billing module disabled }
+  /api/v1/admin/billing/packages/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      summary: Update a top-up package — partial; any of title/amount_cents/credits/active/sort (admin)
+      tags: [admin, billing]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:        { type: string, minLength: 1, maxLength: 200 }
+                amount_cents: { type: integer, format: int64, minimum: 1 }
+                credits:      { type: integer, format: int64, minimum: 1 }
+                active:       { type: boolean }
+                sort:         { type: integer }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminPackageResponse' }
+        '400': { description: "Empty patch, invalid id, or validation failed" }
+        '403': { description: Not an admin }
+        '404': { description: "Billing module disabled, or no such package" }
+    delete:
+      summary: Delete a top-up package (admin)
+      tags: [admin, billing]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MessageResponse' }
+        '400': { description: Invalid id }
+        '403': { description: Not an admin }
+        '404': { description: "Billing module disabled, or no such package" }
+  /api/v1/admin/billing/settings:
+    get:
+      summary: Read the billing rate/bounds settings (admin)
+      tags: [admin, billing]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Current settings
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BillingSettingsResponse' }
+        '403': { description: Not an admin }
+        '404': { description: Billing module disabled }
+    put:
+      summary: Replace the billing rate/bounds settings (admin)
+      description: >
+        A full replace — all three fields are required. Takes effect for the
+        NEXT top-up computed after this call; an in-flight or already-created
+        payment keeps the rate_snapshot/credits_expected it was created with
+        (see Billing::credit_capture — unaffected by this endpoint).
+      tags: [admin, billing]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [credits_per_unit, min_amount_cents, max_amount_cents]
+              properties:
+                credits_per_unit: { type: integer, format: int64, minimum: 1 }
+                min_amount_cents: { type: integer, format: int64, minimum: 1 }
+                max_amount_cents: { type: integer, format: int64, minimum: 1 }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BillingSettingsResponse' }
+        '400': { description: "Missing/invalid field, or max_amount_cents < min_amount_cents" }
+        '403': { description: Not an admin }
+        '404': { description: Billing module disabled }
+  /api/v1/admin/billing/users/{id}/adjust:
+    post:
+      summary: Manually adjust a user's wallet balance (admin)
+      description: >
+        Routes through Billing::adjust — the only code allowed to write
+        wallet_entries/wallet_balances. note is mandatory (non-empty);
+        created_by on the resulting ledger row is always the authenticated
+        admin's own id, never a client-supplied value. Writes an audit_log row.
+        With notify=true, the target user receives a best-effort
+        wallet-adjustment email (note is reused verbatim as the reason) after
+        the adjustment and its audit row have both committed — email delivery
+        never affects the money path or the response.
+      tags: [admin, billing]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid }, description: Target user id }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [delta_credits, note]
+              properties:
+                delta_credits: { type: integer, format: int64, description: "Signed; positive credits, negative debits. Zero is refused (400)." }
+                note:          { type: string, minLength: 1, maxLength: 2000 }
+                notify:        { type: boolean, default: false, description: "When true, sends the target user a best-effort wallet-adjustment email after the adjustment succeeds. Non-boolean values are silently ignored." }
+      responses:
+        '200':
+          description: Adjusted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdjustResponse' }
+        '400': { description: "Empty/missing note, zero delta_credits, malformed user/admin id, or invalid id path param" }
+        '403': { description: Not an admin }
+        '404': { description: "Billing module disabled, or no such user" }
+        '409': { description: A negative delta_credits would drive the balance below zero }
+  /api/v1/admin/billing/metrics:
+    get:
+      summary: Business metrics — revenue, conversion, refunds, outstanding liability, top lists (admin)
+      description: >
+        revenue/count/avg and conversion are computed over a rolling window
+        (now() - interval); refunds counts only billing_refunds rows with
+        outcome='applied'; outstanding_credits/outstanding_value_cents are an
+        all-time snapshot of wallet_balances, NOT windowed; series is
+        calendar-bucketed (hourly for period=day, daily for week/month) with
+        every bucket present (zero-filled, no gaps).
+      tags: [admin, billing]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: period, in: query, schema: { type: string, enum: [day, week, month], default: week }, description: "day = last 24h (hourly buckets), week = last 7d (daily buckets), month = last 30d (daily buckets)" }
+      responses:
+        '200':
+          description: Metrics snapshot
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BillingMetricsResponse' }
+        '400': { description: "period is not one of day, week, month" }
+        '403': { description: Not an admin }
+        '404': { description: Billing module disabled }
+  /api/v1/wallpapers:
+    get:
+      summary: The ready wallpapers of a device, with their public URLs
+      tags: [now]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: device, in: query, required: true, schema: { type: string, enum: [desktop, phone] } }
+      responses:
+        '200':
+          description: The ready wallpapers, oldest first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Wallpaper' } }
+        '400': { description: device is not desktop or phone }
+        '401': { description: Not authenticated }
+        '503': { description: Storage not configured (storage_not_configured) }
+  /api/v1/admin/wallpapers:
+    get:
+      summary: Every wallpaper, pending ones included, newest first (admin)
+      tags: [admin, now]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: The library
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/AdminWallpaper' } }
+        '403': { description: Not an admin }
+        '503': { description: Storage not configured (storage_not_configured) }
+    post:
+      summary: Start a wallpaper upload; answers presigned PUT URLs for the file and the poster (admin)
+      tags: [admin, now]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WallpaperCreate' }
+      responses:
+        '201':
+          description: A pending row and where to upload
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [id, upload, poster_upload]
+                    properties:
+                      id: { type: string, format: uuid }
+                      upload: { $ref: '#/components/schemas/WallpaperUpload' }
+                      poster_upload:
+                        oneOf:
+                          - { $ref: '#/components/schemas/WallpaperUpload' }
+                          - { type: 'null' }
+        '400': { description: Validation failed }
+        '403': { description: Not an admin }
+        '503': { description: Storage not configured (storage_not_configured) }
+  /api/v1/admin/wallpapers/{id}/ready:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: Mark a wallpaper ready once the file and the poster are in the bucket at the declared sizes (admin)
+      tags: [admin, now]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Ready
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Wallpaper' }
+        '400': { description: The id is not a UUID }
+        '403': { description: Not an admin }
+        '404': { description: No such wallpaper }
+        '409': { description: An object is missing or has another size (upload_incomplete) }
+        '503': { description: 'Storage not configured or not answering (storage_not_configured, storage_error)' }
+  /api/v1/admin/wallpapers/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    delete:
+      summary: Delete a wallpaper and its objects (admin)
+      tags: [admin, now]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '204': { description: Deleted }
+        '400': { description: The id is not a UUID }
+        '403': { description: Not an admin }
+        '404': { description: No such wallpaper }
+        '503': { description: 'Storage not configured or not answering (storage_not_configured, storage_error)' }
   /api/v1/sounds:
     get:
       summary: The ready focus sounds, by title
@@ -5253,6 +5224,31 @@ paths:
         '403': { description: Not an admin }
         '404': { description: No such sound }
         '503': { description: 'Storage not configured or not answering (storage_not_configured, storage_error)' }
+  /api/v1/idempotency/seen:
+    get:
+      summary: Which of the caller's Idempotency-Keys the server already applied
+      description: >-
+        A mutating request carrying an Idempotency-Key that was answered 2xx
+        leaves a marker for its key and caller, kept idempotency.ttl_sec (24 h
+        by default). An offline queue asks with its pending keys before it lays
+        them over a screen's answer, so a write in flight is not counted twice.
+        Only the caller's own keys are seen; none while the middleware is off.
+      tags: [account]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: keys, in: query, required: true, schema: { type: string }, description: 'Comma-separated keys, 1 to 100, each up to 200 characters' }
+      responses:
+        '200':
+          description: The keys already applied, in the order asked
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { type: string } }
+        '400': { description: 'No keys, more than 100, or a key over 200 characters (invalid_query)' }
+        '401': { description: Not authenticated }
   /api/v1/files:
     get:
       summary: The ready files of a medical record or a travel document, oldest first

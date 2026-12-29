@@ -14,7 +14,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "account/model/Role.hpp"
+#include "core/users/model/Role.hpp"
 #include "fitness/FakeHttpTransport.hpp"
 #include "modules/health/metrics/api/FitnessController.hpp"
 #include "modules/health/metrics/data/MiAccountRepository.hpp"

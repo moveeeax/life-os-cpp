@@ -25,10 +25,10 @@
 
 // Controllers self-register with Drogon when their TU is compiled — pulling
 // them in here is what puts the routes into main.cpp's binary.
+#include "admin/jobs/api/JobsController.hpp"
 #include "api/HealthController.hpp"
-#include "api/IdempotencyController.hpp"
-#include "api/JobsController.hpp"
 #include "http/Middleware.hpp"
+#include "system/api/IdempotencyController.hpp"
 
 namespace Api {
 

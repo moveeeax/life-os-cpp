@@ -332,7 +332,7 @@ three is empty).
 
 | Env | JSON key | Type | Default | Notes |
 |---|---|---|---|---|
-| `ANI_TELEGRAM_URL` | `ani.telegram.url` | string | `https://tg.tarassov.me` | The owner's telegram-rest-gateway (REST), which the Telegram routes call (`src/account/telegram/`). The `ANI_` prefix is historical. |
+| `ANI_TELEGRAM_URL` | `ani.telegram.url` | string | `https://tg.tarassov.me` | The owner's telegram-rest-gateway (REST), which the Telegram routes call (`src/account/integrations/telegram/`). The `ANI_` prefix is historical. |
 | `ANI_TELEGRAM_TOKEN` | `ani.telegram.token` | string | empty | The gateway client token of the owner's account (`<accountId>.<secret>`, scopes read and write), kept in the Secret `life-os-ani-agent`. Empty: Telegram is off everywhere. |
 | `GOOGLE_CALENDAR_CLIENT_ID` | `calendar.google.client_id` | string | empty | The Google OAuth Web client of the site (Secret `life-os-app`). Empty: Google Calendar is off. |
 | `GOOGLE_CALENDAR_CLIENT_SECRET` | `calendar.google.client_secret` | string | empty | Its secret (Secret `life-os-app`). |

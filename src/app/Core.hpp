@@ -135,7 +135,7 @@ private:
     static void register_media_sweep_schedule_();
     // The hourly clean-up of the private file store (files_sweep, run in the worker).
     static void register_files_sweep_schedule_();
-    // The schedules of the modules (account/module/Module.hpp).
+    // The schedules of the modules (core/module/Module.hpp).
     static void register_module_schedules_(Config::AppConfig& cfg);
 
     // Registers db_pool_active_connections + db_pool_size gauges, labeled by

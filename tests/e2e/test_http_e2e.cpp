@@ -30,10 +30,10 @@
 
 #include <nlohmann/json.hpp>
 
-#include "account/model/Role.hpp"
 #include "api/Api.hpp"
 #include "app/Core.hpp"
 #include "app/ModuleControllers.hpp"
+#include "core/users/model/Role.hpp"
 #include "openapi_check.hpp"
 #include "platform/database/Database.hpp"
 #include "platform/security/Auth.hpp"

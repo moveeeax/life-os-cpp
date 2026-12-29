@@ -68,7 +68,9 @@ for header in "${HEADERS[@]}"; do
         module="${name#modules/}"
         linker="$REPO/src/modules/${module%%/*}/module.cpp"
     fi
-    if ! grep -qF "#include \"$name\"" "$linker"; then
+    # The base template's controllers may also come in through Api.hpp.
+    if ! grep -qF "#include \"$name\"" "$linker" &&
+        { [[ "$name" == modules/* ]] || ! grep -qF "#include \"$name\"" "$API_DIR/Api.hpp"; }; then
         unlinked+="  $name"$'\n'
     fi
 done

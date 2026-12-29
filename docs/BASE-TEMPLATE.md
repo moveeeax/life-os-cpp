@@ -1,6 +1,6 @@
 # Spec: reorganising the base template (3.0.0)
 
-Status: agreed, not started. `docs/REFACTORING.md` split the sections into
+Status: stage 1 done. `docs/REFACTORING.md` split the sections into
 modules; this spec does the same for what is left, the base template.
 
 ## 1. Problem
@@ -28,18 +28,19 @@ The first segment after `/api/v1/` says who is calling and why.
 src/
   platform/          infrastructure, unchanged
   core/              shared entities, no HTTP
-    users/           users, roles, permissions, API keys
+    users/           users, roles, permissions, API keys, account emails
     billing/         wallet, payments, PayPal
     library/         wallpapers, sounds, their sweep
     audit/
     module/          the module contract and registry
-  auth/              api/ emails/ openapi.yaml
+  auth/              api/ openapi.yaml
   account/           openapi.yaml
     profile/  security/  appearance/  billing/  library/
     integrations/    calendar/  telegram/
   admin/             openapi.yaml
     users/  roles/  audit/  jobs/  billing/  library/
-  system/            health, modules, idempotency, files, docs
+  system/            idempotency, files, openapi.yaml
+  api/               the route registry, health and discovery
   modules/           unchanged
   app/  http/
 ```
@@ -59,6 +60,14 @@ Each section keeps the module anatomy where it needs it: `api/`, `domain/`,
 
 Users and the wallet are read by both `account` and `admin`. That is why they
 are in `core`: without it one side would include the other.
+
+`src/api/` stays: the route gates read `Endpoints.hpp` there, and the health
+controller sits next to it because it includes both the registry and the
+composition root.
+
+A controller that serves two segments (`AccountController`, `AuthController`,
+the wallpaper and sound controllers) stays whole in one section until stage 2
+splits it along with its routes.
 
 Tables and migrations stay where they are. This spec moves code and routes.
 

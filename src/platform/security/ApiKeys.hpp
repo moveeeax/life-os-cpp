@@ -31,7 +31,7 @@ namespace Security::ApiKeys {
 
 /// The data permissions a key of an administrator keeps once the admin bit is
 /// masked: what the admin sentinel grants implicitly on the data routes.
-/// GENERAL | FITNESS_READ | FITNESS_SYNC of src/account/model/Role.hpp (security does
+/// GENERAL | FITNESS_READ | FITNESS_SYNC of src/core/users/model/Role.hpp (security does
 /// not depend on domain, so the value is spelled out as kAdminPermissionBits is).
 inline constexpr std::uint32_t kAdminKeyDataBits = 0x01u | 0x04u | 0x08u;
 

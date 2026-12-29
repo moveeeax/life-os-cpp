@@ -19,9 +19,9 @@
 
 #include <nlohmann/json.hpp>
 
-#include "account/media/api/WallpapersController.hpp"
-#include "account/media/jobs/MediaSweep.hpp"
-#include "account/model/Role.hpp"
+#include "admin/library/api/WallpapersController.hpp"
+#include "core/library/jobs/MediaSweep.hpp"
+#include "core/users/model/Role.hpp"
 #include "platform/database/Database.hpp"
 #include "platform/storage/ObjectStore.hpp"
 #include "test_helpers.hpp"

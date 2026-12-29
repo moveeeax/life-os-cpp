@@ -1,14 +1,14 @@
 /**
  * @file test_telegram_gateway.cpp
  * @brief Ids, message texts and query encoding of the Telegram gateway client
- *        (account/telegram/domain/Gateway.hpp).
+ *        (account/integrations/telegram/domain/Gateway.hpp).
  */
 
 #include <gtest/gtest.h>
 
 #include <nlohmann/json.hpp>
 
-#include "account/telegram/domain/Gateway.hpp"
+#include "account/integrations/telegram/domain/Gateway.hpp"
 
 namespace {
 

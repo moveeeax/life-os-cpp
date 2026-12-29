@@ -10,7 +10,7 @@
 #
 #   fuzz_traceparent   <- src/platform/observability/Trace.cpp      (std only;
 #                         + src/platform/utils/Strings.cpp for ascii_lower)
-#   fuzz_decimal_cents <- src/account/billing/PayPalParse.cpp      (std only;
+#   fuzz_decimal_cents <- src/core/billing/domain/PayPalParse.cpp      (std only;
 #                         + src/platform/utils/Strings.cpp for percent_encode)
 #   fuzz_path_match    <- src/platform/utils/Strings.cpp            (std only;
 #                         normalize_path_for_metrics is header-only)
@@ -68,7 +68,7 @@ endfunction()
 
 add_fuzz_target(fuzz_traceparent   ${FUZZ_REPO_ROOT}/src/platform/observability/Trace.cpp
                                    ${FUZZ_REPO_ROOT}/src/platform/utils/Strings.cpp)
-add_fuzz_target(fuzz_decimal_cents ${FUZZ_REPO_ROOT}/src/account/billing/PayPalParse.cpp
+add_fuzz_target(fuzz_decimal_cents ${FUZZ_REPO_ROOT}/src/core/billing/domain/PayPalParse.cpp
                                    ${FUZZ_REPO_ROOT}/src/platform/utils/Strings.cpp)
 add_fuzz_target(fuzz_path_match    ${FUZZ_REPO_ROOT}/src/platform/utils/Strings.cpp)
 add_fuzz_target(fuzz_config_expand ${FUZZ_REPO_ROOT}/src/platform/utils/ConfigExpand.cpp)
