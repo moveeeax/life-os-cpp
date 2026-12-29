@@ -6,6 +6,25 @@ Versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-29
+
+### Added
+- Each user picks a wallpaper per device and a sound in the settings on `/account` (`GET`/`PUT /api/v1/account/preferences`).
+- Draft refactoring spec `docs/REFACTORING.md`: independent modules with their own database schemas, and the retirement of `now`, `ani`, `metrics` and `parse`.
+
+### Changed
+- The frontend keeps each module in `frontend/src/modules/<name>/`; links between modules are listed in `src/bridges/`, and a test checks the rule.
+- Modules no longer read each other (stage 3 of the refactoring). Until an interface between them is designed, tasks do not show goal or deal titles, goals do not count tasks, trips do not show spending or packing tasks, deals do not show open tasks, notes do not show project or deal titles, and the medical archive and GitHub no longer create tasks. Links already stored are kept. The private file store moved to `platform/`.
+- Breaking: `fitness`, `workout`, `food` and `medical` are one `health` module with one switch, `health.enabled` (`HEALTH_ENABLED`), and `GET /api/v1/modules` reports `health` in place of the four flags. Each module now registers itself in its `module.cpp` (switch, job handlers, schedules, owned tables, account-delete hook, routes), and `src/app/Modules.cpp` lists one line per module (stage 4 of the refactoring). The hourly sweep of private files runs whatever modules are on. Upgrade note: `docs/RUNBOOK.md`, "Upgrading to 2.0.0".
+- Breaking: the health routes moved under `/api/v1/health/` (`fitness` to `health/metrics`, `workout` to `health/workout`, `food` to `health/nutrition`, `medical` to `health/medical`), and the `practice` module is now `freelance` (`/api/v1/freelance`, `FREELANCE_ENABLED`, chart value `freelance.enabled`). The wallpaper and sound library belongs to the base template and no longer depends on a module switch; its job is `media_sweep`. Upgrade note: `docs/RUNBOOK.md`, "Upgrading to 2.0.0".
+- Each module's tables now live in a Postgres schema named after it (`tasks.items`, `money.accounts`, `health.food_entries`), with its later migrations in `src/modules/<name>/migrations/`, tracked in `module_migrations` (stage 5 of the refactoring). No data is copied, and views stay under the old names for one release. Upgrade note: `docs/RUNBOOK.md`, "Upgrading to 2.0.0".
+- The API spec is assembled by `scripts/assemble-openapi.sh` from `docs/openapi/base.yaml` and one `openapi.yaml` per module; the content of `docs/openapi.yaml` is unchanged, its blocks are reordered (stage 7 of the refactoring).
+- Every schedule runs in the worker, under a Redis lock that lets one replica run each period; the API registers none (stage 6 of the refactoring). The worker chart gains `outbox.drainIntervalSec`, which must equal the API chart's. Upgrade note: `docs/RUNBOOK.md`, "Upgrading to 2.0.0".
+
+### Removed
+- Ani is gone: the agent pods, the chat, her webhook and MCP server, every `/api/v1/ani/*` route, the `ani` API key scope (existing keys of that scope open nothing) and the `life-os-ani-worker` release. Her tables and data stay and are still removed with the account. Calendar and Telegram moved to the base template (`src/account/`) with unchanged paths. Upgrade note: `docs/RUNBOOK.md`, "Removing the agent release".
+- The Now screen, its day digest (`/api/v1/today`), focus sessions and Ani's voice (`/api/v1/now/*`), the metrics catalog (`/api/v1/metrics`) and the one-phrase parse (`/api/v1/parse`) are gone; the app opens on Tasks. Habits and goals no longer fill themselves from a data source: a habit that had one is ticked by hand, a goal that had one follows its check-ins, and no new source can be set. Stored data stays and is still removed with the account. The settings `now.*`, `travel.documents_warn_days` and `ANI_VOICE_*` are gone.
+
 ## [1.69.1] - 2026-12-29
 
 ### Fixed
