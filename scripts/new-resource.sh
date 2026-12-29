@@ -2,12 +2,12 @@
 #
 # Scaffold a full CRUD domain resource end to end, following docs/CONVENTIONS.md
 # and the module layout of docs/ARCHITECTURE.md §4:
-#   - src/domain/<Entity>.hpp                            (struct + from_row + to_json)
-#   - src/repositories/<module>/<Entity>Repository.hpp   (typed exceptions + find/list/count/create/remove,
+#   - src/modules/<module>/model/<Entity>.hpp                         (struct + from_row + to_json)
+#   - src/modules/<module>/data/<Entity>Repository.hpp   (typed exceptions + find/list/count/create/remove,
 #                                                         namespace Repositories::<Module>)
-#   - src/api/<Entity>sController.hpp + .cpp             (routes + declarations in the header, bodies in
+#   - src/modules/<module>/api/<Entity>sController.hpp + .cpp             (routes + declarations in the header, bodies in
 #                                                         the .cpp: list/create/get/delete, with_repo_errors)
-#   - wires the #include into src/api/Api.hpp
+#   - wires the #include into src/app/ModuleControllers.hpp
 #   - adds the routes to Api::get_endpoints() in src/api/Endpoints.hpp
 #   - appends a path block to docs/openapi.yaml whose responses reference a
 #     components/schemas/<Entity> schema (inserted too)
@@ -28,13 +28,13 @@
 #
 # Usage:
 #   ./scripts/new-resource.sh <Entity> [--owned] [--module <name>]   # singular PascalCase
-#   ./scripts/new-resource.sh Product                 # admin-gated, global, repositories/products/
+#   ./scripts/new-resource.sh Product                 # admin-gated, global, modules/products/
 #   ./scripts/new-resource.sh Note --owned            # per-user, owner-scoped
-#   ./scripts/new-resource.sh Trip --module travel    # the repository joins src/repositories/travel/
+#   ./scripts/new-resource.sh Trip --module travel    # the files join src/modules/travel/
 #
-# --module names the directory under src/repositories/ (and the namespace
-# Repositories::<Module>) the repository goes into; the default is the plural
-# of the entity (Product -> repositories/products/, Repositories::Products).
+# --module names the directory under src/modules/ (and the namespace
+# Repositories::<Module>) the files go into (model/, data/, api/); the default is the plural
+# of the entity (Product -> modules/products/, Repositories::Products).
 #
 set -euo pipefail
 
@@ -105,14 +105,15 @@ API_PREFIX="/api/${API_VERSION}"
 ROUTE="${API_PREFIX}/${PLURAL}"
 CONTROLLER="${ENTITY}sController"
 
-DOMAIN_FILE="$ROOT/src/domain/${ENTITY}.hpp"
-REPO_DIR="$ROOT/src/repositories/${MODULE}"
+MODULE_DIR="$ROOT/src/modules/${MODULE}"
+DOMAIN_FILE="$MODULE_DIR/model/${ENTITY}.hpp"
+REPO_DIR="$MODULE_DIR/data"
 REPO_FILE="$REPO_DIR/${ENTITY}Repository.hpp"
-CTRL_FILE="$ROOT/src/api/${CONTROLLER}.hpp"
-CTRL_CPP="$ROOT/src/api/${CONTROLLER}.cpp"
+CTRL_FILE="$MODULE_DIR/api/${CONTROLLER}.hpp"
+CTRL_CPP="$MODULE_DIR/api/${CONTROLLER}.cpp"
 TEST_FILE="$ROOT/tests/integration/test_${LOWER}.cpp"
 UNIT_TEST_FILE="$ROOT/tests/unit/test_${LOWER}_domain.cpp"
-API_HPP="$ROOT/src/api/Api.hpp"
+LINKER="$ROOT/src/app/ModuleControllers.hpp"
 ENDPOINTS_HPP="$ROOT/src/api/Endpoints.hpp"
 OPENAPI="$ROOT/docs/openapi.yaml"
 DEPS="$ROOT/docs/module-deps.txt"
@@ -202,6 +203,7 @@ else
 fi
 
 # ── 1. Domain DTO ───────────────────────────────────────────────────────
+mkdir -p "$(dirname "$DOMAIN_FILE")"
 cat >"$DOMAIN_FILE" <<EOF
 /**
  * @file ${ENTITY}.hpp
@@ -249,7 +251,7 @@ ${OWNER_TOJSON}        {"name", e.name},
 EOF
 echo "==> Created $DOMAIN_FILE"
 
-# ── 2. Repository (src/repositories/<module>/, namespace Repositories::<Module>) ──
+# ── 2. Repository (src/modules/<module>/data/, namespace Repositories::<Module>) ──
 mkdir -p "$REPO_DIR"
 cat >"$REPO_FILE" <<EOF
 /**
@@ -267,7 +269,7 @@ cat >"$REPO_FILE" <<EOF
 #include <pqxx/pqxx>
 
 #include "platform/database/Database.hpp"
-#include "domain/${ENTITY}.hpp"
+#include "modules/${MODULE}/model/${ENTITY}.hpp"
 ${REPO_BASE_INCLUDE}
 #include "platform/database/RepoErrors.hpp"
 #include "platform/database/SqlErrors.hpp"
@@ -320,6 +322,7 @@ EOF
 echo "==> Created $REPO_FILE"
 
 # ── 3. Controller: routes + declarations in the .hpp, bodies in the .cpp ──
+mkdir -p "$(dirname "$CTRL_FILE")"
 cat >"$CTRL_FILE" <<EOF
 /**
  * @file ${CONTROLLER}.hpp
@@ -365,7 +368,7 @@ cat >"$CTRL_CPP" <<EOF
  *        compiled once into app_core.
  */
 
-#include "api/${CONTROLLER}.hpp"
+#include "modules/${MODULE}/api/${CONTROLLER}.hpp"
 
 #include <string>
 
@@ -377,8 +380,8 @@ cat >"$CTRL_CPP" <<EOF
 #include "http/HandlerSupport.hpp"
 #include "http/RequestUtils.hpp"
 #include "http/Validation.hpp"
-#include "domain/${ENTITY}.hpp"
-#include "repositories/${MODULE}/${ENTITY}Repository.hpp"
+#include "modules/${MODULE}/model/${ENTITY}.hpp"
+#include "modules/${MODULE}/data/${ENTITY}Repository.hpp"
 #include "platform/utils/ErrorResponse.hpp"
 
 namespace Api {
@@ -453,13 +456,10 @@ void ${CONTROLLER}::delete${ENTITY}(const HttpRequestPtr& req, Callback&& callba
 EOF
 echo "==> Created $CTRL_FILE and $CTRL_CPP"
 
-# ── 4. Wire #include into Api.hpp ───────────────────────────────────────
-if ! grep -q "#include \"api/${CONTROLLER}.hpp\"" "$API_HPP"; then
-    awk -v inc="#include \"api/${CONTROLLER}.hpp\"" '
-        /#include "api\/JobsController.hpp"/ { print; print inc; next }
-        { print }
-    ' "$API_HPP" >"$API_HPP.tmp" && mv "$API_HPP.tmp" "$API_HPP"
-    echo "==> Added #include to $API_HPP"
+# ── 4. Link the controller (app/ModuleControllers.hpp) ──────────────────
+if ! grep -q "#include \"modules/${MODULE}/api/${CONTROLLER}.hpp\"" "$LINKER"; then
+    printf '#include "modules/%s/api/%s.hpp"\n' "$MODULE" "$CONTROLLER" >>"$LINKER"
+    echo "==> Added #include to $LINKER"
 fi
 
 # ── 5. Routes into get_endpoints() (Endpoints.hpp) ──────────────────────
@@ -606,8 +606,9 @@ fi
 
 # ── 6b. Include edges of the generated files (docs/module-deps.txt) ───────
 # Appended, never re-sorted; scripts/check-module-deps.sh verifies them.
-for edge in "repositories/${MODULE} -> database" "repositories/${MODULE} -> domain" \
-    "repositories/${MODULE} -> repositories" "api -> repositories/${MODULE}"; do
+M="modules/${MODULE}"
+for edge in "$M/api -> $M/data" "$M/api -> $M/model" "$M/api -> http" "$M/api -> platform/utils" \
+    "$M/data -> $M/model" "$M/data -> platform/database" "app -> $M/api"; do
     if ! grep -qxF "$edge" "$DEPS"; then
         printf '%s\n' "$edge" >>"$DEPS"
         echo "==> docs/module-deps.txt: added '$edge'"
@@ -631,7 +632,7 @@ if [[ ! -e "$TEST_FILE" ]]; then
 
 #include <nlohmann/json.hpp>
 
-#include "api/${CONTROLLER}.hpp"
+#include "modules/${MODULE}/api/${CONTROLLER}.hpp"
 #include "test_fixtures.hpp"
 #include "test_helpers.hpp"
 
@@ -678,7 +679,7 @@ if [[ ! -e "$UNIT_TEST_FILE" ]]; then
 
 #include <nlohmann/json.hpp>
 
-#include "domain/${ENTITY}.hpp"
+#include "modules/${MODULE}/model/${ENTITY}.hpp"
 
 using json = nlohmann::json;
 
@@ -725,7 +726,7 @@ fi
 cat <<EOF
 
 Done. Next steps (manual):
-  1. Edit src/domain/${ENTITY}.hpp + src/repositories/${MODULE}/${ENTITY}Repository.hpp
+  1. Edit src/modules/${MODULE}/model/${ENTITY}.hpp + data/${ENTITY}Repository.hpp
      for your real columns, mirror them in components/schemas/${ENTITY}
      (docs/openapi.yaml) and in the generated migration (the table ships
      with the stub {id, name, created_at, updated_at} shape).
