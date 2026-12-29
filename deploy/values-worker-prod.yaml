@@ -81,15 +81,8 @@ jobs:
   # MI_FITNESS_SYNC_TYPE_TIMEOUT, 1800 s, per data type) without being reaped.
   visibilityTimeoutSec: 300
 
-fitness:
-  enabled: true
-
-# The worker matches finished workouts with the band data after each sync.
-workout:
-  enabled: true
-
-# The food_parse job.
-food:
+# Health: Mi Fitness, workouts, nutrition and the medical archive. Env var: HEALTH_ENABLED.
+health:
   enabled: true
 
 # The money_rates and money_parse jobs.
@@ -112,11 +105,6 @@ notes:
   enabled: true
 
 freelance:
-  enabled: true
-
-# The family medical archive. Its files need the private prefix in the MinIO
-# policy first (docs/RUNBOOK.md, private files); without it uploads answer 503.
-medical:
   enabled: true
 
 # GitHub: the OAuth App's GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET and the seal

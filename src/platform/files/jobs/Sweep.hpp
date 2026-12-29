@@ -37,7 +37,7 @@ inline constexpr int kStaleSeconds = 3600;
 inline constexpr int kBatch = 200;
 
 inline nlohmann::json process_job(const nlohmann::json& /*payload*/) {
-    if (!Core::medical_enabled() && !Core::travel_enabled()) {
+    if (!Core::health_enabled() && !Core::travel_enabled()) {
         return {{"status", "skipped"}, {"reason", "modules_disabled"}};
     }
     const Storage::ObjectStore* store = Storage::object_store();

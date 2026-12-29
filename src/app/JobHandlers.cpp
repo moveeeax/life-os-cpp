@@ -8,12 +8,7 @@
 
 #include "account/email/jobs/Register.hpp"
 #include "account/media/jobs/Register.hpp"
-#include "modules/fitness/jobs/Register.hpp"
-#include "modules/food/jobs/Register.hpp"
-#include "modules/github/jobs/Register.hpp"
-#include "modules/leetcode/jobs/Register.hpp"
-#include "modules/money/jobs/Register.hpp"
-#include "modules/tasks/jobs/Register.hpp"
+#include "app/Modules.hpp"
 #include "platform/files/jobs/Register.hpp"
 #include "platform/jobs/BuiltinHandlers.hpp"
 #include "platform/jobs/Dispatcher.hpp"
@@ -25,13 +20,12 @@ void register_job_handlers() {
     Jobs::register_builtin_handlers();
     Email::register_jobs(d);
     Files::register_jobs(d);
-    Fitness::register_jobs(d);
-    Food::register_jobs(d);
-    Github::register_jobs(d);
-    LeetCode::register_jobs(d);
     Media::register_jobs(d);
-    Money::register_jobs(d);
-    Tasks::register_jobs(d);
+    for (const auto* m : modules()) {
+        if (m->register_jobs) {
+            m->register_jobs(d);
+        }
+    }
 }
 
 }  // namespace Core

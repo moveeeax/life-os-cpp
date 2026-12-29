@@ -131,21 +131,12 @@ private:
     // DLQ gauge, over jobs:queue:* instead of jobs:dlq:*.
     static void register_queue_depth_metric_(Config::AppConfig& cfg);
 
-    // Scheduled sync of the fitness module: every fitness.xiaomi.sync_schedule_hours
-    // hours enqueues a window of the last sync_window_days days. 0 disables it,
-    // so does a disabled module.
-    static void register_fitness_sync_schedule_(Config::AppConfig& cfg);
-    // The daily rates of the money module: every money.rates_schedule_hours, a money_rates job.
-    static void register_money_rates_schedule_(Config::AppConfig& cfg);
-    // The weekly money review: an hourly tick that queues each user's week at MONEY_ADVISOR_HOUR_UTC.
-    static void register_money_advisor_schedule_(Config::AppConfig& cfg);
     // The hourly sweep of wallpaper and sound rows left pending (media_sweep, run in the worker).
     static void register_media_sweep_schedule_();
     // The hourly clean-up of the private file store (files_sweep, run in the worker).
     static void register_files_sweep_schedule_();
-    static void register_leetcode_schedule_();
-    // The hourly tick that queues github_sync; the worker queues one job per user whose sync is due.
-    static void register_github_schedule_();
+    // The schedules of the modules (account/module/Module.hpp).
+    static void register_module_schedules_(Config::AppConfig& cfg);
 
     // Registers db_pool_active_connections + db_pool_size gauges, labeled by
     // pool (primary/replica). Saturation = active / size → 1.0 means acquire()
@@ -172,7 +163,7 @@ private:
     // that add their own modules can call Core::get().register_health_check
     // at any point after Core::initialize() returns.
     void register_default_health_checks_();
-    static void register_account_delete_hooks_();
+    static void register_modules_();
 
     static void init_jobs_(Config::AppConfig& cfg);
 

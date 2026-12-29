@@ -560,17 +560,14 @@ export interface paths {
                         "application/json": {
                             data: {
                                 billing: boolean;
-                                fitness: boolean;
-                                food: boolean;
                                 goals: boolean;
                                 habits: boolean;
-                                medical: boolean;
+                                health: boolean;
                                 money: boolean;
                                 notes: boolean;
                                 freelance: boolean;
                                 tasks: boolean;
                                 travel: boolean;
-                                workout: boolean;
                             };
                         };
                     };

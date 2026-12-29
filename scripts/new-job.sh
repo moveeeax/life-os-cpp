@@ -3,15 +3,15 @@
 # Scaffold a module's background-job handler in the current layout
 # (docs/ARCHITECTURE.md §4): the handler lives next to its module in
 # src/modules/<module>/jobs/, the module registers it through <Module>::register_jobs()
-# and Core::register_job_handlers() (src/app/JobHandlers.cpp) calls that once
-# at worker startup. src/platform/jobs/ holds only the queue, the dispatcher, the
+# and its module.cpp hands that to the list of src/app/Modules.cpp, which
+# Core::register_job_handlers() walks once at worker startup. src/platform/jobs/ holds only the queue, the dispatcher, the
 # outbox and the queue's own built-ins; it includes no module.
 #
 # Usage:
 #   ./scripts/new-job.sh <module> <job-type> [HandlerName]
 #
 # Example:
-#   ./scripts/new-job.sh food reindex          # -> src/modules/food/jobs/ReindexJob.hpp, Jobs::Reindex
+#   ./scripts/new-job.sh food reindex          # -> src/modules/health/nutrition/jobs/ReindexJob.hpp, Jobs::Reindex
 #   ./scripts/new-job.sh money send_report SendReport
 #
 # What it does:
@@ -20,7 +20,7 @@
 #      namespace Jobs::<Name> the existing handlers use.
 #   2. Wires d.register_handler(...) into src/modules/<module>/jobs/Register.cpp; for
 #      a module's first handler it creates Register.hpp/.cpp
-#      (<Module>::register_jobs) and adds the call to src/app/JobHandlers.cpp.
+#      (<Module>::register_jobs) and adds it to src/modules/<module>/module.cpp.
 #   3. Declares the include edges the new files need in docs/module-deps.txt
 #      (appended, never re-sorted; scripts/check-module-deps.sh verifies).
 #
@@ -73,7 +73,7 @@ DIR="$MODULE_DIR/jobs"
 FILE="$DIR/${NAME}Job.hpp"
 REG_HPP="$DIR/Register.hpp"
 REG_CPP="$DIR/Register.cpp"
-CORE_CPP="$ROOT/src/app/JobHandlers.cpp"
+MODULE_CPP="$MODULE_DIR/module.cpp"
 DEPS="$ROOT/docs/module-deps.txt"
 
 if [[ ! -d "$MODULE_DIR" ]]; then
@@ -107,7 +107,7 @@ cat >"$FILE" <<EOF
  * Outcomes: return the result JSON when the job is done; throw a
  * std::exception for a retry (then the DLQ); throw Jobs::PermanentJobError
  * to dead-letter at once; throw Jobs::DeferJob to wait without spending an
- * attempt (see modules/food/jobs/ParseJob.hpp for the full shape).
+ * attempt (see modules/health/nutrition/jobs/ParseJob.hpp for the full shape).
  */
 
 #pragma once
@@ -163,7 +163,7 @@ if [[ ! -e "$REG_CPP" ]]; then
 /**
  * @file Register.hpp
  * @brief The ${MODULE} module's job handlers, registered into the dispatcher
- *        by Core::register_job_handlers() (src/app/JobHandlers.cpp). The
+ *        through modules/${MODULE}/module.cpp. The
  *        handlers are the other headers of modules/${MODULE}/jobs/; this declaration
  *        keeps the registration call free of their includes.
  */
@@ -204,23 +204,27 @@ ${HANDLER_LINE}
 EOF
     echo "==> Created $REG_HPP and $REG_CPP (${MODULE_NS}::register_jobs)"
 
-    # The composition root calls every module's register_jobs() once.
-    if grep -qF "${MODULE_NS}::register_jobs(d);" "$CORE_CPP"; then
-        echo "==> $CORE_CPP already calls ${MODULE_NS}::register_jobs"
-    else
-        awk -v inc="#include \"modules/${MODULE}/jobs/Register.hpp\"" -v call="    ${MODULE_NS}::register_jobs(d);" '
-            /^#include "platform\/jobs\/Dispatcher.hpp"$/ && !inc_done { print inc; inc_done=1 }
-            /^    Jobs::register_builtin_handlers\(\);$/ && !call_done { print; print call; call_done=1; next }
-            { print }
-        ' "$CORE_CPP" >"$CORE_CPP.tmp" && mv "$CORE_CPP.tmp" "$CORE_CPP"
-        if grep -qF "${MODULE_NS}::register_jobs(d);" "$CORE_CPP"; then
-            echo "==> $CORE_CPP: calls ${MODULE_NS}::register_jobs"
-        else
-            echo "ERROR: could not wire ${MODULE_NS}::register_jobs(d) into $CORE_CPP — add the include and the call by hand" >&2
-            exit 1
-        fi
-    fi
-    add_edge "app -> modules/${MODULE}/jobs"
+    # The module hands its register_jobs() to the composition root in module.cpp.
+    python3 -I - "$MODULE_CPP" "$MODULE" "$MODULE_NS" <<'PY' || {
+import re, sys
+path, module, ns = sys.argv[1:]
+text = open(path, encoding="utf-8").read()
+text, a = re.subn(r'(static const Account::Module module\{\s*"[a-z_0-9]+",\s*(?:&[A-Za-z_:]+|nullptr))(?:,\s*nullptr)?',
+                  r"\1, register_jobs", text)
+function = "void register_jobs(Jobs::Dispatcher& d) {\n    %s::register_jobs(d);\n}\n\n" % ns
+text, b = re.subn(r"^const Account::Module& ", lambda m: "namespace {\n\n" + function + "}  // namespace\n\n" + m.group(0),
+                  text, count=1, flags=re.M)
+text, c = re.subn(r'^#include "modules/%s/module.hpp"\n' % module,
+                  lambda m: m.group(0) + '\n#include "modules/%s/jobs/Register.hpp"\n' % module, text, flags=re.M)
+if not (a and b and c):
+    sys.exit(1)
+open(path, "w", encoding="utf-8").write(text)
+PY
+        echo "ERROR: could not wire ${MODULE_NS}::register_jobs into $MODULE_CPP, add it by hand" >&2
+        exit 1
+    }
+    echo "==> $MODULE_CPP: hands over ${MODULE_NS}::register_jobs"
+    add_edge "modules/${MODULE} -> modules/${MODULE}/jobs"
 else
     if grep -qF "Jobs::${NAME}::kJobType" "$REG_CPP"; then
         echo "==> $REG_CPP already registers Jobs::${NAME}"

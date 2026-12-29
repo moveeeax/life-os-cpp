@@ -154,7 +154,7 @@ TEST_F(UserRepositoryRemoveTest, EveryTableWithAnOwnerIsCleared) {
                  "'owner_id' AND table_name <> 'mi_accounts' ORDER BY 1")) {
             const auto name = row[0].template as<std::string>();
             bool listed = false;
-            for (const char* t : Repositories::UserRepository::kOwnedTables) {
+            for (const char* t : Repositories::UserRepository::owned_tables()) {
                 listed = listed || name == t;
             }
             if (!listed) {

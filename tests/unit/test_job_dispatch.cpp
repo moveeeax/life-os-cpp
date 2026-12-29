@@ -15,7 +15,7 @@
 
 #include "account/email/AccountEmailWorker.hpp"  // Email::AccountEmails::kJobType
 #include "app/JobHandlers.hpp"
-#include "modules/fitness/jobs/SyncJob.hpp"
+#include "modules/health/metrics/jobs/SyncJob.hpp"
 #include "platform/jobs/Dispatcher.hpp"
 #include "platform/jobs/Job.hpp"
 

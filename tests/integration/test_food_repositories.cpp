@@ -13,10 +13,10 @@
 
 #include <nlohmann/json.hpp>
 
-#include "modules/food/data/EntryRepository.hpp"
-#include "modules/food/data/GoalsRepository.hpp"
-#include "modules/food/data/ItemRepository.hpp"
-#include "modules/food/data/WaterRepository.hpp"
+#include "modules/health/nutrition/data/EntryRepository.hpp"
+#include "modules/health/nutrition/data/GoalsRepository.hpp"
+#include "modules/health/nutrition/data/ItemRepository.hpp"
+#include "modules/health/nutrition/data/WaterRepository.hpp"
 #include "platform/database/Database.hpp"
 #include "platform/database/RepoErrors.hpp"
 #include "test_helpers.hpp"

@@ -8,7 +8,7 @@
 
 #include <gtest/gtest.h>
 
-#include "modules/food/domain/Goals.hpp"
+#include "modules/health/nutrition/domain/Goals.hpp"
 
 namespace {
 

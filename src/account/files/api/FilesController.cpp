@@ -41,7 +41,7 @@ const std::vector<std::string> kContentTypes = {
 
 /// The switch of the module a parent kind belongs to.
 bool module_on(const std::string& kind) {
-    return kind == "medical_record" ? Core::medical_enabled() : Core::travel_enabled();
+    return kind == "medical_record" ? Core::health_enabled() : Core::travel_enabled();
 }
 
 const char* module_of(const std::string& kind) {

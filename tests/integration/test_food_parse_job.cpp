@@ -14,10 +14,10 @@
 #include <nlohmann/json.hpp>
 
 #include "app/JobHandlers.hpp"
-#include "modules/food/data/ItemRepository.hpp"
-#include "modules/food/data/ParseJobRepository.hpp"
-#include "modules/food/domain/Http.hpp"
-#include "modules/food/jobs/ParseJob.hpp"
+#include "modules/health/nutrition/data/ItemRepository.hpp"
+#include "modules/health/nutrition/data/ParseJobRepository.hpp"
+#include "modules/health/nutrition/domain/Http.hpp"
+#include "modules/health/nutrition/jobs/ParseJob.hpp"
 #include "platform/database/Database.hpp"
 #include "platform/jobs/Dispatcher.hpp"
 #include "test_helpers.hpp"
@@ -81,7 +81,7 @@ protected:
     std::string config_file_name() const override { return "food_parse_job_test_config.json"; }
 
     void config_overrides(nlohmann::json& cfg) override {
-        cfg["food"]["enabled"] = true;
+        cfg["health"]["enabled"] = true;
         cfg["food"]["llm"]["base_url"] = "https://llm.example/v1/";
         cfg["food"]["llm"]["api_key"] = "sk-test";
         cfg["food"]["llm"]["model"] = "gpt-6-luna";
@@ -388,13 +388,13 @@ namespace {
 class FoodParseUnconfiguredTest : public TestHelpers::CoreBackedTest {
 protected:
     std::string config_file_name() const override { return "food_parse_unconfigured_test_config.json"; }
-    void config_overrides(nlohmann::json& cfg) override { cfg["food"]["enabled"] = true; }
+    void config_overrides(nlohmann::json& cfg) override { cfg["health"]["enabled"] = true; }
 };
 
 class FoodParseDisabledTest : public TestHelpers::CoreBackedTest {
 protected:
     std::string config_file_name() const override { return "food_parse_disabled_test_config.json"; }
-    void config_overrides(nlohmann::json& cfg) override { cfg["food"]["enabled"] = false; }
+    void config_overrides(nlohmann::json& cfg) override { cfg["health"]["enabled"] = false; }
 };
 
 }  // namespace

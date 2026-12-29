@@ -203,14 +203,8 @@ spec:
             - name: BILLING_ENABLED
               value: {{ .Values.billing.enabled | quote }}
             # fitness module
-            - name: FITNESS_ENABLED
-              value: {{ .Values.fitness.enabled | quote }}
-            # workout module
-            - name: WORKOUT_ENABLED
-              value: {{ .Values.workout.enabled | quote }}
-            # food module
-            - name: FOOD_ENABLED
-              value: {{ .Values.food.enabled | quote }}
+            - name: HEALTH_ENABLED
+              value: {{ .Values.health.enabled | quote }}
             # money module
             - name: MONEY_ENABLED
               value: {{ .Values.money.enabled | quote }}
@@ -231,9 +225,6 @@ spec:
             # freelance module — master switch
             - name: FREELANCE_ENABLED
               value: {{ .Values.freelance.enabled | quote }}
-            # medical module — master switch (the family medical archive)
-            - name: MEDICAL_ENABLED
-              value: {{ .Values.medical.enabled | quote }}
             # github module — master switch and the OAuth callback; the App's id,
             # secret and the seal key arrive through extraEnvFrom (Secret life-os-app)
             - name: GITHUB_ENABLED

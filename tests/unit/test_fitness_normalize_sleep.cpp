@@ -11,8 +11,8 @@
 #include <nlohmann/json.hpp>
 
 #include "fitness/FakeHttpTransport.hpp"
-#include "modules/fitness/xiaomi/CloudClient.hpp"
-#include "modules/fitness/xiaomi/Normalize.hpp"
+#include "modules/health/metrics/xiaomi/CloudClient.hpp"
+#include "modules/health/metrics/xiaomi/Normalize.hpp"
 
 namespace {
 

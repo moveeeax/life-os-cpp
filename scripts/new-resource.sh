@@ -7,7 +7,7 @@
 #                                                         namespace Repositories::<Module>)
 #   - src/modules/<module>/api/<Entity>sController.hpp + .cpp             (routes + declarations in the header, bodies in
 #                                                         the .cpp: list/create/get/delete, with_repo_errors)
-#   - wires the #include into src/app/ModuleControllers.hpp
+#   - wires the #include into the module's module.cpp
 #   - adds the routes to Api::get_endpoints() in src/api/Endpoints.hpp
 #   - appends a path block to docs/openapi.yaml whose responses reference a
 #     components/schemas/<Entity> schema (inserted too)
@@ -113,7 +113,8 @@ CTRL_FILE="$MODULE_DIR/api/${CONTROLLER}.hpp"
 CTRL_CPP="$MODULE_DIR/api/${CONTROLLER}.cpp"
 TEST_FILE="$ROOT/tests/integration/test_${LOWER}.cpp"
 UNIT_TEST_FILE="$ROOT/tests/unit/test_${LOWER}_domain.cpp"
-LINKER="$ROOT/src/app/ModuleControllers.hpp"
+LINKER="$MODULE_DIR/module.cpp"
+MODULES_CPP="$ROOT/src/app/Modules.cpp"
 ENDPOINTS_HPP="$ROOT/src/api/Endpoints.hpp"
 OPENAPI="$ROOT/docs/openapi.yaml"
 DEPS="$ROOT/docs/module-deps.txt"
@@ -456,9 +457,63 @@ void ${CONTROLLER}::delete${ENTITY}(const HttpRequestPtr& req, Callback&& callba
 EOF
 echo "==> Created $CTRL_FILE and $CTRL_CPP"
 
-# ── 4. Link the controller (app/ModuleControllers.hpp) ──────────────────
+# ── 4. Link the controller (the module's module.cpp) ────────────────────
+if [[ ! -f "$LINKER" ]]; then
+    cat >"$MODULE_DIR/module.hpp" <<EOF
+/**
+ * @file module.hpp
+ * @brief The ${MODULE} module as the base template sees it (account/module/Module.hpp).
+ */
+
+#pragma once
+
+#include "account/module/Module.hpp"
+
+namespace Modules {
+
+const Account::Module& ${MODULE}();
+
+}  // namespace Modules
+EOF
+    cat >"$LINKER" <<EOF
+/**
+ * @file module.cpp
+ * @brief The registration point of the ${MODULE} module. Including the controller
+ *        headers here links their routes into the binaries.
+ */
+
+#include "modules/${MODULE}/module.hpp"
+
+namespace Modules {
+
+const Account::Module& ${MODULE}() {
+    // No switch yet: add one to platform/utils/Modules.hpp and name it here instead of nullptr.
+    static const Account::Module module{"${MODULE}", nullptr};
+    return module;
+}
+
+}  // namespace Modules
+EOF
+    python3 -I - "$MODULES_CPP" "$MODULE" <<'PY'
+import sys
+path, module = sys.argv[1:]
+text = open(path, encoding="utf-8").read()
+text = text.replace("\nnamespace Core {", '#include "modules/%s/module.hpp"\n\nnamespace Core {' % module, 1)
+text = text.replace('module.hpp"\n\n#include "modules/%s/' % module, 'module.hpp"\n#include "modules/%s/' % module)
+text = text.replace("    };\n", "        &Modules::%s(),\n    };\n" % module, 1)
+open(path, "w", encoding="utf-8").write(text)
+PY
+    echo "==> Created module ${MODULE} and listed it in $MODULES_CPP"
+fi
 if ! grep -q "#include \"modules/${MODULE}/api/${CONTROLLER}.hpp\"" "$LINKER"; then
-    printf '#include "modules/%s/api/%s.hpp"\n' "$MODULE" "$CONTROLLER" >>"$LINKER"
+    python3 -I - "$LINKER" "$MODULE" "$CONTROLLER" <<'PY'
+import sys
+path, module, controller = sys.argv[1:]
+text = open(path, encoding="utf-8").read()
+own = '#include "modules/%s/module.hpp"\n' % module
+text = text.replace(own, own + '\n#include "modules/%s/api/%s.hpp"\n' % (module, controller), 1)
+open(path, "w", encoding="utf-8").write(text)
+PY
     echo "==> Added #include to $LINKER"
 fi
 
@@ -608,7 +663,8 @@ fi
 # Appended, never re-sorted; scripts/check-module-deps.sh verifies them.
 M="modules/${MODULE}"
 for edge in "$M/api -> $M/data" "$M/api -> $M/model" "$M/api -> http" "$M/api -> platform/utils" \
-    "$M/data -> $M/model" "$M/data -> platform/database" "app -> $M/api"; do
+    "$M/data -> $M/model" "$M/data -> platform/database" \
+    "app -> $M" "$M -> account/module" "$M -> $M/api"; do
     if ! grep -qxF "$edge" "$DEPS"; then
         printf '%s\n' "$edge" >>"$DEPS"
         echo "==> docs/module-deps.txt: added '$edge'"

@@ -30,8 +30,8 @@ export function useGlassNav(): {
   const signedIn = user !== null;
   const canTrain = userCan(user, Permission.FitnessRead);
   const probes = [
-    { id: 'workout', enabled: canTrain, on: useModuleOn('workout', WORKOUT_PROBE, canTrain) },
-    { id: 'food', enabled: signedIn, on: useModuleOn('food', FOOD_PROBE, signedIn) },
+    { id: 'workout', enabled: canTrain, on: useModuleOn('health', WORKOUT_PROBE, canTrain) },
+    { id: 'food', enabled: signedIn, on: useModuleOn('health', FOOD_PROBE, signedIn) },
     { id: 'money', enabled: signedIn, on: useModuleOn('money', MONEY_PROBE, signedIn) },
     { id: 'tasks', enabled: signedIn, on: useModuleOn('tasks', TASKS_PROBE, signedIn) },
     { id: 'goals', enabled: signedIn, on: useModuleOn('goals', GOALS_PROBE, signedIn) },
@@ -46,7 +46,7 @@ export function useGlassNav(): {
     { id: 'github', enabled: signedIn, on: useModuleOn('github', GITHUB_PROBE, signedIn) },
   ];
   // Body shows without fitness:read while the medical module is on.
-  const medicalOn = useModuleOn('medical', MEDICAL_PROBE, signedIn && !canTrain);
+  const medicalOn = useModuleOn('health', MEDICAL_PROBE, signedIn && !canTrain);
   const off = new Set(probes.filter((p) => p.on === false).map((p) => p.id));
   const on = new Set(medicalOn === true ? ['medical'] : []);
   // Learning has no module of its own: its courses are projects of Tasks.

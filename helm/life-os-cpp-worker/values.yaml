@@ -197,24 +197,8 @@ jobs:
 billing:
   enabled: false
 
-# ---------------------------------------------------------------
-# fitness module — keep in sync with the life-os-cpp chart.
-# Env var set: FITNESS_ENABLED
-# ---------------------------------------------------------------
-fitness:
-  enabled: false
-
-# ---------------------------------------------------------------
-# workout module — keep in sync with the life-os-cpp chart.
-# Env var set: WORKOUT_ENABLED
-# ---------------------------------------------------------------
-workout:
-  enabled: false
-
-# ---------------------------------------------------------------
-# food module — keep in sync with the life-os-cpp chart. Env var set: FOOD_ENABLED
-# ---------------------------------------------------------------
-food:
+# Health: Mi Fitness, workouts, nutrition and the medical archive. Env var: HEALTH_ENABLED.
+health:
   enabled: false
 
 # ---------------------------------------------------------------
@@ -264,11 +248,6 @@ notes:
 # freelance module — keep in sync with the life-os-cpp chart. Env var set: FREELANCE_ENABLED
 # ---------------------------------------------------------------
 freelance:
-  enabled: false
-
-# medical module — keep in sync with the life-os-cpp chart. Env var set: MEDICAL_ENABLED
-# ---------------------------------------------------------------
-medical:
   enabled: false
 
 # github module — keep in sync with the life-os-cpp chart. Env vars set:

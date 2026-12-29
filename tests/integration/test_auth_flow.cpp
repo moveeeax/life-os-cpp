@@ -246,10 +246,10 @@ TEST_F(AuthModulesTest, modulesAnswersTheSwitchesTheRoutesObey) {
     const auto data = json::parse(std::string(resp->body()))["data"];
     EXPECT_EQ(data["money"], true);
     EXPECT_EQ(data["travel"], false);
-    EXPECT_TRUE(data.contains("medical"));
+    EXPECT_TRUE(data.contains("health"));
     EXPECT_TRUE(data.contains("freelance"));
     EXPECT_TRUE(data.contains("github"));
-    EXPECT_EQ(data.size(), 13U) << "one flag per module";
+    EXPECT_EQ(data.size(), 10U) << "one flag per module";
 
     auto anonymous = HttpRequest::newHttpRequest();
     anonymous->setMethod(Get);

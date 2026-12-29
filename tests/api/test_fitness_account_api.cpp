@@ -16,11 +16,11 @@
 
 #include "account/model/Role.hpp"
 #include "fitness/FakeHttpTransport.hpp"
-#include "modules/fitness/api/FitnessController.hpp"
-#include "modules/fitness/data/MiAccountRepository.hpp"
-#include "modules/fitness/domain/LinkService.hpp"
-#include "modules/fitness/xiaomi/RegionDetect.hpp"
-#include "modules/fitness/xiaomi/Service.hpp"
+#include "modules/health/metrics/api/FitnessController.hpp"
+#include "modules/health/metrics/data/MiAccountRepository.hpp"
+#include "modules/health/metrics/domain/LinkService.hpp"
+#include "modules/health/metrics/xiaomi/RegionDetect.hpp"
+#include "modules/health/metrics/xiaomi/Service.hpp"
 #include "platform/cache/Cache.hpp"
 #include "platform/database/Database.hpp"
 #include "test_helpers.hpp"
@@ -59,7 +59,7 @@ protected:
     std::string config_file_name() const override { return "mi_account_api_test_config.json"; }
 
     void config_overrides(nlohmann::json& cfg) override {
-        cfg["fitness"]["enabled"] = true;
+        cfg["health"]["enabled"] = true;
         cfg["fitness"]["xiaomi"]["token_key"] = kTestKeyB64;
     }
 
@@ -460,7 +460,7 @@ protected:
 
     std::string config_file_name() const override { return "mi_account_no_key_test_config.json"; }
 
-    void config_overrides(nlohmann::json& cfg) override { cfg["fitness"]["enabled"] = true; }
+    void config_overrides(nlohmann::json& cfg) override { cfg["health"]["enabled"] = true; }
 };
 
 class MiAccountDisabledTest : public TestHelpers::CoreBackedTest {
@@ -469,7 +469,7 @@ protected:
 
     std::string config_file_name() const override { return "mi_account_disabled_test_config.json"; }
 
-    void config_overrides(nlohmann::json& cfg) override { cfg["fitness"]["enabled"] = false; }
+    void config_overrides(nlohmann::json& cfg) override { cfg["health"]["enabled"] = false; }
 };
 
 }  // namespace

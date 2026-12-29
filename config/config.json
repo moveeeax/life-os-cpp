@@ -188,8 +188,10 @@
       "cancel_url": "${PAYPAL_CANCEL_URL:-}"
     }
   },
+  "health": {
+    "enabled": "${HEALTH_ENABLED:-false}"
+  },
   "fitness": {
-    "enabled": "${FITNESS_ENABLED:-false}",
     "xiaomi": {
       "token_key": "${MI_FITNESS_TOKEN_KEY:-}",
       "sync_chunk_days": "${MI_FITNESS_CHUNK_DAYS:-7}",
@@ -199,11 +201,7 @@
       "sync_window_days": "${MI_FITNESS_SYNC_WINDOW_DAYS:-2}"
     }
   },
-  "workout": {
-    "enabled": "${WORKOUT_ENABLED:-false}"
-  },
   "food": {
-    "enabled": "${FOOD_ENABLED:-false}",
     "llm": {
       "base_url": "${FOOD_LLM_BASE_URL:-}",
       "api_key": "${FOOD_LLM_API_KEY:-}",
@@ -279,9 +277,6 @@
   },
   "freelance": {
     "enabled": "${FREELANCE_ENABLED:-false}"
-  },
-  "medical": {
-    "enabled": "${MEDICAL_ENABLED:-false}"
   },
   "github": {
     "enabled": "${GITHUB_ENABLED:-false}",

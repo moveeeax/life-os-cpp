@@ -32,12 +32,13 @@ A single program keeps one init/shutdown lifecycle, whole-program sanitizers
 and LTO, and one chart per binary.
 
 Each feature module keeps its code in `src/modules/<name>/`: `api/`
-(controllers), `data/` (repositories), `domain/`, `jobs/` and `now/` (its part
-of the Now digest). Fitness also has `model/` (the record types its repositories
-share) and its `xiaomi/` and `sync/` subsystems. A module's controllers are
-linked through `src/app/ModuleControllers.hpp`; the helpers controllers share
-are in `src/http/`. The composition root and job registration are in
-`src/app/`.
+(controllers), `data/` (repositories), `domain/`, `jobs/` and `module.cpp`,
+the module's registration. `health` is split into `metrics/` (which also has
+`model/`, `xiaomi/` and `sync/`), `workout/`, `nutrition/` and `medical/`.
+A module's controllers are linked through its `module.cpp`, the base
+template's own through `src/app/ModuleControllers.hpp`; the helpers
+controllers share are in `src/http/`. The composition root and job
+registration are in `src/app/`.
 
 Infrastructure (database, cache, jobs, security, storage, net, llm, email,
 webhooks, observability, utils) lives in `src/platform/` and includes nothing
@@ -101,11 +102,13 @@ A feature module lives in `src/modules/<name>/` and does not know the others:
 `scripts/check-module-isolation.sh` fails on an include of another module and
 on SQL that names another module's table (`docs/module-tables.txt` lists the
 owners; a new table goes there). `fitness`, `workout`, `food` and `medical`
-count as one module, `health`. The base template (`src/account`), `platform/`
-and `http/` include no module; only `src/app` does. No foreign key crosses a
-module boundary, so a link column may point at a row that is gone. What a
-module removes with a user beyond its `owner_id` tables is a hook in
-`Repositories::AccountDeletion`, registered by `Application::initialize`.
+are the four parts of one module, `health`. The base template (`src/account`),
+`platform/` and `http/` include no module; in `src/app` only `Modules.cpp`
+does, one line per module. A module describes itself in its `module.cpp`
+(`src/account/module/Module.hpp`): its switch, job handlers, schedules, owned
+tables and account-delete hook, and the controller headers that link its
+routes. Config keys and switches stay in `platform/utils`. No foreign key
+crosses a module boundary, so a link column may point at a row that is gone.
 
 A feature module is spread over a fixed set of directories, each a node of
 the include graph (`docs/module-deps.txt`):
@@ -115,18 +118,17 @@ the include graph (`docs/module-deps.txt`):
   nothing above them; `repositories/<module>/` depends on it, not the
   reverse.
 - `src/repositories/<module>/`: the SQL of the module.
-- `src/<module>/jobs/`: the module's job handlers (`modules/food/jobs/ParseJob.hpp`,
-  `modules/money/jobs/RatesJob.hpp`, `modules/fitness/jobs/SyncJob.hpp`, ...) and a
+- `src/<module>/jobs/`: the module's job handlers (`modules/health/nutrition/jobs/ParseJob.hpp`,
+  `modules/money/jobs/RatesJob.hpp`, `modules/health/metrics/jobs/SyncJob.hpp`, ...) and a
   `Register.hpp` declaring `<Module>::register_jobs(Jobs::Dispatcher&)`.
   Handlers depend on `jobs/` (the queue), on the module's domain and its
   repositories. `src/jobs/` itself holds the queue, the dispatcher, the
   outbox and the queue's own built-ins (`webhook.deliver`, the echo / slow
   / fail demo handlers); it includes no module. The email handlers
   (`account_email`, `email.send`) register from `src/email/jobs/`.
-  `Core::register_job_handlers()` (`src/app/JobHandlers.cpp`) calls every
-  `register_jobs()` once at worker startup; a new module's handlers are one
-  more call there. `scripts/new-job.sh <module> <job-type>` scaffolds a
-  handler in this shape.
+  `Core::register_job_handlers()` (`src/app/JobHandlers.cpp`) calls the
+  `register_jobs` of every listed module once at worker startup.
+  `scripts/new-job.sh <module> <job-type>` scaffolds a handler in this shape.
 - `src/api/<Module>Controller.hpp` + `.cpp`: the routes (declarations in the
   header, bodies in the `.cpp`).
 
@@ -206,7 +208,7 @@ controller method.
 Substitution in tests goes through an `install_for_testing` function on the
 modules that talk to the outside world: `Database`, `Cache`, `Security::Auth`,
 `Billing` (the PayPal client) and the Xiaomi transport in
-`src/modules/fitness/xiaomi/Service.hpp`. A new module with external I/O follows the
+`src/modules/health/metrics/xiaomi/Service.hpp`. A new module with external I/O follows the
 same shape. Tests that need the real thing call `initialize()` against the
 compose Postgres and Redis.
 

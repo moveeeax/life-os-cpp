@@ -24,7 +24,7 @@ const WRITES = [qk.medical.all()] as const;
 
 /** Whether the medical module is on (undefined while asked). */
 export function useMedicalOn(enabled = true): boolean | undefined {
-  return useModuleOn('medical', MEDICAL_PROBE, enabled);
+  return useModuleOn('health', MEDICAL_PROBE, enabled);
 }
 
 const list = <T>(key: readonly unknown[], path: string) => listQuery<T>(key, `${BASE}/${path}`);

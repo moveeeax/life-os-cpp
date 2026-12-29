@@ -16,6 +16,7 @@
 #include "account/data/RoleRepository.hpp"
 #include "account/data/UserRepository.hpp"
 #include "account/email/AccountEmails.hpp"
+#include "account/module/Registry.hpp"
 #include "http/HandlerSupport.hpp"
 #include "http/Validation.hpp"
 #include "platform/cache/Cache.hpp"
@@ -260,20 +261,13 @@ void AuthController::modules(const HttpRequestPtr& req, std::function<void(const
         return;
     }
     // The same switches API_REQUIRE_MODULE reads, so an answer here matches a 404 there.
-    callback(Response::ok({{"data",
-                            {{"billing", Core::billing_enabled()},
-                             {"fitness", Core::fitness_enabled()},
-                             {"food", Core::food_enabled()},
-                             {"github", Core::github_enabled()},
-                             {"goals", Core::goals_enabled()},
-                             {"habits", Core::habits_enabled()},
-                             {"medical", Core::medical_enabled()},
-                             {"money", Core::money_enabled()},
-                             {"notes", Core::notes_enabled()},
-                             {"freelance", Core::freelance_enabled()},
-                             {"tasks", Core::tasks_enabled()},
-                             {"travel", Core::travel_enabled()},
-                             {"workout", Core::workout_enabled()}}}}));
+    json data{{"billing", Core::billing_enabled()}};
+    for (const auto* m : Account::registered_modules()) {
+        if (m->enabled) {
+            data[m->name] = m->enabled();
+        }
+    }
+    callback(Response::ok({{"data", data}}));
 }
 
 bool AuthController::registration_open() {

@@ -236,7 +236,7 @@ outage can never affect the money path.
 
 | Env | JSON key | Type | Default | Notes |
 |---|---|---|---|---|
-| `FITNESS_ENABLED` | `fitness.enabled` | bool | `false` | Master switch for the fitness module (`Core::fitness_enabled()`) — same on/off pattern as `BILLING_ENABLED`; routes stay registered, handlers 404 while off. |
+| `HEALTH_ENABLED` | `health.enabled` | bool | `false` | Master switch for the health module (`Core::health_enabled()`): Mi Fitness sync and body data, workouts, nutrition and the medical archive. Routes stay registered, handlers 404 while off. |
 | `MI_FITNESS_TOKEN_KEY` | `fitness.xiaomi.token_key` | string | `""` | Base64 of the 32-byte libsodium secretbox key that seals the rotated Mi Fitness passToken in Postgres. Empty means the Xiaomi module is not configured; the probe endpoint answers 503 `not_configured`. Never log or commit this value |
 | `MI_FITNESS_CHUNK_DAYS` | `fitness.xiaomi.sync_chunk_days` | int | `7` | Width of one sync window in days |
 | `MI_FITNESS_SYNC_TYPE_TIMEOUT` | `fitness.xiaomi.sync_type_timeout_seconds` | int | `180` | Wall-clock budget per data type, checked between chunks. Raise for deep backfills. daily_activity aggregates over the whole range and writes once at the end, so a budget overrun for that type stores nothing for the run |
@@ -245,17 +245,10 @@ outage can never affect the money path.
 | `MI_FITNESS_SYNC_WINDOW_DAYS` | `fitness.xiaomi.sync_window_days` | int | `2` | How many recent days each scheduled sync covers, dates in the region zone |
 
 
-## Workout module
-
-| Env | JSON key | Type | Default | Notes |
-|---|---|---|---|---|
-| `WORKOUT_ENABLED` | `workout.enabled` | bool | `false` | Master switch for the workout module (`Core::workout_enabled()`): exercise library, routines, workout log. Same on/off pattern as `FITNESS_ENABLED`; routes stay registered, handlers 404 while off. The links to Mi Fitness data need the fitness module as well. |
-
 ## Food module
 
 | Env | JSON key | Type | Default | Notes |
 |---|---|---|---|---|
-| `FOOD_ENABLED` | `food.enabled` | bool | `false` | Master switch for the food module (`Core::food_enabled()`): products, the diary, goals, Open Food Facts search, the LLM parse job. Routes stay registered, handlers 404 while off. Needs no fitness permission; the weight for the goals and the active kcal of a day come from the user's Mi account when one is linked. |
 | `FOOD_LLM_BASE_URL` | `food.llm.base_url` | string | `""` | Base URL of an OpenAI-compatible chat completions API for the `food_parse` job, e.g. `https://api.openai.com/v1`. The worker calls `{base_url}/chat/completions`. With any of the four `FOOD_LLM_*` settings below empty the parse is `not_configured` and the add form hides it. Prod: ConfigMap `life-os-food-llm` |
 | `FOOD_LLM_API_KEY` | `food.llm.api_key` | string | `""` | Bearer token of the provider. Prod: Secret `life-os-food-llm`. Never log or commit |
 | `FOOD_LLM_MODEL` | `food.llm.model` | string | `""` | Model name as the provider expects it |
@@ -315,7 +308,6 @@ outage can never affect the money path.
 |---|---|---|---|---|
 | `NOTES_ENABLED` | `notes.enabled` | bool | `false` | Master switch for the notes module (`Core::notes_enabled()`): private Markdown notes with the fields of a tarassov.me blog post, linked to a project, course or task. Routes stay registered, handlers 404 while off. Every confirmed user has it for their own data. |
 | `FREELANCE_ENABLED` | `freelance.enabled` | bool | `false` | Master switch for the freelance module (`Core::freelance_enabled()`): the freelance freelance's clients, deals with stages, incomes and expenses, and a month view with totals per currency. Routes stay registered, handlers 404 while off. Every confirmed user has it for their own data. |
-| `MEDICAL_ENABLED` | `medical.enabled` | bool | `false` | Master switch for the medical module (`Core::medical_enabled()`): the family medical archive (people, doctors and clinics, visits, records, medications) under `/api/v1/health/medical`, and the files of its records under `/api/v1/files`. Routes stay registered, handlers 404 while off. The files need `S3_*` and a key with rights on `<prefix>private/*` (docs/RUNBOOK.md, private files); without them the file routes answer 503 and the rest works. |
 
 ## GitHub module
 
