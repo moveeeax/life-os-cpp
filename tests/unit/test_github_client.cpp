@@ -16,7 +16,7 @@
 #include <nlohmann/json.hpp>
 
 #include "modules/github/domain/Client.hpp"
-#include "net/Http.hpp"
+#include "platform/net/Http.hpp"
 
 namespace {
 

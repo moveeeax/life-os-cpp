@@ -11,10 +11,10 @@
 
 #include <nlohmann/json.hpp>
 
-#include "database/Database.hpp"
 #include "modules/habits/data/HabitRepository.hpp"
-#include "repositories/SqlErrors.hpp"
-#include "repositories/SqlTime.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/database/SqlErrors.hpp"
+#include "platform/database/SqlTime.hpp"
 
 namespace Repositories::Habits {
 

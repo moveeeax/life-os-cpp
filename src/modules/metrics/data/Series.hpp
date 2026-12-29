@@ -21,12 +21,12 @@
 #include <vector>
 
 #include "account/model/Role.hpp"
-#include "database/Database.hpp"
 #include "modules/habits/domain/Habits.hpp"
 #include "modules/leetcode/data/ProfileRepository.hpp"
 #include "modules/metrics/domain/Catalog.hpp"
 #include "modules/money/data/SummaryRepository.hpp"
-#include "utils/Modules.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/utils/Modules.hpp"
 
 namespace Repositories::Metrics {
 

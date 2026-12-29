@@ -9,12 +9,12 @@
 
 #include <nlohmann/json.hpp>
 
-#include "jobs/Dispatcher.hpp"
 #include "modules/money/data/AdvisorReportRepository.hpp"
 #include "modules/money/data/ParseJobRepository.hpp"
 #include "modules/money/jobs/AdvisorJob.hpp"
 #include "modules/money/jobs/ParseJob.hpp"
 #include "modules/money/jobs/RatesJob.hpp"
+#include "platform/jobs/Dispatcher.hpp"
 
 namespace Money {
 

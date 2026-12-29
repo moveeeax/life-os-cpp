@@ -15,14 +15,14 @@
 #include <nlohmann/json.hpp>
 
 #include "account/model/Role.hpp"
-#include "cache/Cache.hpp"
-#include "database/Database.hpp"
 #include "fitness/FakeHttpTransport.hpp"
 #include "modules/fitness/api/FitnessController.hpp"
 #include "modules/fitness/data/MiAccountRepository.hpp"
 #include "modules/fitness/domain/LinkService.hpp"
 #include "modules/fitness/xiaomi/RegionDetect.hpp"
 #include "modules/fitness/xiaomi/Service.hpp"
+#include "platform/cache/Cache.hpp"
+#include "platform/database/Database.hpp"
 #include "test_helpers.hpp"
 
 using json = nlohmann::json;

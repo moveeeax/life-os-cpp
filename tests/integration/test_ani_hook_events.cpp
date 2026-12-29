@@ -23,11 +23,11 @@
 #include "ani/data/TurnRepository.hpp"
 #include "ani/hook/Hook.hpp"
 #include "ani/hook/Intake.hpp"
-#include "cache/Cache.hpp"
-#include "database/Database.hpp"
-#include "jobs/Job.hpp"
-#include "jobs/Jobs.hpp"
-#include "net/Http.hpp"
+#include "platform/cache/Cache.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/jobs/Job.hpp"
+#include "platform/jobs/Jobs.hpp"
+#include "platform/net/Http.hpp"
 #include "test_helpers.hpp"
 
 namespace {

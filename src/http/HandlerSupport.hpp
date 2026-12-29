@@ -33,8 +33,8 @@
 #include <nlohmann/json.hpp>
 
 #include "http/Validation.hpp"
-#include "repositories/RepoErrors.hpp"
-#include "utils/ErrorResponse.hpp"
+#include "platform/database/RepoErrors.hpp"
+#include "platform/utils/ErrorResponse.hpp"
 
 namespace Api {
 

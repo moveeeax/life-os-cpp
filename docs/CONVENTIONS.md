@@ -51,7 +51,7 @@ hand-written variant because it joins roles):
   `kOrderBy`). CrudBase then supplies `find(id)` / `list(limit, offset)` /
   `count()` — don't re-hand-roll them. Hand-write only the bespoke writes.
 - Typed exceptions deriving from the generic bases in
-  `repositories/RepoErrors.hpp` — `struct FooNotFound : NotFoundError` (→404),
+  `platform/database/RepoErrors.hpp` — `struct FooNotFound : NotFoundError` (→404),
   `struct DuplicateFoo : ConflictError` (→409). They carry their own code, so
   `with_repo_errors` maps them without knowing the concrete type.
 - Every write wraps `Database::get().execute_write([&](auto& txn){…})`. The
@@ -74,7 +74,7 @@ hand-written variant because it joins roles):
   `tests/integration/test_database.cpp` and compile-checked against the DI
   seam in `tests/unit/test_database_seam.cpp`.
 - Wrap UNIQUE/FK-tripping writes in `detail::translate_sql(...)`
-  (`repositories/SqlErrors.hpp`) to turn a SQLSTATE into your typed exception —
+  (`platform/database/SqlErrors.hpp`) to turn a SQLSTATE into your typed exception —
   otherwise a constraint violation surfaces as a raw 500. For the ubiquitous
   single-SQLSTATE case use the `detail::throw_on` factory as the translator:
   `detail::throw_on<DuplicateFoo>("23505")` (see `UserRepository::create`).
@@ -89,7 +89,7 @@ hand-written variant because it joins roles):
 
 Model after `AdminController`. Includes: `http/Guards.hpp`,
 `http/HandlerSupport.hpp`, `http/RequestUtils.hpp`, `http/Validation.hpp`,
-`utils/ErrorResponse.hpp` — **never** `api/Api.hpp` (include cycle).
+`platform/utils/ErrorResponse.hpp` — **never** `api/Api.hpp` (include cycle).
 
 Per handler:
 1. First line: a guard from `Guards.hpp` —
@@ -191,7 +191,7 @@ These don't fall out of reading the code; they were learned the hard way.
 17. **Multi-table test cleanup goes through `TestHelpers::wipe_app_data()`.** It is the one place that knows the FK order (users CASCADE before extra roles; audit_log/used_tokens ride one TRUNCATE) and re-seeds migration 001's two roles. Don't hand-roll TRUNCATE/DELETE sequences in fixtures.
 18. **Never accumulate with a self-referencing upsert** (`INSERT ... ON CONFLICT (k) DO UPDATE SET x = t.x + EXCLUDED.x`) through `Database::execute_write`. In a project built on this code every second-or-later write computed as though the existing row's value were 0 — invisible for positive deltas, fatal for negative ones (`CHECK` violations on refunds). CI evidence proved the conflicting row WAS detected and visible earlier in the same transaction, yet the self-referencing SET still read it as absent; the root cause was never found (forensics: commit b676430 in that project). Safe idiom: `INSERT ... ON CONFLICT DO NOTHING` (materialize the row so it can be locked) → `SELECT ... FOR UPDATE` → compute the new total in C++ → plain `UPDATE`.
 19. **After-response side effects go through the 4-arg `with_repo_errors` overload** (email dispatch, enqueue, webhook fire): `after_fn` runs once the guarded block completed, OUTSIDE the catch ladder, so a throwing side effect can never fire `callback` a second time. Stash results into a `std::optional` captured by reference if `after_fn` needs them (learned downstream: a receipt-email dispatch inside the guarded lambda double-fired the callback).
-20. **Events that must not be lost go through the transactional outbox** (`src/jobs/Outbox.hpp`, migration 010, opt-in via `OUTBOX_DRAIN_INTERVAL_SEC`). The after-response hook above is best-effort BY DESIGN: a process dying between the DB commit and `Jobs::submit` loses the event, and a failed submit is only logged. Fine for a re-requestable confirm-email; not fine for money paths, where "wallet debited but the receipt/webhook never fired" is a truth defect someone repairs by hand. There, write the event in the SAME transaction as the ledger write — commit makes both durable, rollback erases both — and the periodic drain relays it to the job queue (at-least-once; handlers must tolerate a duplicate, which Jobs' retry/lease paths already require). A billing receipt dispatch is three lines inside the existing wallet transaction:
+20. **Events that must not be lost go through the transactional outbox** (`src/platform/jobs/Outbox.hpp`, migration 010, opt-in via `OUTBOX_DRAIN_INTERVAL_SEC`). The after-response hook above is best-effort BY DESIGN: a process dying between the DB commit and `Jobs::submit` loses the event, and a failed submit is only logged. Fine for a re-requestable confirm-email; not fine for money paths, where "wallet debited but the receipt/webhook never fired" is a truth defect someone repairs by hand. There, write the event in the SAME transaction as the ledger write — commit makes both durable, rollback erases both — and the periodic drain relays it to the job queue (at-least-once; handlers must tolerate a duplicate, which Jobs' retry/lease paths already require). A billing receipt dispatch is three lines inside the existing wallet transaction:
     ```cpp
     // inside Database::execute_transaction([&](auto& txn) { ... ledger write ... 
     if (result.credited)  // same dedupe gate BillingEmails::receipt documents
@@ -229,6 +229,6 @@ The scaffolding scripts are the entry points:
 | Check the spec is additive against master | `./scripts/check-openapi-breaking.sh` (oasdiff; `OPENAPI_BASE_SPEC=<file>` for a chosen baseline) |
 | Check `tests/e2e/openapi.gen.json` is regenerated | `./scripts/check-openapi-gen-fresh.sh` |
 | Validate Helm render | `make helm-validate` |
-| Must-not-lose event dispatch (outbox vs after-response) | `src/jobs/Outbox.hpp` (doc comment is the decision guide; gotcha 20 above has the worked example) |
-| Money / ledger / payment-provider reference | `src/account/billing/Wallet.hpp` (billing module: append-only ledger, idempotent capture/refund/spend — spend is reference-keyed via migration 009's partial unique index, no HTTP endpoint (charging is application-specific), integer-only money; best-effort emails in `src/email/BillingEmails.hpp`) |
+| Must-not-lose event dispatch (outbox vs after-response) | `src/platform/jobs/Outbox.hpp` (doc comment is the decision guide; gotcha 20 above has the worked example) |
+| Money / ledger / payment-provider reference | `src/account/billing/Wallet.hpp` (billing module: append-only ledger, idempotent capture/refund/spend — spend is reference-keyed via migration 009's partial unique index, no HTTP endpoint (charging is application-specific), integer-only money; best-effort emails in `src/account/email/BillingEmails.hpp`) |
 | Architecture decisions | `docs/ARCHITECTURE.md` |

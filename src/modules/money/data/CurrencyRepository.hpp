@@ -12,9 +12,9 @@
 
 #include <nlohmann/json.hpp>
 
-#include "database/Database.hpp"
 #include "modules/money/data/Errors.hpp"
 #include "modules/money/domain/Currencies.hpp"
+#include "platform/database/Database.hpp"
 
 namespace Repositories::Money {
 

@@ -17,8 +17,8 @@
 
 #include "ani/Settings.hpp"
 #include "ani/pods/Proxy.hpp"
-#include "net/Http.hpp"
-#include "utils/Crypto.hpp"
+#include "platform/net/Http.hpp"
+#include "platform/utils/Crypto.hpp"
 
 namespace {
 

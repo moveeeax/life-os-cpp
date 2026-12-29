@@ -10,7 +10,7 @@
 
 #include <gtest/gtest.h>
 
-#include "security/ApiKeys.hpp"
+#include "platform/security/ApiKeys.hpp"
 
 namespace {
 

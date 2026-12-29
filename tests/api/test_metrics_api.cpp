@@ -21,11 +21,11 @@
 #include <nlohmann/json.hpp>
 
 #include "account/model/Role.hpp"
-#include "database/Database.hpp"
 #include "modules/habits/data/Days.hpp"
 #include "modules/habits/domain/Habits.hpp"
 #include "modules/metrics/api/MetricsController.hpp"
 #include "modules/metrics/data/Series.hpp"
+#include "platform/database/Database.hpp"
 #include "test_helpers.hpp"
 
 using json = nlohmann::json;

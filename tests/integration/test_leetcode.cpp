@@ -14,13 +14,13 @@
 
 #include <nlohmann/json.hpp>
 
-#include "database/Database.hpp"
 #include "modules/habits/domain/Habits.hpp"
 #include "modules/leetcode/data/ProfileRepository.hpp"
 #include "modules/leetcode/domain/Sync.hpp"
 #include "modules/metrics/data/Series.hpp"
 #include "modules/metrics/domain/Catalog.hpp"
-#include "net/Http.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/net/Http.hpp"
 #include "test_helpers.hpp"
 
 namespace {

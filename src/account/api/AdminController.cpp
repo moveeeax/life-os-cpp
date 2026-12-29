@@ -13,16 +13,16 @@
 
 #include "account/data/RoleRepository.hpp"
 #include "account/data/UserRepository.hpp"
-#include "email/AccountEmails.hpp"
+#include "account/email/AccountEmails.hpp"
 #include "http/Guards.hpp"
 #include "http/HandlerSupport.hpp"
 #include "http/RequestUtils.hpp"
 #include "http/Validation.hpp"
-#include "security/Audit.hpp"
-#include "security/Auth.hpp"
-#include "security/Password.hpp"
-#include "security/SessionStore.hpp"
-#include "utils/ErrorResponse.hpp"
+#include "platform/security/Audit.hpp"
+#include "platform/security/Auth.hpp"
+#include "platform/security/Password.hpp"
+#include "platform/security/SessionStore.hpp"
+#include "platform/utils/ErrorResponse.hpp"
 
 namespace Api {
 

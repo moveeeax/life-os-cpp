@@ -29,13 +29,13 @@
 #include "api/Api.hpp"
 #include "app/ModuleControllers.hpp"
 #include "core/Core.hpp"
-#include "database/Database.hpp"
-#include "database/Migrations.hpp"
-#include "security/Password.hpp"
-#include "utils/Config.hpp"
-#include "utils/ErrorResponse.hpp"
-#include "utils/Redact.hpp"
-#include "utils/Strings.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/database/Migrations.hpp"
+#include "platform/security/Password.hpp"
+#include "platform/utils/Config.hpp"
+#include "platform/utils/ErrorResponse.hpp"
+#include "platform/utils/Redact.hpp"
+#include "platform/utils/Strings.hpp"
 
 namespace {
 

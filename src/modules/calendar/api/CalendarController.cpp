@@ -29,13 +29,13 @@
 #include "modules/calendar/data/LinkRepository.hpp"
 #include "modules/calendar/domain/Access.hpp"
 #include "modules/calendar/domain/Google.hpp"
-#include "net/Http.hpp"
-#include "repositories/Zones.hpp"
-#include "security/Audit.hpp"
-#include "security/Auth.hpp"
-#include "utils/ErrorResponse.hpp"
-#include "utils/Seal.hpp"
-#include "utils/Utf8.hpp"
+#include "platform/database/Zones.hpp"
+#include "platform/net/Http.hpp"
+#include "platform/security/Audit.hpp"
+#include "platform/security/Auth.hpp"
+#include "platform/utils/ErrorResponse.hpp"
+#include "platform/utils/Seal.hpp"
+#include "platform/utils/Utf8.hpp"
 
 namespace Api {
 

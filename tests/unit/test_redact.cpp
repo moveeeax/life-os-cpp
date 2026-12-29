@@ -11,7 +11,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "utils/Redact.hpp"
+#include "platform/utils/Redact.hpp"
 
 using nlohmann::json;
 

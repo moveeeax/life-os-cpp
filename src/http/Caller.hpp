@@ -14,9 +14,9 @@
 #include <drogon/HttpRequest.h>
 
 #include "account/model/Role.hpp"
-#include "security/Auth.hpp"
-#include "security/SessionCookies.hpp"
-#include "security/SessionStore.hpp"
+#include "platform/security/Auth.hpp"
+#include "platform/security/SessionCookies.hpp"
+#include "platform/security/SessionStore.hpp"
 
 namespace Api {
 

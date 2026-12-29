@@ -21,7 +21,7 @@ State lives in Postgres (system of record) and Redis (cache, sessions, rate
 limits, idempotency keys, the job queue).
 
 Feature modules are compiled in always and switched at runtime. Each has a
-`Core::<name>_enabled()` switch in `src/utils/Modules.hpp` that reads the
+`Core::<name>_enabled()` switch in `src/platform/utils/Modules.hpp` that reads the
 config (`<name>.enabled`, env `<NAME>_ENABLED`, default off): `billing`,
 `fitness`, `workout`, `food`, `money`, `tasks`, `goals`, `now` (the Now
 screen, with the wallpaper and sound library behind it), `travel`, `habits`,
@@ -38,11 +38,16 @@ share) and its `xiaomi/` and `sync/` subsystems. A module's controllers are
 linked through `src/app/ModuleControllers.hpp`; the helpers controllers share
 are in `src/http/`.
 
+Infrastructure (database, cache, jobs, security, storage, net, llm, email,
+webhooks, observability, utils) lives in `src/platform/` and includes nothing
+of the application; `check-module-deps.sh` enforces that. Sign-in, users and
+billing are in `src/account/`.
+
 Allowed include edges between `src/` directories are declared in
 `docs/module-deps.txt` and enforced by `scripts/check-module-deps.sh`. Three
 rules are hard-coded in the gate: `utils/` includes nothing outside itself,
 `core/Core.hpp` is included only by the entry points (everything else uses
-`utils/Modules.hpp`, which keeps the `Core::` namespace), and `webhooks`
+`platform/utils/Modules.hpp`, which keeps the `Core::` namespace), and `webhooks`
 never includes `email`. The directory graph is a DAG: `core/` is the
 composition root and may name every module, a module never names `core/`.
 
@@ -159,7 +164,7 @@ queues the job every six hours per linked user; `POST /api/v1/github/sync`
 queues one at most once a minute.
 
 The module switches (`Core::<name>_enabled()`) and the shutdown flag live in
-`src/utils/Modules.hpp` so that a handler or a facade can read them without
+`src/platform/utils/Modules.hpp` so that a handler or a facade can read them without
 an edge to `core/`.
 
 Stays in the `.hpp`:
@@ -287,7 +292,7 @@ segment. `scripts/new-resource.sh` derives paths from one `API_VERSION`
 variable, and `scripts/new-endpoint.sh` rejects an unversioned `/api/` path.
 
 The auth and rate-limit allowlists (`public_paths`, `protected_paths` in
-`config/config*.json`, defaults in `src/utils/Strings.hpp`) also contain route
+`config/config*.json`, defaults in `src/platform/utils/Strings.hpp`) also contain route
 paths and are read at runtime. No gate compares them with the registry, so
 they are updated by hand when a route moves.
 

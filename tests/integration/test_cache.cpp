@@ -2,7 +2,7 @@
 
 #include <gtest/gtest.h>
 
-#include "cache/Cache.hpp"
+#include "platform/cache/Cache.hpp"
 #include "test_helpers.hpp"
 
 static const std::string REDIS_URL = TestHelpers::redis_url();
@@ -309,7 +309,7 @@ TEST_F(CacheLifecycleTest, DbIsolationBetweenLogicalDatabases) {
     // Direct redis-plus-plus verification, bypassing CacheManager entirely —
     // confirms the isolation is a real Redis SELECT, not a CacheManager
     // bookkeeping artifact. (sw::redis++ types come in transitively via
-    // cache/Cache.hpp, same as TestHelpers::is_redis_available.)
+    // platform/cache/Cache.hpp, same as TestHelpers::is_redis_available.)
     sw::redis::ConnectionOptions raw_opts;
     raw_opts.host = TestHelpers::redis_host();
     raw_opts.port = TestHelpers::redis_port();

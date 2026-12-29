@@ -12,7 +12,7 @@
 #include <gtest/gtest.h>
 
 #include "account/model/Role.hpp"
-#include "security/Auth.hpp"
+#include "platform/security/Auth.hpp"
 
 // The two duplicated copies of the sentinel must stay equal.
 TEST(AuthPermissions, AdminSentinelMatchesDomain) {

@@ -16,7 +16,7 @@
 #include "ani/data/InboxRepository.hpp"
 #include "ani/hook/Hook.hpp"
 #include "ani/hook/Intake.hpp"
-#include "database/Database.hpp"
+#include "platform/database/Database.hpp"
 #include "test_helpers.hpp"
 
 namespace {

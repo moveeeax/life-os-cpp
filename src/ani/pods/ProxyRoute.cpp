@@ -17,8 +17,8 @@
 #include "ani/Settings.hpp"
 #include "ani/data/AgentRepository.hpp"
 #include "ani/pods/Proxy.hpp"
-#include "net/Http.hpp"
-#include "utils/BlockingPool.hpp"
+#include "platform/net/Http.hpp"
+#include "platform/utils/BlockingPool.hpp"
 
 namespace Agent {
 

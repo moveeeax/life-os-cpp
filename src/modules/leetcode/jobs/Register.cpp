@@ -5,8 +5,8 @@
 
 #include "modules/leetcode/jobs/Register.hpp"
 
-#include "jobs/Dispatcher.hpp"
 #include "modules/leetcode/domain/Sync.hpp"
+#include "platform/jobs/Dispatcher.hpp"
 
 namespace LeetCode {
 

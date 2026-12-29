@@ -23,10 +23,10 @@
 #include <nlohmann/json.hpp>
 
 #include "account/model/Role.hpp"
-#include "database/Database.hpp"
 #include "modules/files/api/FilesController.hpp"
 #include "modules/files/jobs/Sweep.hpp"
-#include "storage/ObjectStore.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/storage/ObjectStore.hpp"
 #include "test_helpers.hpp"
 
 using json = nlohmann::json;

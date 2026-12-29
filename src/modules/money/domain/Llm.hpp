@@ -10,8 +10,8 @@
 #include <optional>
 #include <string>
 
-#include "llm/Chat.hpp"
-#include "utils/Config.hpp"
+#include "platform/llm/Chat.hpp"
+#include "platform/utils/Config.hpp"
 
 namespace Money::Llm {
 

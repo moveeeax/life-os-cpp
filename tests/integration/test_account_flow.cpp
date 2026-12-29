@@ -25,14 +25,14 @@
 #include "account/data/ApiKeyRepository.hpp"
 #include "account/data/RoleRepository.hpp"
 #include "account/data/UserRepository.hpp"
-#include "security/ApiKeys.hpp"
-#include "security/Auth.hpp"
-#include "security/Jwt.hpp"
-#include "security/Password.hpp"
-#include "security/SessionStore.hpp"
-#include "security/Tokens.hpp"
+#include "platform/security/ApiKeys.hpp"
+#include "platform/security/Auth.hpp"
+#include "platform/security/Jwt.hpp"
+#include "platform/security/Password.hpp"
+#include "platform/security/SessionStore.hpp"
+#include "platform/security/Tokens.hpp"
+#include "platform/utils/Time.hpp"
 #include "test_helpers.hpp"
-#include "utils/Time.hpp"
 
 using json = nlohmann::json;
 using namespace drogon;

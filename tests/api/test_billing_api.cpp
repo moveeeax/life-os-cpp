@@ -43,8 +43,8 @@
 #include "account/data/BillingRepository.hpp"
 #include "account/data/RoleRepository.hpp"
 #include "account/data/UserRepository.hpp"
-#include "database/Database.hpp"
-#include "security/Auth.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/security/Auth.hpp"
 #include "test_helpers.hpp"
 
 using namespace drogon;

@@ -9,11 +9,13 @@
 # docs/module-deps.txt, plus three hard-coded rules that stay forbidden
 # even if someone adds the edge to the declaration file:
 #
-#   1. utils/ includes nothing outside utils/ (it is the bottom layer).
+#   1. platform/utils/ includes nothing outside platform/utils/ (it is the bottom layer).
 #   2. core/Core.hpp (the composition root that pulls every subsystem) is
 #      included only by the binary entry points and api/HealthController.hpp
-#      — everyone else uses the tiny utils/Modules.hpp.
-#   3. webhooks -> email is dead (it closed the email/jobs/webhooks cycle).
+#      — everyone else uses the tiny platform/utils/Modules.hpp.
+#   3. platform/webhooks -> platform/email is dead (it closed the email/jobs/webhooks cycle).
+#   4. platform/ includes nothing from modules/, account/, ani/, api/, http/,
+#      core/ or app/.
 #
 # Pure bash+grep, runs in well under a second, no build needed.
 set -euo pipefail
@@ -32,7 +34,7 @@ DEPS="$REPO/docs/module-deps.txt"
 }
 
 # Files (relative to src/) that may include the composition root. Everything
-# else must use utils/Modules.hpp for the module switches / shutdown flag.
+# else must use platform/utils/Modules.hpp for the module switches / shutdown flag.
 # core/Core.cpp is Core.hpp's own body file (de-inlined into app_core).
 CORE_HPP_ALLOWED="main.cpp worker_main.cpp api/HealthController.hpp core/Core.cpp"
 
@@ -48,14 +50,14 @@ fi
 while IFS= read -r edge; do
     from="${edge%% -> *}"
     to="${edge##* -> }"
-    if [ "$from" = "webhooks" ] && [ "$to" = "email" ]; then
-        echo "ERROR: docs/module-deps.txt declares the FORBIDDEN edge 'webhooks -> email'" >&2
+    if [ "$from" = "platform/webhooks" ] && [ "$to" = "platform/email" ]; then
+        echo "ERROR: docs/module-deps.txt declares the FORBIDDEN edge 'platform/webhooks -> platform/email'" >&2
         echo "  — that edge closed the email/jobs/webhooks include cycle. The shared curl" >&2
-        echo "  bootstrap lives in utils/CurlInit.hpp; use that instead of legalizing it." >&2
+        echo "  bootstrap lives in platform/utils/CurlInit.hpp; use that instead of legalizing it." >&2
         fail=1
     fi
-    if [ "$from" = "utils" ] && [ "$to" != "utils" ]; then
-        echo "ERROR: docs/module-deps.txt declares 'utils -> $to' — utils/ is the bottom" >&2
+    if [ "$from" = "platform/utils" ] && [ "$to" != "platform/utils" ]; then
+        echo "ERROR: docs/module-deps.txt declares 'platform/utils -> $to' — platform/utils/ is the bottom" >&2
         echo "  layer and may not depend on any other src/ directory." >&2
         fail=1
     fi
@@ -68,19 +70,27 @@ while IFS='|' read -r file edge inc; do
     from="${edge%% -> *}"
     to="${edge##* -> }"
 
-    # Rule 1: utils/ is the bottom layer.
-    if [ "$from" = "utils" ] && [ "$to" != "utils" ]; then
-        echo "ERROR: forbidden edge utils -> $to" >&2
-        echo "  $file includes \"$inc\" — utils/ may not depend on other src/ directories." >&2
+    # Rule 1: platform/utils/ is the bottom layer.
+    if [ "$from" = "platform/utils" ] && [ "$to" != "platform/utils" ]; then
+        echo "ERROR: forbidden edge platform/utils -> $to" >&2
+        echo "  $file includes \"$inc\" — platform/utils/ may not depend on other src/ directories." >&2
         fail=1
         continue
     fi
 
-    # Rule 3: the webhooks -> email cycle edge stays dead.
-    if [ "$from" = "webhooks" ] && [ "$to" = "email" ]; then
-        echo "ERROR: forbidden edge webhooks -> email" >&2
+    # Rule 3: the platform/webhooks -> platform/email cycle edge stays dead.
+    if [ "$from" = "platform/webhooks" ] && [ "$to" = "platform/email" ]; then
+        echo "ERROR: forbidden edge platform/webhooks -> platform/email" >&2
         echo "  $file includes \"$inc\" — this edge closed the email/jobs/webhooks include" >&2
-        echo "  cycle. For curl_global_init use utils/CurlInit.hpp." >&2
+        echo "  cycle. For curl_global_init use platform/utils/CurlInit.hpp." >&2
+        fail=1
+        continue
+    fi
+
+    # Rule 4: platform/ is infrastructure and knows nothing about the application.
+    if [[ "$from" == platform/* && "$to" =~ ^(modules|account|ani|api|http|core|app)(/|$) ]]; then
+        echo "ERROR: forbidden edge $from -> $to" >&2
+        echo "  $file includes \"$inc\" — platform/ may not depend on application code." >&2
         fail=1
         continue
     fi
@@ -94,7 +104,7 @@ while IFS='|' read -r file edge inc; do
         if [ "$ok" -eq 0 ]; then
             echo "ERROR: forbidden include of the composition root: $file includes \"core/Core.hpp\"" >&2
             echo "  Only these may include Core.hpp: $(echo "$CORE_HPP_ALLOWED" | sed 's/[^ ]*/src\/&/g')." >&2
-            echo "  For Core::<module>_enabled() / Core::is_shutting_down() include \"utils/Modules.hpp\"." >&2
+            echo "  For Core::<module>_enabled() / Core::is_shutting_down() include \"platform/utils/Modules.hpp\"." >&2
             fail=1
             continue
         fi

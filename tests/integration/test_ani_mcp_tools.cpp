@@ -23,8 +23,8 @@
 #include "ani/hook/Intake.hpp"
 #include "ani/mcp/AniTools.hpp"
 #include "ani/pods/Presence.hpp"
-#include "cache/Cache.hpp"
-#include "database/Database.hpp"
+#include "platform/cache/Cache.hpp"
+#include "platform/database/Database.hpp"
 #include "test_helpers.hpp"
 
 namespace {

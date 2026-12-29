@@ -21,8 +21,6 @@
 
 #include <nlohmann/json.hpp>
 
-#include "jobs/Job.hpp"
-#include "jobs/Jobs.hpp"
 #include "modules/fitness/data/MiAccountRepository.hpp"
 #include "modules/fitness/data/SyncRunRepository.hpp"
 #include "modules/fitness/sync/SyncService.hpp"
@@ -30,9 +28,11 @@
 #include "modules/fitness/xiaomi/Regions.hpp"
 #include "modules/fitness/xiaomi/Service.hpp"
 #include "modules/workout/data/SessionRepository.hpp"
-#include "utils/Config.hpp"
-#include "utils/Date.hpp"
-#include "utils/Modules.hpp"
+#include "platform/jobs/Job.hpp"
+#include "platform/jobs/Jobs.hpp"
+#include "platform/utils/Config.hpp"
+#include "platform/utils/Date.hpp"
+#include "platform/utils/Modules.hpp"
 
 namespace Jobs::FitnessSync {
 

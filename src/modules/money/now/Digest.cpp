@@ -7,13 +7,13 @@
 
 #include <nlohmann/json.hpp>
 
-#include "cache/Cache.hpp"
 #include "modules/money/data/ReportBuilder.hpp"
 #include "modules/money/data/SummaryRepository.hpp"
 #include "modules/money/data/TransactionRepository.hpp"
 #include "modules/money/domain/DigestCache.hpp"
 #include "modules/money/domain/Period.hpp"
 #include "modules/now/domain/Today.hpp"
+#include "platform/cache/Cache.hpp"
 
 namespace Money {
 

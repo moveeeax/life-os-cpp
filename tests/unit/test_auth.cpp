@@ -4,7 +4,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "security/Auth.hpp"
+#include "platform/security/Auth.hpp"
 #include "test_fixtures.hpp"
 
 using json = nlohmann::json;

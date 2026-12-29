@@ -26,8 +26,8 @@
 #include "http/Validation.hpp"
 #include "modules/tasks/data/Errors.hpp"
 #include "modules/tasks/data/ProjectRepository.hpp"
-#include "utils/ErrorResponse.hpp"
-#include "utils/Modules.hpp"
+#include "platform/utils/ErrorResponse.hpp"
+#include "platform/utils/Modules.hpp"
 
 namespace Api {
 

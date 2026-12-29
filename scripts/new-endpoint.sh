@@ -226,7 +226,7 @@ EOF
 #include "http/Guards.hpp"        // API_REQUIRE_ADMIN / API_REQUIRE_PRINCIPAL
 #include "http/RequestUtils.hpp"  // parse_int / parse_page_params / is_valid_uuid
 #include "http/Validation.hpp"
-#include "utils/ErrorResponse.hpp"  // Response::ok / ErrorResponse::*
+#include "platform/utils/ErrorResponse.hpp"  // Response::ok / ErrorResponse::*
 
 namespace Api {
 

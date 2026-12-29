@@ -15,10 +15,10 @@
 #include "ani/data/HookRepository.hpp"
 #include "ani/data/InboxRepository.hpp"
 #include "ani/data/PrefsRepository.hpp"
-#include "cache/Cache.hpp"
-#include "jobs/Jobs.hpp"
-#include "security/Audit.hpp"
-#include "webhooks/Webhooks.hpp"
+#include "platform/cache/Cache.hpp"
+#include "platform/jobs/Jobs.hpp"
+#include "platform/security/Audit.hpp"
+#include "platform/webhooks/Webhooks.hpp"
 
 namespace Agent::Intake {
 

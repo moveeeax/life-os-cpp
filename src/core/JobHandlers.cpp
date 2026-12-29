@@ -6,10 +6,8 @@
 
 #include "core/JobHandlers.hpp"
 
+#include "account/email/jobs/Register.hpp"
 #include "ani/jobs/Register.hpp"
-#include "email/jobs/Register.hpp"
-#include "jobs/BuiltinHandlers.hpp"
-#include "jobs/Dispatcher.hpp"
 #include "modules/files/jobs/Register.hpp"
 #include "modules/fitness/jobs/Register.hpp"
 #include "modules/food/jobs/Register.hpp"
@@ -19,6 +17,8 @@
 #include "modules/now/jobs/Register.hpp"
 #include "modules/parse/jobs/Register.hpp"
 #include "modules/tasks/jobs/Register.hpp"
+#include "platform/jobs/BuiltinHandlers.hpp"
+#include "platform/jobs/Dispatcher.hpp"
 
 namespace Core {
 

@@ -7,8 +7,8 @@
 
 #include <nlohmann/json.hpp>
 
-#include "jobs/Dispatcher.hpp"
 #include "modules/files/jobs/Sweep.hpp"
+#include "platform/jobs/Dispatcher.hpp"
 
 namespace Files {
 

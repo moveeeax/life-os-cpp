@@ -24,8 +24,8 @@
 #include "ani/tools/CalendarTools.hpp"
 #include "ani/tools/Tools.hpp"
 #include "modules/calendar/domain/Google.hpp"
-#include "net/Http.hpp"
-#include "security/Jwt.hpp"
+#include "platform/net/Http.hpp"
+#include "platform/security/Jwt.hpp"
 
 namespace {
 

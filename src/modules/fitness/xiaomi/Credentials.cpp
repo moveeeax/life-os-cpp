@@ -18,7 +18,7 @@ namespace Xiaomi {
 namespace {
 
 /// Idempotent libsodium initialization. Deliberately repeats the trick from
-/// security/Password.hpp: pulling in a xiaomi -> security edge for three lines
+/// platform/security/Password.hpp: pulling in a xiaomi -> security edge for three lines
 /// would couple modules that have no relation.
 void ensure_sodium_initialized() {
     static const int rc = ::sodium_init();  // 0 on first init, 1 if already initialized

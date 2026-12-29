@@ -12,7 +12,7 @@
 #include <curl/curl.h>
 
 #include "modules/fitness/xiaomi/Errors.hpp"
-#include "utils/CurlInit.hpp"
+#include "platform/utils/CurlInit.hpp"
 
 namespace Xiaomi {
 

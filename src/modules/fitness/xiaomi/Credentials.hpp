@@ -7,7 +7,7 @@
  * encryption key comes from the environment and never reaches the database.
  *
  * Declarations use std types only, bodies live in Credentials.cpp: libsodium
- * headers must not leak out (same reason as utils/Crypto.hpp).
+ * headers must not leak out (same reason as platform/utils/Crypto.hpp).
  */
 
 #pragma once

@@ -21,12 +21,10 @@
 
 #include <nlohmann/json.hpp>
 
-#include "cache/Cache.hpp"
 #include "http/Caller.hpp"
 #include "http/Guards.hpp"
 #include "http/HandlerSupport.hpp"
 #include "http/RequestUtils.hpp"
-#include "jobs/Jobs.hpp"
 #include "modules/github/data/LinkRepository.hpp"
 #include "modules/github/data/MuteRepository.hpp"
 #include "modules/github/data/RepoRepository.hpp"
@@ -35,14 +33,16 @@
 #include "modules/github/domain/Settings.hpp"
 #include "modules/tasks/data/TaskRepository.hpp"
 #include "modules/tasks/domain/Fields.hpp"
-#include "net/Http.hpp"
-#include "security/Audit.hpp"
-#include "security/Auth.hpp"
-#include "utils/BlockingPool.hpp"
-#include "utils/ErrorResponse.hpp"
-#include "utils/Modules.hpp"
-#include "utils/Seal.hpp"
-#include "utils/Time.hpp"
+#include "platform/cache/Cache.hpp"
+#include "platform/jobs/Jobs.hpp"
+#include "platform/net/Http.hpp"
+#include "platform/security/Audit.hpp"
+#include "platform/security/Auth.hpp"
+#include "platform/utils/BlockingPool.hpp"
+#include "platform/utils/ErrorResponse.hpp"
+#include "platform/utils/Modules.hpp"
+#include "platform/utils/Seal.hpp"
+#include "platform/utils/Time.hpp"
 
 namespace Api {
 

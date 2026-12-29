@@ -16,12 +16,12 @@
 
 #include <nlohmann/json.hpp>
 
-#include "database/Database.hpp"
 #include "modules/workout/data/ExerciseRepository.hpp"
 #include "modules/workout/data/RoutineRepository.hpp"
-#include "repositories/RepoErrors.hpp"
-#include "repositories/SqlErrors.hpp"
-#include "repositories/SqlTime.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/database/RepoErrors.hpp"
+#include "platform/database/SqlErrors.hpp"
+#include "platform/database/SqlTime.hpp"
 
 namespace Repositories {
 

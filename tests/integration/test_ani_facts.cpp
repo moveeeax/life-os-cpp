@@ -14,7 +14,7 @@
 #include "ani/data/FactRepository.hpp"
 #include "ani/data/PrefsRepository.hpp"
 #include "ani/tools/FactTools.hpp"
-#include "database/Database.hpp"
+#include "platform/database/Database.hpp"
 #include "test_helpers.hpp"
 
 namespace {

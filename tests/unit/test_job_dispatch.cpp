@@ -13,11 +13,11 @@
 
 #include <nlohmann/json.hpp>
 
+#include "account/email/AccountEmailWorker.hpp"  // Email::AccountEmails::kJobType
 #include "core/JobHandlers.hpp"
-#include "email/AccountEmailWorker.hpp"  // Email::AccountEmails::kJobType
-#include "jobs/Dispatcher.hpp"
-#include "jobs/Job.hpp"
 #include "modules/fitness/jobs/SyncJob.hpp"
+#include "platform/jobs/Dispatcher.hpp"
+#include "platform/jobs/Job.hpp"
 
 using nlohmann::json;
 

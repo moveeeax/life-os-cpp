@@ -12,9 +12,9 @@
 #include <nlohmann/json.hpp>
 
 #include "http/Guards.hpp"
-#include "security/Idempotency.hpp"
-#include "utils/ErrorResponse.hpp"
-#include "utils/Strings.hpp"
+#include "platform/security/Idempotency.hpp"
+#include "platform/utils/ErrorResponse.hpp"
+#include "platform/utils/Strings.hpp"
 
 namespace Api {
 

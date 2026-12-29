@@ -20,7 +20,7 @@
 #include <unordered_map>
 #include <vector>
 
-#include "cache/Cache.hpp"
+#include "platform/cache/Cache.hpp"
 
 namespace TestSupport {
 

@@ -9,7 +9,7 @@
  *        request path. Oracle: never crash/UB; normalization always yields
  *        a rooted path and is idempotent (a normalized path re-normalizes
  *        to itself — if it didn't, metrics labels would drift). Compiled
- *        with src/utils/Strings.cpp + the header-only PathNormalize.hpp.
+ *        with src/platform/utils/Strings.cpp + the header-only PathNormalize.hpp.
  */
 
 #include <cstddef>
@@ -17,7 +17,7 @@
 #include <string>
 
 #include "http/PathNormalize.hpp"
-#include "utils/Strings.hpp"
+#include "platform/utils/Strings.hpp"
 
 namespace {
 

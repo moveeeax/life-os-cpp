@@ -86,7 +86,7 @@ ENVFROM_SECRETS="$(printf '%s' "$RENDERED" |
 cfg() { printf '%s' "$CFG" | yq "$1"; }
 penv() { printf '%s\n' "$ENV_PLAIN" | sed -n "s/^$1=//p" | head -1; }
 
-# Resolve a knob the way utils/Config.hpp does: the env var wins, else the
+# Resolve a knob the way platform/utils/Config.hpp does: the env var wins, else the
 # JSON value, else empty (the caller knows the code default).
 resolved() {
     local json_path="$1" env_var="$2" v
@@ -187,7 +187,7 @@ for k in '.api.public_paths' '.rate_limit.protected_paths'; do
     if [[ "$(cfg "$k")" == "null" ]]; then
         pass "$k not overridden (the built-in list applies)"
     else
-        fail "$k is overridden in the rendered config.json — a full override silently drops routes (the PayPal webhook, /ready). Remove it; extend the list in src/utils/Strings.hpp instead."
+        fail "$k is overridden in the rendered config.json — a full override silently drops routes (the PayPal webhook, /ready). Remove it; extend the list in src/platform/utils/Strings.hpp instead."
     fi
 done
 

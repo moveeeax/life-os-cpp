@@ -8,7 +8,7 @@
 
 #include <gtest/gtest.h>
 
-#include "security/Password.hpp"
+#include "platform/security/Password.hpp"
 
 TEST(PasswordTest, HashesAreNonEmptyAndArgon2id) {
     auto hash = Security::Password::hash("correct horse battery staple");

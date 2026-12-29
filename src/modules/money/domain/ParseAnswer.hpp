@@ -21,9 +21,9 @@
 
 #include <nlohmann/json.hpp>
 
-#include "llm/Chat.hpp"
-#include "utils/Date.hpp"
-#include "utils/Utf8.hpp"
+#include "platform/llm/Chat.hpp"
+#include "platform/utils/Date.hpp"
+#include "platform/utils/Utf8.hpp"
 
 namespace Money::Parse {
 

@@ -231,7 +231,7 @@ jobs:
   retryBackoffBaseMs: 2000
 
 # ---------------------------------------------------------------
-# Transactional outbox (src/jobs/Outbox.hpp). Rows a request writes into the
+# Transactional outbox (src/platform/jobs/Outbox.hpp). Rows a request writes into the
 # outbox table in its own transaction are relayed to the Redis queue by the
 # API pod every drainIntervalSec seconds. 0 leaves the relay off and the rows
 # sit in Postgres. Needs jobs.enabled=true. Rendered into config.json as

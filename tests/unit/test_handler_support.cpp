@@ -19,7 +19,7 @@
 
 #include "account/data/UserRepository.hpp"
 #include "http/HandlerSupport.hpp"
-#include "repositories/RepoErrors.hpp"
+#include "platform/database/RepoErrors.hpp"
 
 using json = nlohmann::json;
 

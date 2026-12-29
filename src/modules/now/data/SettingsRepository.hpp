@@ -12,9 +12,9 @@
 
 #include <nlohmann/json.hpp>
 
-#include "database/Database.hpp"
 #include "modules/now/domain/Settings.hpp"
 #include "modules/now/domain/Weather.hpp"
+#include "platform/database/Database.hpp"
 
 namespace Repositories::Now {
 

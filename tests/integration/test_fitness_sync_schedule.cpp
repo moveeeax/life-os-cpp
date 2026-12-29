@@ -15,13 +15,13 @@
 
 #include <nlohmann/json.hpp>
 
-#include "database/Database.hpp"
-#include "jobs/Job.hpp"
-#include "jobs/Jobs.hpp"
 #include "modules/fitness/data/MiAccountRepository.hpp"
 #include "modules/fitness/data/SyncRunRepository.hpp"
 #include "modules/fitness/jobs/SyncJob.hpp"
 #include "modules/fitness/sync/SyncService.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/jobs/Job.hpp"
+#include "platform/jobs/Jobs.hpp"
 #include "test_helpers.hpp"
 
 using json = nlohmann::json;

@@ -11,9 +11,9 @@
 
 #include <nlohmann/json.hpp>
 
-#include "storage/S3Client.hpp"
-#include "storage/S3Config.hpp"
-#include "utils/Config.hpp"
+#include "platform/storage/S3Client.hpp"
+#include "platform/storage/S3Config.hpp"
+#include "platform/utils/Config.hpp"
 
 namespace {
 

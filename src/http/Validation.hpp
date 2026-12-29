@@ -33,7 +33,7 @@
 #include <nlohmann/json.hpp>
 
 #include "http/RequestUtils.hpp"
-#include "utils/ErrorResponse.hpp"
+#include "platform/utils/ErrorResponse.hpp"
 
 namespace Api::Validation {
 

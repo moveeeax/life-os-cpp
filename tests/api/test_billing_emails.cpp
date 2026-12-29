@@ -1,6 +1,6 @@
 /**
  * @file test_billing_emails.cpp
- * @brief Controller tests for src/email/BillingEmails.hpp and its dispatch
+ * @brief Controller tests for src/account/email/BillingEmails.hpp and its dispatch
  *        wiring in BillingController.hpp (capture endpoint + PayPal webhook).
  *        tests/api bucket — drives the controller directly via
  *        TestHelpers::make_request/authed_json against real Postgres/Redis.
@@ -42,13 +42,13 @@
 #include "account/data/BillingRepository.hpp"
 #include "account/data/RoleRepository.hpp"
 #include "account/data/UserRepository.hpp"
+#include "account/email/BillingEmails.hpp"
 #include "account/model/User.hpp"
-#include "cache/Cache.hpp"
-#include "database/Database.hpp"
-#include "email/BillingEmails.hpp"
-#include "email/GenericEmail.hpp"
-#include "jobs/Jobs.hpp"
-#include "security/Auth.hpp"
+#include "platform/cache/Cache.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/email/GenericEmail.hpp"
+#include "platform/jobs/Jobs.hpp"
+#include "platform/security/Auth.hpp"
 #include "test_helpers.hpp"
 
 using namespace drogon;

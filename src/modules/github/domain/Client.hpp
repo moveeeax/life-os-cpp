@@ -26,7 +26,7 @@
 
 #include "modules/github/domain/Rules.hpp"
 #include "modules/github/domain/Settings.hpp"
-#include "net/Http.hpp"
+#include "platform/net/Http.hpp"
 
 namespace Github {
 

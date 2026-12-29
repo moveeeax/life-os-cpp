@@ -28,10 +28,10 @@
 #include "ani/data/AgentRepository.hpp"
 #include "ani/data/TurnRepository.hpp"
 #include "ani/tools/Actions.hpp"
-#include "database/Database.hpp"
 #include "modules/food/api/FoodController.hpp"
 #include "modules/money/api/MoneyController.hpp"
-#include "net/Http.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/net/Http.hpp"
 #include "test_helpers.hpp"
 
 using json = nlohmann::json;

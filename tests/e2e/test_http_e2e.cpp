@@ -35,8 +35,8 @@
 #include "app/ModuleControllers.hpp"
 #include "core/Core.hpp"
 #include "openapi_check.hpp"
-#include "security/Auth.hpp"
-#include "security/Jwt.hpp"
+#include "platform/security/Auth.hpp"
+#include "platform/security/Jwt.hpp"
 #include "test_helpers.hpp"
 
 using json = nlohmann::json;

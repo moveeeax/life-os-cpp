@@ -17,9 +17,9 @@
 #include <nlohmann/json.hpp>
 
 #include "modules/now/domain/Voice.hpp"
-#include "net/Http.hpp"
+#include "platform/net/Http.hpp"
+#include "platform/utils/Config.hpp"
 #include "test_helpers.hpp"
-#include "utils/Config.hpp"
 
 namespace {
 

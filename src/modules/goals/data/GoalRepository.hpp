@@ -14,12 +14,12 @@
 
 #include <nlohmann/json.hpp>
 
-#include "database/Database.hpp"
 #include "modules/goals/data/Errors.hpp"
 #include "modules/goals/domain/Progress.hpp"
 #include "modules/tasks/data/TaskRepository.hpp"
-#include "repositories/JsonRows.hpp"
-#include "repositories/SqlTime.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/database/JsonRows.hpp"
+#include "platform/database/SqlTime.hpp"
 
 namespace Repositories::Goals {
 

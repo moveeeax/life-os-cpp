@@ -19,7 +19,7 @@
 #include <nlohmann/json.hpp>
 
 #include "ani/Settings.hpp"
-#include "utils/Crypto.hpp"
+#include "platform/utils/Crypto.hpp"
 
 namespace Agent::Manifest {
 

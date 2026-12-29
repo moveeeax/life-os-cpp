@@ -22,15 +22,12 @@
 
 #include <nlohmann/json.hpp>
 
-#include "cache/Cache.hpp"
 #include "http/FieldChecks.hpp"
 #include "http/Guards.hpp"
 #include "http/HandlerSupport.hpp"
 #include "http/ParseJobStart.hpp"
 #include "http/RequestUtils.hpp"
 #include "http/Validation.hpp"
-#include "jobs/Jobs.hpp"
-#include "jobs/Outbox.hpp"
 #include "modules/food/data/EntryRepository.hpp"
 #include "modules/food/data/GoalsBody.hpp"
 #include "modules/food/data/GoalsRepository.hpp"
@@ -43,11 +40,14 @@
 #include "modules/food/domain/Llm.hpp"
 #include "modules/food/domain/OpenFoodFacts.hpp"
 #include "modules/food/jobs/ParseJob.hpp"
-#include "repositories/JobRows.hpp"
-#include "repositories/Zones.hpp"
-#include "utils/ErrorResponse.hpp"
-#include "utils/Modules.hpp"
-#include "utils/Utf8.hpp"
+#include "platform/cache/Cache.hpp"
+#include "platform/database/JobRows.hpp"
+#include "platform/database/Zones.hpp"
+#include "platform/jobs/Jobs.hpp"
+#include "platform/jobs/Outbox.hpp"
+#include "platform/utils/ErrorResponse.hpp"
+#include "platform/utils/Modules.hpp"
+#include "platform/utils/Utf8.hpp"
 
 namespace Api {
 

@@ -2,7 +2,7 @@
  * @file JobHandlers.hpp
  * @brief Registers every job handler this binary can run into the global
  *        Jobs::Dispatcher: the queue's own built-ins
- *        (jobs/BuiltinHandlers.hpp) and the handlers of each module
+ *        (platform/jobs/BuiltinHandlers.hpp) and the handlers of each module
  *        (src/<module>/jobs/Register.hpp). core/ is the composition root,
  *        so it is the one place that may name every module; a handler's
  *        own module never includes core/.

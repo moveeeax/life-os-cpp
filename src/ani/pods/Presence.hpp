@@ -17,7 +17,7 @@
 
 #include <spdlog/spdlog.h>
 
-#include "cache/Cache.hpp"
+#include "platform/cache/Cache.hpp"
 
 namespace Agent::Presence {
 

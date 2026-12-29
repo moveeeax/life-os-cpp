@@ -15,7 +15,7 @@
 
 #include <gtest/gtest.h>
 
-#include "utils/BlockingPool.hpp"
+#include "platform/utils/BlockingPool.hpp"
 
 namespace {
 

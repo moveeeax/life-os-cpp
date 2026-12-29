@@ -17,7 +17,7 @@
 #include <openssl/sha.h>
 
 #include "modules/fitness/xiaomi/Errors.hpp"
-#include "utils/Base64.hpp"
+#include "platform/utils/Base64.hpp"
 
 namespace Xiaomi::Crypto {
 

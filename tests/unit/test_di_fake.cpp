@@ -11,7 +11,7 @@
 #include <gtest/gtest.h>
 
 #include "InMemoryCache.hpp"
-#include "cache/Cache.hpp"
+#include "platform/cache/Cache.hpp"
 
 class DiFakeTest : public ::testing::Test {
 protected:

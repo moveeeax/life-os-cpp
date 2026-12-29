@@ -15,14 +15,14 @@
 
 #include <nlohmann/json.hpp>
 
-#include "database/Database.hpp"
 #include "modules/tasks/data/Errors.hpp"
 #include "modules/tasks/domain/Agenda.hpp"
 #include "modules/tasks/domain/Repeat.hpp"
-#include "repositories/JsonRows.hpp"
-#include "repositories/LikePattern.hpp"
-#include "repositories/SqlTime.hpp"
-#include "repositories/Zones.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/database/JsonRows.hpp"
+#include "platform/database/LikePattern.hpp"
+#include "platform/database/SqlTime.hpp"
+#include "platform/database/Zones.hpp"
 
 namespace Repositories::Tasks {
 

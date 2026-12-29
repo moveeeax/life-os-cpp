@@ -20,15 +20,15 @@
 
 #include "InMemoryCache.hpp"
 #include "account/model/Role.hpp"
-#include "cache/Cache.hpp"
-#include "database/Database.hpp"
-#include "jobs/Jobs.hpp"
-#include "jobs/Outbox.hpp"
 #include "modules/money/api/MoneyController.hpp"
 #include "modules/money/data/FxRateRepository.hpp"
 #include "modules/money/data/ParseJobRepository.hpp"
 #include "modules/money/domain/DigestCache.hpp"
 #include "modules/money/domain/Period.hpp"
+#include "platform/cache/Cache.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/jobs/Jobs.hpp"
+#include "platform/jobs/Outbox.hpp"
 #include "test_helpers.hpp"
 
 using json = nlohmann::json;

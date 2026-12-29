@@ -12,10 +12,10 @@
 
 #include <nlohmann/json.hpp>
 
-#include "database/Database.hpp"
 #include "modules/practice/data/Errors.hpp"
-#include "repositories/JsonRows.hpp"
-#include "repositories/SqlTime.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/database/JsonRows.hpp"
+#include "platform/database/SqlTime.hpp"
 
 namespace Repositories::Practice {
 

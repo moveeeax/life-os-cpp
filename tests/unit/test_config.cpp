@@ -9,8 +9,8 @@
 #include <spdlog/spdlog.h>
 
 #include "core/Core.hpp"
+#include "platform/utils/Config.hpp"
 #include "test_helpers.hpp"
-#include "utils/Config.hpp"
 
 namespace {
 

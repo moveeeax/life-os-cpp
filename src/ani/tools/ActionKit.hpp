@@ -16,8 +16,8 @@
 
 #include "ani/tools/Actions.hpp"
 #include "ani/tools/ToolArgs.hpp"
-#include "net/Http.hpp"
-#include "utils/Utf8.hpp"
+#include "platform/net/Http.hpp"
+#include "platform/utils/Utf8.hpp"
 
 namespace Agent::Actions::detail {
 

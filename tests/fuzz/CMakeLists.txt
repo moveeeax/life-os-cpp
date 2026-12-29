@@ -8,13 +8,13 @@
 # carries the parser under test; those TUs are kept std-only (or std+nlohmann
 # for the config expander) exactly so this works:
 #
-#   fuzz_traceparent   <- src/observability/Trace.cpp      (std only;
-#                         + src/utils/Strings.cpp for ascii_lower)
+#   fuzz_traceparent   <- src/platform/observability/Trace.cpp      (std only;
+#                         + src/platform/utils/Strings.cpp for ascii_lower)
 #   fuzz_decimal_cents <- src/account/billing/PayPalParse.cpp      (std only;
-#                         + src/utils/Strings.cpp for percent_encode)
-#   fuzz_path_match    <- src/utils/Strings.cpp            (std only;
+#                         + src/platform/utils/Strings.cpp for percent_encode)
+#   fuzz_path_match    <- src/platform/utils/Strings.cpp            (std only;
 #                         normalize_path_for_metrics is header-only)
-#   fuzz_config_expand <- src/utils/ConfigExpand.cpp       (std + nlohmann)
+#   fuzz_config_expand <- src/platform/utils/ConfigExpand.cpp       (std + nlohmann)
 #
 # nlohmann/json is the one third-party dependency and is header-only — the
 # nightly job takes it from the distro package (nlohmann-json3-dev), no vcpkg.
@@ -66,12 +66,12 @@ function(add_fuzz_target name)
     target_link_options(${name} PRIVATE ${FUZZ_SAN_FLAGS})
 endfunction()
 
-add_fuzz_target(fuzz_traceparent   ${FUZZ_REPO_ROOT}/src/observability/Trace.cpp
-                                   ${FUZZ_REPO_ROOT}/src/utils/Strings.cpp)
+add_fuzz_target(fuzz_traceparent   ${FUZZ_REPO_ROOT}/src/platform/observability/Trace.cpp
+                                   ${FUZZ_REPO_ROOT}/src/platform/utils/Strings.cpp)
 add_fuzz_target(fuzz_decimal_cents ${FUZZ_REPO_ROOT}/src/account/billing/PayPalParse.cpp
-                                   ${FUZZ_REPO_ROOT}/src/utils/Strings.cpp)
-add_fuzz_target(fuzz_path_match    ${FUZZ_REPO_ROOT}/src/utils/Strings.cpp)
-add_fuzz_target(fuzz_config_expand ${FUZZ_REPO_ROOT}/src/utils/ConfigExpand.cpp)
+                                   ${FUZZ_REPO_ROOT}/src/platform/utils/Strings.cpp)
+add_fuzz_target(fuzz_path_match    ${FUZZ_REPO_ROOT}/src/platform/utils/Strings.cpp)
+add_fuzz_target(fuzz_config_expand ${FUZZ_REPO_ROOT}/src/platform/utils/ConfigExpand.cpp)
 
 # nlohmann/json for the config expander: reuse the project's target when
 # embedded; standalone, take the distro/homebrew package (config mode), or

@@ -30,11 +30,11 @@
 #include "ani/hook/Intake.hpp"
 #include "ani/pods/Presence.hpp"
 #include "ani/tools/Actions.hpp"
-#include "jobs/Jobs.hpp"
 #include "modules/now/data/SoundRepository.hpp"
 #include "modules/now/data/WallpaperRepository.hpp"
-#include "security/Audit.hpp"
-#include "utils/Utf8.hpp"
+#include "platform/jobs/Jobs.hpp"
+#include "platform/security/Audit.hpp"
+#include "platform/utils/Utf8.hpp"
 
 namespace Mcp {
 

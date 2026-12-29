@@ -18,7 +18,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "net/Http.hpp"
+#include "platform/net/Http.hpp"
 
 namespace Calendar {
 
@@ -26,7 +26,7 @@ struct Settings {
     std::string client_id;
     std::string client_secret;
     std::string redirect_url;
-    /// The seal key of refresh tokens (utils/Seal.hpp).
+    /// The seal key of refresh tokens (platform/utils/Seal.hpp).
     std::string token_key;
 };
 

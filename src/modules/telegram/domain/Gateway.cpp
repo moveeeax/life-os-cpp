@@ -7,8 +7,8 @@
 
 #include <cstdio>
 
-#include "utils/Config.hpp"
-#include "utils/Strings.hpp"
+#include "platform/utils/Config.hpp"
+#include "platform/utils/Strings.hpp"
 
 namespace Telegram {
 

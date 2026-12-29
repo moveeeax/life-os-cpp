@@ -17,8 +17,8 @@
 
 #include "modules/fitness/xiaomi/CurlTransport.hpp"
 #include "modules/fitness/xiaomi/Service.hpp"
+#include "platform/utils/Config.hpp"
 #include "test_helpers.hpp"
-#include "utils/Config.hpp"
 
 namespace {
 

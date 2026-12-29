@@ -28,10 +28,10 @@ command -v cmake >/dev/null 2>&1 || {
 HOT=(
     src/core/Core.hpp
     src/http/Middleware.hpp
-    src/jobs/Jobs.hpp
-    src/database/Database.hpp
-    src/cache/Cache.hpp
-    src/security/Auth.hpp
+    src/platform/jobs/Jobs.hpp
+    src/platform/database/Database.hpp
+    src/platform/cache/Cache.hpp
+    src/platform/security/Auth.hpp
 )
 
 echo "==> warming build (preset=$PRESET) — first run compiles everything"

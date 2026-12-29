@@ -20,7 +20,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "utils/Config.hpp"
+#include "platform/utils/Config.hpp"
 
 namespace Billing {
 

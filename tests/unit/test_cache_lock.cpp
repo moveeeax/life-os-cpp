@@ -13,8 +13,8 @@
 #include <gtest/gtest.h>
 
 #include "InMemoryCache.hpp"
-#include "cache/Cache.hpp"
-#include "cache/Lock.hpp"
+#include "platform/cache/Cache.hpp"
+#include "platform/cache/Lock.hpp"
 
 namespace {
 

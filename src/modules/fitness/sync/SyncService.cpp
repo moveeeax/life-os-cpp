@@ -14,7 +14,6 @@
 
 #include <spdlog/spdlog.h>
 
-#include "database/Database.hpp"
 #include "modules/fitness/data/ActivityRepository.hpp"
 #include "modules/fitness/data/BodyRepository.hpp"
 #include "modules/fitness/data/RawRepository.hpp"
@@ -27,8 +26,9 @@
 #include "modules/fitness/xiaomi/Normalize.hpp"
 #include "modules/fitness/xiaomi/Regions.hpp"
 #include "modules/fitness/xiaomi/Service.hpp"
-#include "utils/Config.hpp"
-#include "utils/Date.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/utils/Config.hpp"
+#include "platform/utils/Date.hpp"
 
 namespace Sync {
 

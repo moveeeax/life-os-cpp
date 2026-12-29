@@ -9,9 +9,9 @@
 
 #include <nlohmann/json.hpp>
 
-#include "jobs/Dispatcher.hpp"
 #include "modules/tasks/data/ParseJobRepository.hpp"
 #include "modules/tasks/jobs/ParseJob.hpp"
+#include "platform/jobs/Dispatcher.hpp"
 
 namespace Tasks {
 

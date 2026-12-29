@@ -17,12 +17,12 @@
 
 #include <nlohmann/json.hpp>
 
-#include "database/Database.hpp"
 #include "modules/tasks/data/TaskRepository.hpp"
-#include "repositories/JsonRows.hpp"
-#include "repositories/RepoErrors.hpp"
-#include "repositories/SqlErrors.hpp"
-#include "utils/Utf8.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/database/JsonRows.hpp"
+#include "platform/database/RepoErrors.hpp"
+#include "platform/database/SqlErrors.hpp"
+#include "platform/utils/Utf8.hpp"
 
 namespace Repositories::Medical {
 

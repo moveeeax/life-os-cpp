@@ -18,16 +18,16 @@
 #include "account/data/ApiKeyRepository.hpp"
 #include "account/data/UsedTokenRepository.hpp"
 #include "account/data/UserRepository.hpp"
-#include "email/AccountEmails.hpp"
+#include "account/email/AccountEmails.hpp"
 #include "http/Guards.hpp"
 #include "http/HandlerSupport.hpp"
 #include "http/Validation.hpp"
-#include "security/Auth.hpp"
-#include "security/Password.hpp"
-#include "security/SessionStore.hpp"
-#include "security/Tokens.hpp"
-#include "utils/Crypto.hpp"
-#include "utils/ErrorResponse.hpp"
+#include "platform/security/Auth.hpp"
+#include "platform/security/Password.hpp"
+#include "platform/security/SessionStore.hpp"
+#include "platform/security/Tokens.hpp"
+#include "platform/utils/Crypto.hpp"
+#include "platform/utils/ErrorResponse.hpp"
 
 namespace Api {
 

@@ -21,8 +21,8 @@
 #include "ani/tools/SiteApi.hpp"
 #include "ani/tools/ToolArgs.hpp"
 #include "ani/tools/Tools.hpp"
-#include "jobs/Job.hpp"
-#include "utils/Utf8.hpp"
+#include "platform/jobs/Job.hpp"
+#include "platform/utils/Utf8.hpp"
 
 namespace Agent::Actions {
 

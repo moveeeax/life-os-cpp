@@ -27,11 +27,11 @@
 #include "http/Guards.hpp"
 #include "http/HandlerSupport.hpp"
 #include "http/PathNormalize.hpp"
-#include "repositories/Zones.hpp"
-#include "security/Audit.hpp"
-#include "utils/BaseUrl.hpp"
-#include "utils/ErrorResponse.hpp"
-#include "utils/Utf8.hpp"
+#include "platform/database/Zones.hpp"
+#include "platform/security/Audit.hpp"
+#include "platform/utils/BaseUrl.hpp"
+#include "platform/utils/ErrorResponse.hpp"
+#include "platform/utils/Utf8.hpp"
 
 namespace Api {
 

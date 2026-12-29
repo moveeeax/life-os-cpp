@@ -19,10 +19,10 @@
 
 #include <nlohmann/json.hpp>
 
-#include "database/Database.hpp"
 #include "modules/telegram/api/TelegramController.hpp"
 #include "modules/telegram/data/LinkRepository.hpp"
-#include "net/Http.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/net/Http.hpp"
 #include "test_fixtures.hpp"
 #include "test_helpers.hpp"
 

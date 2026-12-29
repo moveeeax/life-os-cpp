@@ -30,7 +30,7 @@ triple jobs.queue_metric_refresh_sec JOBS_QUEUE_METRIC_REFRESH_SEC
 # footgun. Env-or-code-default only, on purpose.
 absent-json rate_limit.protected_paths
 
-# llm/Chat.hpp read_settings() builds the key and env names from a prefix,
+# platform/llm/Chat.hpp read_settings() builds the key and env names from a prefix,
 # one reader for every module that talks to an LLM; the call site passes
 # "food.llm" / "FOOD_LLM" (modules/food/domain/Llm.hpp).
 triple food.llm.base_url FOOD_LLM_BASE_URL

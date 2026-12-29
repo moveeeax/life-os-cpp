@@ -24,15 +24,15 @@
 
 #include <nlohmann/json.hpp>
 
-#include "jobs/RowJob.hpp"
-#include "llm/Chat.hpp"
 #include "modules/food/data/GoalsRepository.hpp"
 #include "modules/food/data/ItemRepository.hpp"
 #include "modules/food/data/ParseJobRepository.hpp"
 #include "modules/food/domain/Http.hpp"
 #include "modules/food/domain/Llm.hpp"
 #include "modules/food/domain/ParseAnswer.hpp"
-#include "utils/Modules.hpp"
+#include "platform/jobs/RowJob.hpp"
+#include "platform/llm/Chat.hpp"
+#include "platform/utils/Modules.hpp"
 
 namespace Jobs::FoodParse {
 

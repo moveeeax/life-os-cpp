@@ -19,8 +19,8 @@
 #include <nlohmann/json.hpp>
 
 #include "account/model/Role.hpp"
-#include "database/Database.hpp"
 #include "modules/money/api/MoneyController.hpp"
+#include "platform/database/Database.hpp"
 #include "test_helpers.hpp"
 
 using json = nlohmann::json;

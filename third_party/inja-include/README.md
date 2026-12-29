@@ -4,7 +4,7 @@
 v3.4.0, MIT, (c) 2018-2022 Lars Berscheid. The license text is kept inside the
 header itself.
 
-**What renders with it:** the e-mail templates (`src/email/Templates.hpp`).
+**What renders with it:** the e-mail templates (`src/platform/email/Templates.hpp`).
 
 **Why vendored instead of downloaded.** `CMakeLists.txt` used to fetch this
 file from raw.githubusercontent.com at CONFIGURE time, so every clean build

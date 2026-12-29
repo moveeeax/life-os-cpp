@@ -17,15 +17,15 @@
 #include "account/billing/PayPalClient.hpp"
 #include "account/data/BillingRepository.hpp"
 #include "account/data/UserRepository.hpp"
-#include "email/BillingEmails.hpp"
+#include "account/email/BillingEmails.hpp"
 #include "http/Guards.hpp"
 #include "http/HandlerSupport.hpp"
 #include "http/RequestUtils.hpp"
 #include "http/Validation.hpp"
-#include "utils/Config.hpp"
-#include "utils/ErrorResponse.hpp"
-#include "utils/Modules.hpp"
-#include "utils/Time.hpp"
+#include "platform/utils/Config.hpp"
+#include "platform/utils/ErrorResponse.hpp"
+#include "platform/utils/Modules.hpp"
+#include "platform/utils/Time.hpp"
 
 namespace Api {
 

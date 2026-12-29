@@ -24,16 +24,16 @@
 
 #include <nlohmann/json.hpp>
 
-#include "jobs/RowJob.hpp"
-#include "llm/Chat.hpp"
 #include "modules/tasks/data/ParseJobRepository.hpp"
 #include "modules/tasks/data/TaskRepository.hpp"
 #include "modules/tasks/domain/Fields.hpp"
 #include "modules/tasks/domain/Llm.hpp"
 #include "modules/tasks/domain/ParseAnswer.hpp"
 #include "modules/tasks/jobs/ParseApply.hpp"
-#include "net/Http.hpp"
-#include "utils/Modules.hpp"
+#include "platform/jobs/RowJob.hpp"
+#include "platform/llm/Chat.hpp"
+#include "platform/net/Http.hpp"
+#include "platform/utils/Modules.hpp"
 
 namespace Jobs::TasksParse {
 

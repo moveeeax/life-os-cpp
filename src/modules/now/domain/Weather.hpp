@@ -15,9 +15,9 @@
 
 #include <nlohmann/json.hpp>
 
-#include "net/Http.hpp"
-#include "utils/Strings.hpp"
-#include "utils/Utf8.hpp"
+#include "platform/net/Http.hpp"
+#include "platform/utils/Strings.hpp"
+#include "platform/utils/Utf8.hpp"
 
 namespace Now::Weather {
 

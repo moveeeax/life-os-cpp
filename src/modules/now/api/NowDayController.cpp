@@ -27,12 +27,12 @@
 #include "modules/calendar/domain/Access.hpp"
 #include "modules/calendar/domain/Google.hpp"
 #include "modules/now/data/DayRepository.hpp"
-#include "net/Http.hpp"
-#include "repositories/Zones.hpp"
-#include "utils/BlockingPool.hpp"
-#include "utils/ErrorResponse.hpp"
-#include "utils/Modules.hpp"
-#include "utils/Utf8.hpp"
+#include "platform/database/Zones.hpp"
+#include "platform/net/Http.hpp"
+#include "platform/utils/BlockingPool.hpp"
+#include "platform/utils/ErrorResponse.hpp"
+#include "platform/utils/Modules.hpp"
+#include "platform/utils/Utf8.hpp"
 
 namespace Api {
 

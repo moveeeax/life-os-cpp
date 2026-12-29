@@ -615,14 +615,14 @@ break_prod_check_docs_on() { break_helm_docs_enabled "$1"; }
 # 13. The webhooks -> email include edge resurrected — the exact edge whose
 #     removal broke the email/jobs/webhooks cycle in the phase-1 hub split.
 break_module_dep_cycle_edge() {
-    python3 - "$1/src/webhooks/Webhooks.hpp" <<'PY'
+    python3 - "$1/src/platform/webhooks/Webhooks.hpp" <<'PY'
 import sys
 path = sys.argv[1]
-planted = '#include "email/Mailer.hpp"'
+planted = '#include "platform/email/Mailer.hpp"'
 with open(path, encoding="utf-8") as fh:
     text = fh.read()
 if planted in text:
-    sys.exit("break_module_dep_cycle_edge: %s already includes email/Mailer.hpp — "
+    sys.exit("break_module_dep_cycle_edge: %s already includes platform/email/Mailer.hpp — "
              "the healthy tree is not healthy" % path)
 # Appended at EOF — never compiled, only grepped by the gate.
 with open(path, "a", encoding="utf-8") as fh:
@@ -651,18 +651,33 @@ PY
 # 14b. A cycle closed in the DECLARED graph: security -> api legalized in
 #      docs/module-deps.txt (api -> security is real) — the shape the old
 #      membership-only gate accepted for a year (email <-> jobs).
+break_module_dep_platform_app() {
+    python3 - "$1/src/platform/cache/Cache.hpp" <<'PY'
+import sys
+path = sys.argv[1]
+planted = '#include "http/Guards.hpp"'
+with open(path, encoding="utf-8") as fh:
+    text = fh.read()
+if planted in text:
+    sys.exit("break_module_dep_platform_app: %s already includes http/Guards.hpp — "
+             "the healthy tree is not healthy" % path)
+with open(path, "a", encoding="utf-8") as fh:
+    fh.write("\n// planted by scripts/check-selftest.sh\n" + planted + "\n")
+PY
+}
+
 break_module_dep_declared_cycle() {
     python3 - "$1/docs/module-deps.txt" <<'PY'
 import sys
 path = sys.argv[1]
-planted = "security -> api"
+planted = "platform/security -> http"
 with open(path, encoding="utf-8") as fh:
     text = fh.read()
 if planted in text:
     sys.exit("break_module_dep_declared_cycle: %s already declares %r — the healthy tree is not healthy"
              % (path, planted))
-if "api -> security" not in text:
-    sys.exit("break_module_dep_declared_cycle: %s no longer declares 'api -> security' — pick another"
+if "http -> platform/security" not in text:
+    sys.exit("break_module_dep_declared_cycle: %s no longer declares 'http -> platform/security' — pick another"
              " edge whose reverse closes a cycle" % path)
 with open(path, "a", encoding="utf-8") as fh:
     fh.write("\n# planted by scripts/check-selftest.sh\n" + planted + "\n")
@@ -996,19 +1011,24 @@ MODULE_DEPS_PATHS="src docs/module-deps.txt docs/module-cycles-allowlist.txt"
 
 run_case module-dep-cycle-edge check-module-deps.sh break_module_dep_cycle_edge \
     "$MODULE_DEPS_PATHS" \
-    'forbidden edge webhooks -> email' \
-    'src/webhooks/Webhooks.hpp' \
-    'utils/CurlInit.hpp'
+    'forbidden edge platform/webhooks -> platform/email' \
+    'src/platform/webhooks/Webhooks.hpp' \
+    'platform/utils/CurlInit.hpp'
 
 run_case module-dep-core-hub check-module-deps.sh break_module_dep_core_hub \
     "$MODULE_DEPS_PATHS" \
     'forbidden include of the composition root: src/http/Guards.hpp includes "core/Core.hpp"' \
-    'include "utils/Modules.hpp"'
+    'include "platform/utils/Modules.hpp"'
+
+run_case module-dep-platform-app check-module-deps.sh break_module_dep_platform_app \
+    "$MODULE_DEPS_PATHS" \
+    'forbidden edge platform/cache -> http' \
+    'may not depend on application code'
 
 run_case module-dep-declared-cycle check-module-deps.sh break_module_dep_declared_cycle \
     "$MODULE_DEPS_PATHS" \
     'include cycle between src/ directories' \
-    'security -> api' \
+    'platform/security -> http' \
     'docs/module-cycles-allowlist.txt'
 
 run_case changelog-broken-fragment 'assemble-changelog.sh --check' break_changelog_fragment_type \

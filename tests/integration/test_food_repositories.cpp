@@ -13,12 +13,12 @@
 
 #include <nlohmann/json.hpp>
 
-#include "database/Database.hpp"
 #include "modules/food/data/EntryRepository.hpp"
 #include "modules/food/data/GoalsRepository.hpp"
 #include "modules/food/data/ItemRepository.hpp"
 #include "modules/food/data/WaterRepository.hpp"
-#include "repositories/RepoErrors.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/database/RepoErrors.hpp"
 #include "test_helpers.hpp"
 
 using json = nlohmann::json;

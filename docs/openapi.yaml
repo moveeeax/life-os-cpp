@@ -1998,7 +1998,7 @@ components:
         completion_tokens: { type: [integer, 'null'] }
         created_at: { type: string, format: date-time }
         finished_at: { type: [string, 'null'], format: date-time }
-    # Mirrors ErrorResponse::make in src/utils/ErrorResponse.cpp — every
+    # Mirrors ErrorResponse::make in src/platform/utils/ErrorResponse.cpp — every
     # error body carries `error` AND the numeric `status` (message/extras
     # optional). The schema used to omit `status`; the e2e schema validation
     # surfaced the drift.
@@ -2029,7 +2029,7 @@ components:
               code: { type: string }
               message: { type: string }
 
-    # Mirrors Jobs::Job::to_json() in src/jobs/Job.hpp.
+    # Mirrors Jobs::Job::to_json() in src/platform/jobs/Job.hpp.
     Job:
       type: object
       required: [id, type, status, created_at]

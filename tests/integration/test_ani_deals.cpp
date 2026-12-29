@@ -14,7 +14,7 @@
 
 #include "ani/data/DealRepository.hpp"
 #include "ani/tools/DealTools.hpp"
-#include "database/Database.hpp"
+#include "platform/database/Database.hpp"
 #include "test_helpers.hpp"
 
 namespace {

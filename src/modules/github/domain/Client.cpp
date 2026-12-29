@@ -12,9 +12,9 @@
 
 #include <spdlog/spdlog.h>
 
-#include "utils/Base64.hpp"
-#include "utils/Strings.hpp"
-#include "utils/Time.hpp"
+#include "platform/utils/Base64.hpp"
+#include "platform/utils/Strings.hpp"
+#include "platform/utils/Time.hpp"
 
 namespace Github {
 

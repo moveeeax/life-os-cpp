@@ -12,7 +12,7 @@
 
 #include <gtest/gtest.h>
 
-#include "email/Mailer.hpp"
+#include "platform/email/Mailer.hpp"
 
 namespace {
 

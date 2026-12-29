@@ -31,9 +31,9 @@
 #include "modules/metrics/data/Series.hpp"
 #include "modules/metrics/domain/Catalog.hpp"
 #include "modules/tasks/data/TaskRepository.hpp"
-#include "security/Auth.hpp"
-#include "utils/ErrorResponse.hpp"
-#include "utils/Modules.hpp"
+#include "platform/security/Auth.hpp"
+#include "platform/utils/ErrorResponse.hpp"
+#include "platform/utils/Modules.hpp"
 
 namespace Api {
 

@@ -23,8 +23,8 @@
 
 #include "modules/now/data/SoundRepository.hpp"
 #include "modules/now/data/WallpaperRepository.hpp"
-#include "storage/ObjectStore.hpp"
-#include "utils/Modules.hpp"
+#include "platform/storage/ObjectStore.hpp"
+#include "platform/utils/Modules.hpp"
 
 namespace Jobs::NowMediaSweep {
 

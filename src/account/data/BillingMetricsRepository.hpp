@@ -61,9 +61,9 @@
 #include <string>
 #include <vector>
 
-#include "database/Database.hpp"
-#include "repositories/SqlTime.hpp"
-#include "utils/Time.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/database/SqlTime.hpp"
+#include "platform/utils/Time.hpp"
 
 namespace Repositories {
 

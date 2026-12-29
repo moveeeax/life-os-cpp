@@ -42,11 +42,11 @@
 #include "account/data/BillingRepository.hpp"
 #include "account/data/RoleRepository.hpp"
 #include "account/data/UserRepository.hpp"
-#include "cache/Cache.hpp"
-#include "database/Database.hpp"
-#include "email/GenericEmail.hpp"
-#include "jobs/Jobs.hpp"
-#include "security/Auth.hpp"
+#include "platform/cache/Cache.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/email/GenericEmail.hpp"
+#include "platform/jobs/Jobs.hpp"
+#include "platform/security/Auth.hpp"
 #include "test_helpers.hpp"
 
 using namespace drogon;

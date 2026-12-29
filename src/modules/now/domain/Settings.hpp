@@ -19,7 +19,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "utils/Utf8.hpp"
+#include "platform/utils/Utf8.hpp"
 
 namespace Now::Settings {
 

@@ -9,9 +9,9 @@
 
 #include <nlohmann/json.hpp>
 
-#include "jobs/Dispatcher.hpp"
 #include "modules/parse/data/ParseJobRepository.hpp"
 #include "modules/parse/jobs/ParseJob.hpp"
+#include "platform/jobs/Dispatcher.hpp"
 
 namespace UnifiedParse {
 

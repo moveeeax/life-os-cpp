@@ -9,9 +9,9 @@
 
 #include <nlohmann/json.hpp>
 
-#include "jobs/Dispatcher.hpp"
 #include "modules/food/data/ParseJobRepository.hpp"
 #include "modules/food/jobs/ParseJob.hpp"
+#include "platform/jobs/Dispatcher.hpp"
 
 namespace Food {
 

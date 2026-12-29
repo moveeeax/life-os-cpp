@@ -10,8 +10,8 @@
 #include "ani/data/InboxRepository.hpp"
 #include "ani/data/ReminderRepository.hpp"
 #include "modules/now/domain/Voice.hpp"
-#include "repositories/Zones.hpp"
-#include "security/Audit.hpp"
+#include "platform/database/Zones.hpp"
+#include "platform/security/Audit.hpp"
 
 namespace Agent::Reminders {
 

@@ -18,8 +18,8 @@
 #include <spdlog/spdlog.h>
 
 #include "modules/calendar/data/LinkRepository.hpp"
-#include "utils/Seal.hpp"
-#include "utils/Time.hpp"
+#include "platform/utils/Seal.hpp"
+#include "platform/utils/Time.hpp"
 
 namespace Calendar {
 

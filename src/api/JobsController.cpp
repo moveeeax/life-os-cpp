@@ -19,8 +19,8 @@
 #include "http/HandlerSupport.hpp"
 #include "http/RequestUtils.hpp"
 #include "http/Validation.hpp"
-#include "jobs/Jobs.hpp"
-#include "utils/ErrorResponse.hpp"
+#include "platform/jobs/Jobs.hpp"
+#include "platform/utils/ErrorResponse.hpp"
 
 namespace Api {
 

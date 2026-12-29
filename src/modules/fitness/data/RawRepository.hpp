@@ -18,7 +18,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "database/Database.hpp"
+#include "platform/database/Database.hpp"
 
 namespace Repositories {
 

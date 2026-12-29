@@ -22,9 +22,9 @@
 #include "http/RequestUtils.hpp"
 #include "http/Validation.hpp"
 #include "modules/now/data/SoundRepository.hpp"
-#include "storage/ObjectStore.hpp"
-#include "utils/ErrorResponse.hpp"
-#include "utils/Modules.hpp"
+#include "platform/storage/ObjectStore.hpp"
+#include "platform/utils/ErrorResponse.hpp"
+#include "platform/utils/Modules.hpp"
 
 namespace Api {
 

@@ -7,8 +7,8 @@
 
 #include <nlohmann/json.hpp>
 
-#include "jobs/Dispatcher.hpp"
 #include "modules/now/jobs/MediaSweep.hpp"
+#include "platform/jobs/Dispatcher.hpp"
 
 namespace Now {
 

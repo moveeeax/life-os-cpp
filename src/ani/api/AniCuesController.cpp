@@ -38,12 +38,12 @@
 #include "modules/money/data/CategoryRepository.hpp"
 #include "modules/money/data/ReportBuilder.hpp"
 #include "modules/money/domain/Period.hpp"
-#include "net/Http.hpp"
-#include "repositories/Zones.hpp"
-#include "security/Auth.hpp"
-#include "utils/BlockingPool.hpp"
-#include "utils/ErrorResponse.hpp"
-#include "utils/Modules.hpp"
+#include "platform/database/Zones.hpp"
+#include "platform/net/Http.hpp"
+#include "platform/security/Auth.hpp"
+#include "platform/utils/BlockingPool.hpp"
+#include "platform/utils/ErrorResponse.hpp"
+#include "platform/utils/Modules.hpp"
 
 namespace Api {
 

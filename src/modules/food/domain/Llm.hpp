@@ -12,7 +12,7 @@
 #include <optional>
 #include <string>
 
-#include "llm/Chat.hpp"
+#include "platform/llm/Chat.hpp"
 
 namespace Food::Llm {
 

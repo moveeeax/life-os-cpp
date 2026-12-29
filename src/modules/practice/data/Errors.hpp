@@ -10,8 +10,8 @@
 #include <string>
 #include <string_view>
 
-#include "repositories/RepoErrors.hpp"
-#include "repositories/SqlErrors.hpp"
+#include "platform/database/RepoErrors.hpp"
+#include "platform/database/SqlErrors.hpp"
 
 namespace Repositories::Practice {
 

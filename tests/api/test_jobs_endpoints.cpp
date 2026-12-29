@@ -4,13 +4,13 @@
 
 #include <nlohmann/json.hpp>
 
+#include "account/email/AccountEmails.hpp"
 #include "api/JobsController.hpp"
-#include "email/AccountEmails.hpp"
-#include "email/GenericEmail.hpp"
 #include "modules/money/jobs/RatesJob.hpp"
+#include "platform/email/GenericEmail.hpp"
+#include "platform/webhooks/Webhooks.hpp"
 #include "test_fixtures.hpp"
 #include "test_helpers.hpp"
-#include "webhooks/Webhooks.hpp"
 
 using json = nlohmann::json;
 using namespace drogon;

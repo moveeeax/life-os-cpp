@@ -17,8 +17,8 @@
 #include "account/data/RoleRepository.hpp"
 #include "account/data/UserRepository.hpp"
 #include "account/model/Role.hpp"
-#include "database/Database.hpp"
-#include "security/ApiKeys.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/security/ApiKeys.hpp"
 #include "test_helpers.hpp"
 
 using namespace drogon;

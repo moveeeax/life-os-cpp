@@ -15,13 +15,13 @@
 #include <nlohmann/json.hpp>
 
 #include "core/JobHandlers.hpp"
-#include "database/Database.hpp"
-#include "jobs/Dispatcher.hpp"
-#include "jobs/Jobs.hpp"
 #include "modules/money/data/CurrencyRepository.hpp"
 #include "modules/money/data/FxRateRepository.hpp"
 #include "modules/money/jobs/RatesJob.hpp"
-#include "net/Http.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/jobs/Dispatcher.hpp"
+#include "platform/jobs/Jobs.hpp"
+#include "platform/net/Http.hpp"
 #include "test_helpers.hpp"
 
 namespace {

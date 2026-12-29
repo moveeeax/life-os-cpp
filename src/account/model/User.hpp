@@ -4,7 +4,7 @@
  *
  * Domain-only — no SQL here, no password hashing here, no JWT here.
  * Persistence lives in src/account/data/UserRepository.hpp; password
- * hashing in src/security/Password.hpp.
+ * hashing in src/platform/security/Password.hpp.
  */
 
 #pragma once

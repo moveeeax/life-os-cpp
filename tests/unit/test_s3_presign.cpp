@@ -2,7 +2,7 @@
 
 #include <gtest/gtest.h>
 
-#include "storage/S3Presign.hpp"
+#include "platform/storage/S3Presign.hpp"
 
 using Storage::S3::Credentials;
 using Storage::S3::Presign;

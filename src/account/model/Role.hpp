@@ -4,7 +4,7 @@
  *
  * Add new permissions by carving out unused low bits (0x10, 0x20, ...).
  * ADMINISTER is the dedicated sentinel bit 0x40000000, not "all bits":
- * Security::Auth::current_user_can (security/Auth.cpp) short-circuits to
+ * Security::Auth::current_user_can (platform/security/Auth.cpp) short-circuits to
  * true when the principal holds it, so an admin passes every permission
  * check without the feature bits being set on the role. A permission that
  * admins must not have would need an explicit exclusion there; none exists.
@@ -23,7 +23,7 @@ namespace Domain {
  * @brief Permission bits. Combine with bitwise OR.
  *
  * Style note: lower-case k-prefixed constants follow the rest of the
- * codebase (see kPrincipalAttr in security/Auth.hpp).
+ * codebase (see kPrincipalAttr in platform/security/Auth.hpp).
  */
 namespace Permission {
 inline constexpr std::uint32_t kNone = 0x00;

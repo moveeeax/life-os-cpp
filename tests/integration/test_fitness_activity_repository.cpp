@@ -10,8 +10,8 @@
 
 #include <gtest/gtest.h>
 
-#include "database/Database.hpp"
 #include "modules/fitness/data/ActivityRepository.hpp"
+#include "platform/database/Database.hpp"
 #include "test_helpers.hpp"
 
 namespace {

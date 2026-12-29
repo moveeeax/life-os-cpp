@@ -5,9 +5,9 @@
 
 #include "modules/github/jobs/Register.hpp"
 
-#include "jobs/Dispatcher.hpp"
 #include "modules/github/domain/Settings.hpp"
 #include "modules/github/jobs/Sync.hpp"
+#include "platform/jobs/Dispatcher.hpp"
 
 namespace Github {
 

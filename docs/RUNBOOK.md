@@ -137,9 +137,9 @@ to the six without mail and webhooks.
 
 | Type | Producer | Payload | Retry and duplicate |
 |---|---|---|---|
-| `account_email` | `Email::AccountEmails::send_*` in the API (confirm, reset, change-email, invite) when `MAIL_VIA_JOBS=true` and Jobs is on; inline send otherwise | `{kind, user_id, new_email?}` | The worker issues the token at send time (`src/email/AccountEmailWorker.hpp`), throws on a render or SMTP failure, retries, then DLQ. A duplicate sends the mail again with a fresh token. Needs `JWT_SECRET` and `MAIL_*` on the worker |
-| `email.send` | `Email::SendEmail::send` in the API (billing receipts, `src/email/BillingEmails.hpp`); inline send when Jobs is off | `{to, subject, text, html?}` | Throws on SMTP refusal, retries, then DLQ. A duplicate is a second copy of the mail |
-| `webhook.deliver` | Nothing yet: `src/webhooks/Webhooks.hpp` is the delivery seam, no subscriptions table submits it | `{url, event, body, secret?}` | Signed POST (`X-Webhook-Signature: sha256=` HMAC of the body when `secret` is set); a non-2xx throws, retries, then DLQ. The receiver has to dedupe by `event` and body |
+| `account_email` | `Email::AccountEmails::send_*` in the API (confirm, reset, change-email, invite) when `MAIL_VIA_JOBS=true` and Jobs is on; inline send otherwise | `{kind, user_id, new_email?}` | The worker issues the token at send time (`src/account/email/AccountEmailWorker.hpp`), throws on a render or SMTP failure, retries, then DLQ. A duplicate sends the mail again with a fresh token. Needs `JWT_SECRET` and `MAIL_*` on the worker |
+| `email.send` | `Email::SendEmail::send` in the API (billing receipts, `src/account/email/BillingEmails.hpp`); inline send when Jobs is off | `{to, subject, text, html?}` | Throws on SMTP refusal, retries, then DLQ. A duplicate is a second copy of the mail |
+| `webhook.deliver` | Nothing yet: `src/platform/webhooks/Webhooks.hpp` is the delivery seam, no subscriptions table submits it | `{url, event, body, secret?}` | Signed POST (`X-Webhook-Signature: sha256=` HMAC of the body when `secret` is set); a non-2xx throws, retries, then DLQ. The receiver has to dedupe by `event` and body |
 | `fitness_sync` | `POST /api/v1/fitness/sync`, and the `fitness_sync_schedule` timer in the API pod every `MI_FITNESS_SYNC_SCHEDULE_HOURS` for every linked account | `{run_id, owner_id, from, to, data_types}` | The run row in `sync_runs` is created before the submit. No link, module off or no `MI_FITNESS_TOKEN_KEY` finish the run as `failed` without a retry; a cloud or database error propagates and the queue retries. A duplicate runs the same range again (upserts per day). 180 s per data type (`MI_FITNESS_SYNC_TYPE_TIMEOUT`) |
 | `food_parse` | `POST /api/v1/food/parse` | `{job_id, owner_id, max_attempts}` | Row in `food_parse_jobs`. Module off, no `FOOD_LLM_*`, a provider refusal (401/403) or an answer outside the schema close the row as `failed` with no retry; 429, 5xx and timeouts throw and the queue retries up to the row's attempts. A redelivery of a row that is `running` is deferred until the row turns stale (`JobRows::kStaleRunning`, 10 min); a `done` or `failed` row is left alone. DLQ closes the row with `queue_gave_up` |
 | `money_parse` | `POST /api/v1/money/parse`, `POST /api/v1/money/parse/receipt` | `{job_id, owner_id, max_attempts}` | As `food_parse`, row in `money_parse_jobs`. The request carries the user's accounts, categories and remembered merchants. A text job created with `apply` posts its lines in the transaction that closes the row (`money/jobs/ParseApply.hpp`): the claim fences that close, so a redelivery or a late worker cannot post them twice; when the apply fails the row is still `done`, with `applied: {error: apply_failed}` and the lines left for the accept route |
@@ -287,7 +287,7 @@ change.
 2. Register application. The page shows the Client ID. Press "Generate a
    new client secret" and copy it at once: it is shown once.
 3. The seal key: `openssl rand -base64 32 | tr '+/' '-_' | tr -d '='`
-   (32 random bytes, base64url without padding, `utils/Seal.hpp`). A key of
+   (32 random bytes, base64url without padding, `platform/utils/Seal.hpp`). A key of
    its own, not `CALENDAR_TOKEN_KEY` and not `MI_FITNESS_TOKEN_KEY`.
 4. Put the three into the Secret `life-os-app` next to the other keys (the
    Secret is hand-made and lives outside the repository):
@@ -784,7 +784,7 @@ value). The procedure:
 What each secret reaches:
 
 `JWT_SECRET` signs the access and refresh JWTs and, through per-purpose
-derived keys (`src/security/Tokens.hpp`), the confirm, reset, change-email
+derived keys (`src/platform/security/Tokens.hpp`), the confirm, reset, change-email
 and invite tokens in account emails; the worker issues those at send time,
 so it holds the secret too. The moment the new value is live every session
 is invalidated (access and refresh tokens no longer verify) and every
@@ -800,7 +800,7 @@ fail with that error until they do. Rotate it only when the key is
 suspected leaked.
 
 `CALENDAR_TOKEN_KEY` (Secret `life-os-app`) seals the users' Google refresh
-tokens in `calendar_links` (`src/utils/Seal.hpp`); the API and the ani
+tokens in `calendar_links` (`src/platform/utils/Seal.hpp`); the API and the ani
 worker (Ani's calendar tools) open them. Same as the Mi key, there is no
 re-keying path: after a rotation a sealed token does not open
 (`src/modules/calendar/domain/Access.cpp`), the link is marked broken, the calendar

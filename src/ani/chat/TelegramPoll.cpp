@@ -18,10 +18,10 @@
 #include "ani/chat/VoiceBrief.hpp"
 #include "ani/hook/Hook.hpp"
 #include "ani/hook/Intake.hpp"
-#include "cache/Lock.hpp"
 #include "modules/telegram/data/LinkRepository.hpp"
 #include "modules/telegram/domain/Gateway.hpp"
-#include "utils/Utf8.hpp"
+#include "platform/cache/Lock.hpp"
+#include "platform/utils/Utf8.hpp"
 
 namespace Agent::TelegramPoll {
 

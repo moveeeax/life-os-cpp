@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include "utils/Utf8.hpp"
+#include "platform/utils/Utf8.hpp"
 
 TEST(Utf8, LengthCountsCodePoints) {
     EXPECT_EQ(Utils::Utf8::length(""), 0u);

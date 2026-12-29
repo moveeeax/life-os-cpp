@@ -20,8 +20,8 @@
 #include "modules/fitness/data/GoalsRepository.hpp"
 #include "modules/food/data/GoalsBody.hpp"
 #include "modules/food/data/WaterRepository.hpp"
-#include "repositories/Zones.hpp"
-#include "utils/ErrorResponse.hpp"
+#include "platform/database/Zones.hpp"
+#include "platform/utils/ErrorResponse.hpp"
 
 namespace Api {
 

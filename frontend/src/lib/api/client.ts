@@ -254,7 +254,7 @@ export function csrfHeader(method: string): Record<string, string> {
 }
 
 // ── Idempotency-Key ─────────────────────────────────────────────────────────
-// The backend's idempotency middleware (src/security/Idempotency.hpp) acts on
+// The backend's idempotency middleware (src/platform/security/Idempotency.hpp) acts on
 // POST / PUT / PATCH / DELETE that carry an `Idempotency-Key` header: the
 // first response is cached per (principal, method, path, key) and replayed
 // on a repeat with the same key and body, so a retried mutation is applied

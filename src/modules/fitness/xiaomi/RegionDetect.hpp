@@ -24,7 +24,7 @@
 #include "modules/fitness/xiaomi/CloudClient.hpp"
 #include "modules/fitness/xiaomi/Errors.hpp"
 #include "modules/fitness/xiaomi/Regions.hpp"
-#include "utils/Date.hpp"
+#include "platform/utils/Date.hpp"
 
 namespace Xiaomi {
 

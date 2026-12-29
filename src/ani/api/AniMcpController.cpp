@@ -21,11 +21,11 @@
 #include "ani/mcp/Protocol.hpp"
 #include "http/Guards.hpp"
 #include "http/HandlerSupport.hpp"
-#include "security/Auth.hpp"
-#include "utils/BaseUrl.hpp"
-#include "utils/Config.hpp"
-#include "utils/ErrorResponse.hpp"
-#include "utils/Strings.hpp"
+#include "platform/security/Auth.hpp"
+#include "platform/utils/BaseUrl.hpp"
+#include "platform/utils/Config.hpp"
+#include "platform/utils/ErrorResponse.hpp"
+#include "platform/utils/Strings.hpp"
 
 namespace Api {
 

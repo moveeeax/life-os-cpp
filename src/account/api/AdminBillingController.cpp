@@ -18,16 +18,16 @@
 #include "account/data/BillingMetricsRepository.hpp"
 #include "account/data/BillingRepository.hpp"
 #include "account/data/UserRepository.hpp"
+#include "account/email/BillingEmails.hpp"
 #include "account/model/Billing.hpp"
-#include "email/BillingEmails.hpp"
 #include "http/Guards.hpp"
 #include "http/HandlerSupport.hpp"
 #include "http/RequestUtils.hpp"
 #include "http/Validation.hpp"
-#include "security/Audit.hpp"
-#include "security/Auth.hpp"
-#include "utils/ErrorResponse.hpp"
-#include "utils/Modules.hpp"
+#include "platform/security/Audit.hpp"
+#include "platform/security/Auth.hpp"
+#include "platform/utils/ErrorResponse.hpp"
+#include "platform/utils/Modules.hpp"
 
 namespace Api {
 

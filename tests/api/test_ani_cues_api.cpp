@@ -21,7 +21,7 @@
 #include "account/model/Role.hpp"
 #include "ani/api/AniCuesController.hpp"
 #include "ani/tools/CueTools.hpp"
-#include "database/Database.hpp"
+#include "platform/database/Database.hpp"
 #include "test_helpers.hpp"
 
 using json = nlohmann::json;

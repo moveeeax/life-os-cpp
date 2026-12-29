@@ -86,7 +86,7 @@ if [[ -e "$FILE" ]]; then
     exit 3
 fi
 # A job type is a wire contract: refuse one a handler already owns (the
-# kJobType constants and the inline built-ins of jobs/BuiltinHandlers.cpp).
+# kJobType constants and the inline built-ins of platform/jobs/BuiltinHandlers.cpp).
 if grep -rqE "kJobType = \"${JOB_TYPE}\"|register_handler\(\"${JOB_TYPE}\"" "$ROOT/src" --include='*.hpp' --include='*.cpp'; then
     echo "ERROR: a handler for the job type \"${JOB_TYPE}\" already exists in src/ — pick another type" >&2
     exit 3
@@ -116,8 +116,8 @@ cat >"$FILE" <<EOF
 
 #include <nlohmann/json.hpp>
 
-#include "jobs/Jobs.hpp"
-#include "utils/Modules.hpp"
+#include "platform/jobs/Jobs.hpp"
+#include "platform/utils/Modules.hpp"
 
 namespace Jobs::${NAME} {
 
@@ -139,8 +139,8 @@ inline nlohmann::json process_job(const nlohmann::json& payload) {
 EOF
 echo "==> Created $FILE"
 
-if ! grep -qF "inline bool ${MODULE}_enabled()" "$ROOT/src/utils/Modules.hpp"; then
-    echo "    NOTE: Core::${MODULE}_enabled() does not exist in src/utils/Modules.hpp —" >&2
+if ! grep -qF "inline bool ${MODULE}_enabled()" "$ROOT/src/platform/utils/Modules.hpp"; then
+    echo "    NOTE: Core::${MODULE}_enabled() does not exist in src/platform/utils/Modules.hpp —" >&2
     echo "          run ./scripts/new-module.sh $MODULE or drop the switch check from the handler." >&2
 fi
 
@@ -191,7 +191,7 @@ EOF
 
 #include <nlohmann/json.hpp>
 
-#include "jobs/Dispatcher.hpp"
+#include "platform/jobs/Dispatcher.hpp"
 ${INCLUDE_LINE}
 
 namespace ${MODULE_NS} {

@@ -6,7 +6,7 @@
 #include <gtest/gtest.h>
 
 #include "modules/money/domain/RatesSource.hpp"
-#include "net/Http.hpp"
+#include "platform/net/Http.hpp"
 
 namespace {
 

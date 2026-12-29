@@ -20,9 +20,9 @@
 
 #include <nlohmann/json.hpp>
 
-#include "net/Http.hpp"
-#include "utils/Config.hpp"
-#include "utils/Utf8.hpp"
+#include "platform/net/Http.hpp"
+#include "platform/utils/Config.hpp"
+#include "platform/utils/Utf8.hpp"
 
 namespace Now::Voice {
 

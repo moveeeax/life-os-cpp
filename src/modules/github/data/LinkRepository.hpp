@@ -15,11 +15,11 @@
 
 #include <nlohmann/json.hpp>
 
-#include "cache/Cache.hpp"
-#include "database/Database.hpp"
 #include "modules/github/domain/Settings.hpp"
-#include "repositories/SqlTime.hpp"
-#include "utils/Crypto.hpp"
+#include "platform/cache/Cache.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/database/SqlTime.hpp"
+#include "platform/utils/Crypto.hpp"
 
 namespace Repositories::Github {
 

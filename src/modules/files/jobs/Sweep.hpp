@@ -23,8 +23,8 @@
 #include <nlohmann/json.hpp>
 
 #include "modules/files/data/FileRepository.hpp"
-#include "storage/ObjectStore.hpp"
-#include "utils/Modules.hpp"
+#include "platform/storage/ObjectStore.hpp"
+#include "platform/utils/Modules.hpp"
 
 namespace Jobs::FilesSweep {
 

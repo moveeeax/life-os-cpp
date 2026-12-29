@@ -9,8 +9,8 @@
 #include <optional>
 #include <string>
 
-#include "database/Database.hpp"
 #include "modules/travel/data/Errors.hpp"
+#include "platform/database/Database.hpp"
 
 namespace Repositories::Travel {
 

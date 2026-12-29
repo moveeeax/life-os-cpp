@@ -14,10 +14,10 @@
 
 #include <nlohmann/json.hpp>
 
-#include "database/Database.hpp"
-#include "repositories/JsonRows.hpp"
-#include "repositories/LikePattern.hpp"
-#include "repositories/RepoErrors.hpp"
+#include "platform/database/Database.hpp"
+#include "platform/database/JsonRows.hpp"
+#include "platform/database/LikePattern.hpp"
+#include "platform/database/RepoErrors.hpp"
 
 namespace Repositories {
 

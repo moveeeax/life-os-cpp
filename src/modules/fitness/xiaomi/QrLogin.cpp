@@ -17,7 +17,7 @@
 #include "modules/fitness/xiaomi/CloudClient.hpp"
 #include "modules/fitness/xiaomi/Credentials.hpp"
 #include "modules/fitness/xiaomi/Errors.hpp"
-#include "utils/Strings.hpp"
+#include "platform/utils/Strings.hpp"
 
 namespace Xiaomi::QrLogin {
 

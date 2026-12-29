@@ -26,8 +26,6 @@
 
 #include <nlohmann/json.hpp>
 
-#include "jobs/RowJob.hpp"
-#include "llm/Chat.hpp"
 #include "modules/money/data/AccountRepository.hpp"
 #include "modules/money/data/CategoryRepository.hpp"
 #include "modules/money/data/MerchantRepository.hpp"
@@ -35,8 +33,10 @@
 #include "modules/money/domain/Llm.hpp"
 #include "modules/money/domain/ParseAnswer.hpp"
 #include "modules/money/jobs/ParseApply.hpp"
-#include "net/Http.hpp"
-#include "utils/Modules.hpp"
+#include "platform/jobs/RowJob.hpp"
+#include "platform/llm/Chat.hpp"
+#include "platform/net/Http.hpp"
+#include "platform/utils/Modules.hpp"
 
 namespace Jobs::MoneyParse {
 
