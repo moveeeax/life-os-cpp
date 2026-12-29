@@ -354,6 +354,10 @@ jobs:
     permissions:
       contents: read
       packages: read   # pull staging images from GHCR for scanning
+    env:
+      # trivy-action has no `platform` input (an unknown input is only warned
+      # about), and Trivy asks a registry for linux/amd64 by default.
+      TRIVY_PLATFORM: linux/arm64
     steps:
       - name: Extract version
         id: ver
@@ -369,7 +373,7 @@ jobs:
       # Vulnerability gate — scan the staging tags before they get promoted to
       # :latest/:version. Fails on a fixable CRITICAL or HIGH so nothing broken ships.
       # The staging tag is a manifest index (image plus attestations), so Trivy
-      # needs the platform spelled out.
+      # needs the platform spelled out (TRIVY_PLATFORM above).
       - name: Scan app image (Trivy)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
         with:
@@ -377,9 +381,7 @@ jobs:
           severity: CRITICAL,HIGH
           ignore-unfixed: true
           exit-code: '1'
-          image-config-scanners: ''
           scan-type: image
-          platform: linux/arm64
 
       - name: Scan worker image (Trivy)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
@@ -388,9 +390,7 @@ jobs:
           severity: CRITICAL,HIGH
           ignore-unfixed: true
           exit-code: '1'
-          image-config-scanners: ''
           scan-type: image
-          platform: linux/arm64
 
       - name: Scan frontend image (Trivy)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
@@ -399,9 +399,7 @@ jobs:
           severity: CRITICAL,HIGH
           ignore-unfixed: true
           exit-code: '1'
-          image-config-scanners: ''
           scan-type: image
-          platform: linux/arm64
 
   # Supply chain: for each image, generate an SPDX SBOM with syft, sign the
   # image keyless with cosign (OIDC — Fulcio binds the signature to THIS
