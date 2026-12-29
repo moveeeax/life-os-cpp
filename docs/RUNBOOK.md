@@ -75,7 +75,7 @@ Jobs exhausted their retries and landed in the DLQ.
    and the worker has `JWT_SECRET` + `MAIL_*` (a missing secret DLQ's every
    email with `master_secret must be set`).
 5. The LLM job rows (`food_parse`, `money_parse`, `money_advisor`,
-   `tasks_parse`, `unified_parse`) close their Postgres row as `failed` with `queue_gave_up`
+   `tasks_parse`) close their Postgres row as `failed` with `queue_gave_up`
    when the job lands in the DLQ, so the page that polls it stops waiting. A
    requeue from the DLQ claims the row again. What each type carries and
    what a redelivery does to it: [Job types](#job-types).
@@ -140,14 +140,13 @@ to the six without mail and webhooks.
 | `account_email` | `Email::AccountEmails::send_*` in the API (confirm, reset, change-email, invite) when `MAIL_VIA_JOBS=true` and Jobs is on; inline send otherwise | `{kind, user_id, new_email?}` | The worker issues the token at send time (`src/account/email/AccountEmailWorker.hpp`), throws on a render or SMTP failure, retries, then DLQ. A duplicate sends the mail again with a fresh token. Needs `JWT_SECRET` and `MAIL_*` on the worker |
 | `email.send` | `Email::SendEmail::send` in the API (billing receipts, `src/account/email/BillingEmails.hpp`); inline send when Jobs is off | `{to, subject, text, html?}` | Throws on SMTP refusal, retries, then DLQ. A duplicate is a second copy of the mail |
 | `webhook.deliver` | Nothing yet: `src/platform/webhooks/Webhooks.hpp` is the delivery seam, no subscriptions table submits it | `{url, event, body, secret?}` | Signed POST (`X-Webhook-Signature: sha256=` HMAC of the body when `secret` is set); a non-2xx throws, retries, then DLQ. The receiver has to dedupe by `event` and body |
-| `fitness_sync` | `POST /api/v1/fitness/sync`, and the `fitness_sync_schedule` timer in the API pod every `MI_FITNESS_SYNC_SCHEDULE_HOURS` for every linked account | `{run_id, owner_id, from, to, data_types}` | The run row in `sync_runs` is created before the submit. No link, module off or no `MI_FITNESS_TOKEN_KEY` finish the run as `failed` without a retry; a cloud or database error propagates and the queue retries. A duplicate runs the same range again (upserts per day). 180 s per data type (`MI_FITNESS_SYNC_TYPE_TIMEOUT`) |
-| `food_parse` | `POST /api/v1/food/parse` | `{job_id, owner_id, max_attempts}` | Row in `food_parse_jobs`. Module off, no `FOOD_LLM_*`, a provider refusal (401/403) or an answer outside the schema close the row as `failed` with no retry; 429, 5xx and timeouts throw and the queue retries up to the row's attempts. A redelivery of a row that is `running` is deferred until the row turns stale (`JobRows::kStaleRunning`, 10 min); a `done` or `failed` row is left alone. DLQ closes the row with `queue_gave_up` |
+| `fitness_sync` | `POST /api/v1/health/metrics/sync`, and the `fitness_sync_schedule` timer in the API pod every `MI_FITNESS_SYNC_SCHEDULE_HOURS` for every linked account | `{run_id, owner_id, from, to, data_types}` | The run row in `sync_runs` is created before the submit. No link, module off or no `MI_FITNESS_TOKEN_KEY` finish the run as `failed` without a retry; a cloud or database error propagates and the queue retries. A duplicate runs the same range again (upserts per day). 180 s per data type (`MI_FITNESS_SYNC_TYPE_TIMEOUT`) |
+| `food_parse` | `POST /api/v1/health/nutrition/parse` | `{job_id, owner_id, max_attempts}` | Row in `food_parse_jobs`. Module off, no `FOOD_LLM_*`, a provider refusal (401/403) or an answer outside the schema close the row as `failed` with no retry; 429, 5xx and timeouts throw and the queue retries up to the row's attempts. A redelivery of a row that is `running` is deferred until the row turns stale (`JobRows::kStaleRunning`, 10 min); a `done` or `failed` row is left alone. DLQ closes the row with `queue_gave_up` |
 | `money_parse` | `POST /api/v1/money/parse`, `POST /api/v1/money/parse/receipt` | `{job_id, owner_id, max_attempts}` | As `food_parse`, row in `money_parse_jobs`. The request carries the user's accounts, categories and remembered merchants. A text job created with `apply` posts its lines in the transaction that closes the row (`money/jobs/ParseApply.hpp`): the claim fences that close, so a redelivery or a late worker cannot post them twice; when the apply fails the row is still `done`, with `applied: {error: apply_failed}` and the lines left for the accept route |
 | `money_rates` | The `money_rates_schedule` timer every `MONEY_RATES_SCHEDULE_HOURS`, `POST /api/v1/money/rates/refresh` (today, or one job per missing day of a backfill), and `POST /api/v1/jobs` by an admin (one of the four hand-submittable types) | `{date?}`: `latest` or `YYYY-MM-DD` | Idempotent: a day already stored is written again with the same numbers. A source outage throws and the queue retries; a day the source never published finishes as `no_snapshot` |
 | `money_advisor` | `POST /api/v1/money/advisor/run`, and the `money_advisor_schedule` timer at `MONEY_ADVISOR_HOUR_UTC` on each user's weekday | `{report_id, owner_id, max_attempts}` | As `money_parse`, row in `money_advisor_reports`. A period without posted rows gets a one-line review and no provider call. A submit the queue refuses marks the row `queue_unavailable` |
 | `tasks_parse` | `POST /api/v1/tasks/parse` | `{job_id, owner_id, max_attempts}` | As `money_parse`, row in `task_parse_jobs`; falls back to the money provider when `TASKS_LLM_*` is not set. With `apply` the lines become open tasks in the closing transaction, as `money_parse` does |
-| `unified_parse` | `POST /api/v1/parse` | `{job_id, owner_id, max_attempts}` | As `money_parse`, row in `parse_jobs`. One model call for the food, money and tasks parses that are on and set up (the money provider, else the tasks one, else the food one; their prompts as sections of one). When the row closes, each kind's lines are filed as a `done` row of `food_parse_jobs`, `money_parse_jobs` or `task_parse_jobs` in the same transaction, and with `apply` the rows are created there too (spends, open tasks, diary entries, water). A part of the answer that breaks its module's rules is dropped into `result.errors`; nothing usable fails the row as `invalid_answer` |
-| `now_media_sweep` | The `now_media_sweep_schedule` timer in the API pod, hourly while `NOW_ENABLED` is on | `{}` | Deletes wallpaper and sound rows still `pending` an hour after their create (an upload the browser never finished, or a delete whose store call failed), objects first. A row the store would not clear stays for the next tick. Skipped without `S3_*` on the worker |
+| `media_sweep` | The `media_sweep_schedule` timer in the API pod, hourly | `{}` | Deletes wallpaper and sound rows still `pending` an hour after their create (an upload the browser never finished, or a delete whose store call failed), objects first. A row the store would not clear stays for the next tick. Skipped without `S3_*` on the worker |
 | `files_sweep` | The `files_sweep_schedule` timer in the API pod, hourly while `MEDICAL_ENABLED` or `TRAVEL_ENABLED` is on | `{}` | Deletes `private_files` rows still `pending` an hour after their create, then removes the object of every `private_file_purges` entry older than an hour (a file, record, document or account deleted) and forgets the entry. An object the store would not remove keeps its entry for the next tick. Skipped without `S3_*` on the worker. See [Private files](#private-files) |
 | `github_sync` | The `github_sync` schedule in the API pod every six hours for every linked user (`Github::kSyncEveryHours`), the first link (the OAuth callback), and `POST /api/v1/github/sync` (at most once a minute per user, 429 `sync_too_soon` sooner) | `{owner_id}` | Unseals the user's token with `GITHUB_TOKEN_KEY`, pulls their repositories (own and organisations') over GitHub's GraphQL API, upserts `github_repos` by node id with the attention verdict of `src/modules/github/domain/Rules.hpp` after the mutes, and deletes the rows GitHub no longer returns. A success sets `github_links.synced_at`; a failure writes the reason into `sync_error` (200 characters) and keeps the last list. A duplicate runs the same sync again. Needs the three `GITHUB_*` keys on the worker (`src/modules/github/domain/Settings.hpp`). See [GitHub section](#github) |
 
@@ -175,7 +174,7 @@ A change in parsing takes a bump of `kNormalizerVersion`
 (`src/modules/fitness/sync/Rebuild.hpp`): the next sync of each account parses its
 stored records again. Rows are upserted, never deleted.
 
-A full history is loaded again with `POST /api/v1/fitness/sync`, `from` set to
+A full history is loaded again with `POST /api/v1/health/metrics/sync`, `from` set to
 the first day with data (at most 366 days a request); production took about 20
 minutes for five months. A type that ran out of its time budget failed: run it
 again with a shorter range.
@@ -410,7 +409,7 @@ writes to a real diary, so take a day you then clean up, and a full-scope key:
 ```sh
 K=$(uuidgen); D=2026-01-01
 for i in 1 2; do
-  curl -s -D- -o /dev/null -X POST https://life-os.tarassov.me/api/v1/food/water \
+  curl -s -D- -o /dev/null -X POST https://life-os.tarassov.me/api/v1/health/nutrition/water \
     -H "Authorization: Bearer $LIFE_OS_KEY" -H "Idempotency-Key: $K" \
     -H 'Content-Type: application/json' -d "{\"date\":\"$D\",\"add_ml\":250}" | grep -i idempotent
 done
@@ -627,6 +626,23 @@ The `ani_*` tables and the snapshots under `life-os/private/<owner>/ani/`
 stay; account deletion still removes them. Jobs of `ani_*` types left in
 Redis have no consumer and can be ignored.
 
+### Upgrading to 2.0.0 {#upgrade-2}
+
+Upgrade the API, the worker and the frontend together: the routes move and an
+old page gets 404 from the new API.
+
+- The values renamed `practice.enabled` to `freelance.enabled` (env
+  `FREELANCE_ENABLED`). A private values file that still says `practice`
+  leaves the module off.
+- `now`, `travel.documentsWarnDays` and the `ANI_VOICE_*` variables are gone.
+  The Secret `life-os-ani-voice` is unused and can be deleted.
+- A private `worker.types` list needs `media_sweep` in place of
+  `now_media_sweep`, and no `unified_parse`.
+- Migration 089 adds `user_preferences`. The tables of the removed modules
+  stay, and account deletion still empties them.
+- Clients of the API (the Claude skills among them) must move to
+  `/api/v1/health/{metrics,workout,nutrition,medical}` and `/api/v1/freelance`.
+
 ### NetworkPolicy on the API pods {#networkpolicy}
 
 `deploy/values-prod.yaml` enables `helm/life-os-cpp/templates/networkpolicy.yaml`:
@@ -695,7 +711,7 @@ anchors in this file; the thresholds are in `docs/SLO.md`.
 The pods hash only the chart's own ConfigMap (`checksum/config`). The
 credentials arrive through `extraEnvFrom` from the hand-made Secrets
 (`life-os-app`, `life-os-food-llm`, `life-os-money-llm`, `life-os-s3`,
-`life-os-ani-agent`, `life-os-ani-voice`; the API takes `life-os-ani-agent`
+`life-os-ani-agent`; the API takes `life-os-ani-agent`
 key by key through `telegramSecret`), so editing a Secret changes nothing
 in the pod template and the running pods keep the old value. Both app
 charts add a second annotation, `checksum/extra-env`, computed from the

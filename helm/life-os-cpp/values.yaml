@@ -281,13 +281,10 @@ goals:
   enabled: false
 
 # ---------------------------------------------------------------
-# travel module — border crossings, day counters and trips. Env var set: TRAVEL_ENABLED,
-# TRAVEL_DOCUMENTS_WARN_DAYS.
+# travel module — border crossings, day counters and trips. Env var set: TRAVEL_ENABLED.
 # ---------------------------------------------------------------
 travel:
   enabled: false
-  # A document valid until at most this many days ahead shows on Now; below 0 shows none.
-  documentsWarnDays: 180
 
 # ---------------------------------------------------------------
 # habits module — habits ticked by hand or from Mi Fitness and Training. Env var set: HABITS_ENABLED.
@@ -309,10 +306,10 @@ notes:
   enabled: false
 
 # ---------------------------------------------------------------
-# practice module — the freelance practice: clients, deals, incomes and
-# expenses, a month view. Env var set: PRACTICE_ENABLED.
+# freelance module — the freelance freelance: clients, deals, incomes and
+# expenses, a month view. Env var set: FREELANCE_ENABLED.
 # ---------------------------------------------------------------
-practice:
+freelance:
   enabled: false
 
 # medical module — the family medical archive; its files live under the
@@ -332,13 +329,6 @@ medical:
 github:
   enabled: false
   redirectUrl: "https://life-os.tarassov.me/api/v1/github/oauth/callback"
-
-# ---------------------------------------------------------------
-# now module — the Now screen's digest, the focus of the day and the
-# wallpaper library. Env var set: NOW_ENABLED.
-# ---------------------------------------------------------------
-now:
-  enabled: false
 
 # ---------------------------------------------------------------
 # S3-compatible storage of the wallpaper library (docs/wallpapers.md).

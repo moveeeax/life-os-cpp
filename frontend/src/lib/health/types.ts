@@ -1,4 +1,4 @@
-// Row shapes of /api/v1/fitness/* as the API returns them, taken from the
+// Row shapes of /api/v1/health/metrics/* as the API returns them, taken from the
 // generated OpenAPI types (the *ListResponse schemas in docs/openapi.yaml,
 // which mirror src/modules/fitness/data/HealthReadRepository.hpp). SyncRun
 // is still spelled out here.

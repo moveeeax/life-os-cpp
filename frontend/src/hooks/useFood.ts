@@ -1,10 +1,9 @@
-import { useQuery, type UseQueryOptions } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 
 import { useApiMutation } from '@/hooks/useApiMutation';
 import { useParseJob } from '@/hooks/useParseJob';
 import { api } from '@/lib/api/client';
-import { NOW_DIGEST, qk } from '@/lib/api/queryKeys';
-import type { components } from '@/lib/api/schema.gen';
+import { qk } from '@/lib/api/queryKeys';
 import type {
   FoodDay,
   FoodEntry,
@@ -23,7 +22,7 @@ import type {
 
 // Paths with an id go through the client's untyped overload (it does not fill
 // path templates); the response types come from the same OpenAPI schemas.
-const BASE = '/api/v1/food';
+const BASE = '/api/v1/health/nutrition';
 
 /** How often the add form asks whether the parse job has finished. */
 export const PARSE_POLL_MS = 2000;
@@ -104,13 +103,8 @@ export function useOffSearch(q: string, enabled: boolean) {
 
 // ── diary writes ───────────────────────────────────────────────────────────
 
-/** A diary write moves the day, the week, the recent list and Now's digest. */
-export const FOOD_DIARY_WRITES = [
-  qk.food.diary(),
-  qk.food.weeks(),
-  qk.food.recent(),
-  ...NOW_DIGEST,
-] as const;
+/** A diary write moves the day, the week, the recent list. */
+export const FOOD_DIARY_WRITES = [qk.food.diary(), qk.food.weeks(), qk.food.recent()] as const;
 const DIARY = FOOD_DIARY_WRITES;
 
 export function useCreateEntry(onSuccess?: (entry: FoodEntry) => void) {
@@ -225,22 +219,5 @@ export function useFoodParse() {
     pollMs: PARSE_POLL_MS,
     deadlineMs: PARSE_DEADLINE_MS,
     notConfigured: 'Text parsing is not configured on the server.',
-  });
-}
-
-export type FoodWater = components['schemas']['FoodWater'];
-
-/** The water of @p date (Now's widget shares the key). */
-export function useWater(
-  date: string,
-  options: Omit<UseQueryOptions<FoodWater>, 'queryKey' | 'queryFn'> = {},
-) {
-  return useQuery({
-    queryKey: qk.food.water(date),
-    retry: false,
-    queryFn: async ({ signal }) =>
-      (await api.getJson<{ data: FoodWater }>('/api/v1/food/water', { query: { date }, signal }))
-        .data,
-    ...options,
   });
 }

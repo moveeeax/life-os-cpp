@@ -36,7 +36,7 @@ public:
         std::optional<double> start_value;
         std::optional<double> target_value;
         std::optional<int> target_count;
-        std::optional<std::string> source;  // a canonical catalog id; a number goal only
+        std::optional<std::string> source;  // always empty on create through the API; a number goal only
     };
 
     struct Patch {
@@ -50,7 +50,7 @@ public:
         std::optional<double> target_value;
         std::optional<int> target_count;
         std::optional<std::string> result;  // pass | fail; closes the goal
-        bool set_source = false;            // source is given: a catalog id, or nullopt to clear it
+        bool set_source = false;            // source is given: the stored one, or nullopt to clear it
         std::optional<std::string> source;
     };
 

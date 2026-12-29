@@ -22,7 +22,7 @@ describe('clearSignedInStorage', () => {
       'now:u1:2026-10-12': '{}',
       'now:settings:u1': '{}',
       'now:focus:u1': '{}',
-      'now:wallpapers:desktop': '[]',
+      'media:wallpapers:desktop': '[]',
       'money:last-account': 'a1',
       'workout.unsentSets': '[]',
       theme: 'dark',

@@ -19,7 +19,7 @@ export const PERMISSION_BITS: PermissionBit[] = [
   {
     bit: 0x04,
     label: 'Fitness read',
-    hint: 'Read /api/v1/fitness/* (health data, summary, export)',
+    hint: 'Read /api/v1/health/metrics/* (health data, summary, export)',
   },
   { bit: 0x08, label: 'Fitness sync', hint: 'Fitness probe and sync enqueue/status' },
   // Bits 0x10..0x80 are NOT carved out on the backend yet — only the rows
@@ -35,7 +35,7 @@ export const Permission = {
   General: 0x01,
   /** Read the audit trail — Domain::Permission::kAuditRead. */
   AuditRead: 0x02,
-  /** Read /api/v1/fitness/* — Domain::Permission::kFitnessRead. */
+  /** Read /api/v1/health/metrics/* — Domain::Permission::kFitnessRead. */
   FitnessRead: 0x04,
   /** Fitness probe + sync enqueue/status — Domain::Permission::kFitnessSync. */
   FitnessSync: 0x08,

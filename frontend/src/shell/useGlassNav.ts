@@ -6,8 +6,7 @@ import {
   MEDICAL_PROBE,
   MONEY_PROBE,
   NOTES_PROBE,
-  NOW_PROBE,
-  PRACTICE_PROBE,
+  FREELANCE_PROBE,
   TASKS_PROBE,
   TRAVEL_PROBE,
   WORKOUT_PROBE,
@@ -19,21 +18,18 @@ import { Permission, userCan } from '@/lib/auth/permissions';
 import { glassNav, type NavItem } from './sections';
 
 /**
- * The nav items of this user with the switched-off modules left out, whether
- * the Now module is known yet (undefined while it is asked), and whether every
- * module has answered (until then a module still asking counts as on). One
+ * The nav items of this user with the switched-off modules left out, and whether
+ * every module has answered (until then a module still asking counts as on). One
  * GET /api/v1/modules answers for all; the per-module probes run only if it fails.
  */
 export function useGlassNav(): {
   items: NavItem[];
-  nowOn: boolean | undefined;
   settled: boolean;
 } {
   const user = useMe().data ?? null;
   const signedIn = user !== null;
   const canTrain = userCan(user, Permission.FitnessRead);
   const probes = [
-    { id: 'now', enabled: signedIn, on: useModuleOn('now', NOW_PROBE, signedIn) },
     { id: 'workout', enabled: canTrain, on: useModuleOn('workout', WORKOUT_PROBE, canTrain) },
     { id: 'food', enabled: signedIn, on: useModuleOn('food', FOOD_PROBE, signedIn) },
     { id: 'money', enabled: signedIn, on: useModuleOn('money', MONEY_PROBE, signedIn) },
@@ -43,9 +39,9 @@ export function useGlassNav(): {
     { id: 'habits', enabled: signedIn, on: useModuleOn('habits', HABITS_PROBE, signedIn) },
     { id: 'notes', enabled: signedIn, on: useModuleOn('notes', NOTES_PROBE, signedIn) },
     {
-      id: 'practice',
+      id: 'freelance',
       enabled: signedIn,
-      on: useModuleOn('practice', PRACTICE_PROBE, signedIn),
+      on: useModuleOn('freelance', FREELANCE_PROBE, signedIn),
     },
     { id: 'github', enabled: signedIn, on: useModuleOn('github', GITHUB_PROBE, signedIn) },
   ];
@@ -57,7 +53,6 @@ export function useGlassNav(): {
   if (off.has('tasks')) off.add('learning');
   return {
     items: glassNav(user, off, on),
-    nowOn: probes[0].on,
     settled: probesSettled(probes),
   };
 }

@@ -1,7 +1,8 @@
 # Wallpapers and sounds: the bucket behind every screen
 
-Life OS shows a random wallpaper behind every screen: a video on a desktop,
-an image on a phone. The admin uploads them on `/admin/library` (the old
+Life OS shows a wallpaper behind every screen: a video on a desktop, an image on
+a phone. Each user picks one per device in the settings on `/account`
+(`GET`/`PUT /api/v1/account/preferences`); without a choice it is a random one. The admin uploads them on `/admin/library` (the old
 `/admin/wallpapers` address redirects there); the files
 live in an S3-compatible bucket, the rows in the `wallpapers` table
 (migration 031). The browser uploads straight to the bucket through a
@@ -15,7 +16,6 @@ Until the settings below are filled, the wallpaper routes answer 503
 
 | Env | Value |
 |---|---|
-| `NOW_ENABLED` | `true` |
 | `S3_ENDPOINT` | Origin of the store, e.g. `https://storage.example.com`, no trailing slash |
 | `S3_REGION` | Region used in the signature |
 | `S3_BUCKET` | Bucket name |

@@ -27,27 +27,29 @@ using namespace drogon;
 class WorkoutController : public HttpController<WorkoutController> {
 public:
     METHOD_LIST_BEGIN
-    ADD_METHOD_TO(WorkoutController::listExercises, "/api/v1/workout/exercises", Get);
-    ADD_METHOD_TO(WorkoutController::createExercise, "/api/v1/workout/exercises", Post);
-    ADD_METHOD_TO(WorkoutController::getExercise, "/api/v1/workout/exercises/{id}", Get);
-    ADD_METHOD_TO(WorkoutController::updateExercise, "/api/v1/workout/exercises/{id}", Patch);
-    ADD_METHOD_TO(WorkoutController::listRoutines, "/api/v1/workout/routines", Get);
-    ADD_METHOD_TO(WorkoutController::getRoutine, "/api/v1/workout/routines/{id}", Get);
-    ADD_METHOD_TO(WorkoutController::putRoutine, "/api/v1/workout/routines/{id}", Put);
-    ADD_METHOD_TO(WorkoutController::deleteRoutine, "/api/v1/workout/routines/{id}", Delete);
-    ADD_METHOD_TO(WorkoutController::startSession, "/api/v1/workout/sessions", Post);
-    ADD_METHOD_TO(WorkoutController::listSessions, "/api/v1/workout/sessions", Get);
-    ADD_METHOD_TO(WorkoutController::activeSession, "/api/v1/workout/sessions/active", Get);
-    ADD_METHOD_TO(WorkoutController::getSession, "/api/v1/workout/sessions/{id}", Get);
-    ADD_METHOD_TO(WorkoutController::patchSession, "/api/v1/workout/sessions/{id}", Patch);
-    ADD_METHOD_TO(WorkoutController::deleteSession, "/api/v1/workout/sessions/{id}", Delete);
-    ADD_METHOD_TO(WorkoutController::addSessionExercise, "/api/v1/workout/sessions/{id}/exercises", Post);
-    ADD_METHOD_TO(WorkoutController::removeSessionExercise, "/api/v1/workout/sessions/{id}/exercises/{eid}", Delete);
-    ADD_METHOD_TO(WorkoutController::sessionHeartRate, "/api/v1/workout/sessions/{id}/heart-rate", Get);
-    ADD_METHOD_TO(WorkoutController::putSet, "/api/v1/workout/sets/{id}", Put);
-    ADD_METHOD_TO(WorkoutController::deleteSet, "/api/v1/workout/sets/{id}", Delete);
-    ADD_METHOD_TO(WorkoutController::readiness, "/api/v1/workout/readiness", Get);
-    ADD_METHOD_TO(WorkoutController::reconcile, "/api/v1/workout/reconcile", Post);
+    ADD_METHOD_TO(WorkoutController::listExercises, "/api/v1/health/workout/exercises", Get);
+    ADD_METHOD_TO(WorkoutController::createExercise, "/api/v1/health/workout/exercises", Post);
+    ADD_METHOD_TO(WorkoutController::getExercise, "/api/v1/health/workout/exercises/{id}", Get);
+    ADD_METHOD_TO(WorkoutController::updateExercise, "/api/v1/health/workout/exercises/{id}", Patch);
+    ADD_METHOD_TO(WorkoutController::listRoutines, "/api/v1/health/workout/routines", Get);
+    ADD_METHOD_TO(WorkoutController::getRoutine, "/api/v1/health/workout/routines/{id}", Get);
+    ADD_METHOD_TO(WorkoutController::putRoutine, "/api/v1/health/workout/routines/{id}", Put);
+    ADD_METHOD_TO(WorkoutController::deleteRoutine, "/api/v1/health/workout/routines/{id}", Delete);
+    ADD_METHOD_TO(WorkoutController::startSession, "/api/v1/health/workout/sessions", Post);
+    ADD_METHOD_TO(WorkoutController::listSessions, "/api/v1/health/workout/sessions", Get);
+    ADD_METHOD_TO(WorkoutController::activeSession, "/api/v1/health/workout/sessions/active", Get);
+    ADD_METHOD_TO(WorkoutController::getSession, "/api/v1/health/workout/sessions/{id}", Get);
+    ADD_METHOD_TO(WorkoutController::patchSession, "/api/v1/health/workout/sessions/{id}", Patch);
+    ADD_METHOD_TO(WorkoutController::deleteSession, "/api/v1/health/workout/sessions/{id}", Delete);
+    ADD_METHOD_TO(WorkoutController::addSessionExercise, "/api/v1/health/workout/sessions/{id}/exercises", Post);
+    ADD_METHOD_TO(WorkoutController::removeSessionExercise,
+                  "/api/v1/health/workout/sessions/{id}/exercises/{eid}",
+                  Delete);
+    ADD_METHOD_TO(WorkoutController::sessionHeartRate, "/api/v1/health/workout/sessions/{id}/heart-rate", Get);
+    ADD_METHOD_TO(WorkoutController::putSet, "/api/v1/health/workout/sets/{id}", Put);
+    ADD_METHOD_TO(WorkoutController::deleteSet, "/api/v1/health/workout/sets/{id}", Delete);
+    ADD_METHOD_TO(WorkoutController::readiness, "/api/v1/health/workout/readiness", Get);
+    ADD_METHOD_TO(WorkoutController::reconcile, "/api/v1/health/workout/reconcile", Post);
     METHOD_LIST_END
 
     using Callback = std::function<void(const HttpResponsePtr&)>;

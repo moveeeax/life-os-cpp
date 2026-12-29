@@ -26,9 +26,6 @@ vi.mock('@/hooks/useWallet', () => ({
 vi.mock('@/hooks/useAuthMutations', () => ({
   useLogout: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
-vi.mock('@/hooks/useNow', () => ({
-  useNowSettings: () => ({ data: undefined }),
-}));
 
 function mount(path = '/tasks') {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -61,16 +58,5 @@ describe('Hide numbers in the account menu', () => {
     fireEvent.click(row);
     expect(document.documentElement.classList.contains('hide-numbers')).toBe(true);
     expect(screen.getByRole('button', { name: 'Show numbers' })).toBeTruthy();
-  });
-});
-
-describe('Weekly review in the account menu', () => {
-  it('opens the review on Now', () => {
-    const seen = vi.fn();
-    window.addEventListener('now:review', seen);
-    mount('/now');
-    fireEvent.click(screen.getByRole('button', { name: 'Weekly review' }));
-    expect(seen).toHaveBeenCalled();
-    window.removeEventListener('now:review', seen);
   });
 });

@@ -2,7 +2,7 @@
  * @file FitnessController.hpp
  * @brief Fitness module: cloud probe, sync enqueue, health data reads.
  *
- * All routes live under /api/v1/fitness. Check order in every method:
+ * All routes live under /api/v1/health/metrics. Check order in every method:
  * disabled module -> 404 `fitness`; then the permission bit (kFitnessSync for
  * probe and sync, kFitnessRead for reads) -> 403; then parameter parsing -> 400.
  *
@@ -31,26 +31,26 @@ using namespace drogon;
 class FitnessController : public HttpController<FitnessController> {
 public:
     METHOD_LIST_BEGIN
-    ADD_METHOD_TO(FitnessController::accountStatus, "/api/v1/fitness/account", Get);
-    ADD_METHOD_TO(FitnessController::accountPatch, "/api/v1/fitness/account", Patch);
-    ADD_METHOD_TO(FitnessController::accountUnlink, "/api/v1/fitness/account", Delete);
-    ADD_METHOD_TO(FitnessController::accountLinkStart, "/api/v1/fitness/account/link", Post);
-    ADD_METHOD_TO(FitnessController::accountLinkStep, "/api/v1/fitness/account/link/{link_id}", Get);
-    ADD_METHOD_TO(FitnessController::accountDetectRegion, "/api/v1/fitness/account/detect-region", Post);
-    ADD_METHOD_TO(FitnessController::probe, "/api/v1/fitness/probe", Get);
-    ADD_METHOD_TO(FitnessController::syncEnqueue, "/api/v1/fitness/sync", Post);
-    ADD_METHOD_TO(FitnessController::syncStatus, "/api/v1/fitness/sync/{id}", Get);
-    ADD_METHOD_TO(FitnessController::dailyActivity, "/api/v1/fitness/daily-activity", Get);
-    ADD_METHOD_TO(FitnessController::sleep, "/api/v1/fitness/sleep", Get);
-    ADD_METHOD_TO(FitnessController::heartRate, "/api/v1/fitness/heart-rate", Get);
-    ADD_METHOD_TO(FitnessController::stress, "/api/v1/fitness/stress", Get);
-    ADD_METHOD_TO(FitnessController::spo2, "/api/v1/fitness/spo2", Get);
-    ADD_METHOD_TO(FitnessController::body, "/api/v1/fitness/body", Get);
-    ADD_METHOD_TO(FitnessController::workouts, "/api/v1/fitness/workouts", Get);
-    ADD_METHOD_TO(FitnessController::summary, "/api/v1/fitness/summary", Get);
-    ADD_METHOD_TO(FitnessController::abnormalHeartBeat, "/api/v1/fitness/abnormal-heart-beat", Get);
-    ADD_METHOD_TO(FitnessController::coverage, "/api/v1/fitness/coverage", Get);
-    ADD_METHOD_TO(FitnessController::exportData, "/api/v1/fitness/export", Get);
+    ADD_METHOD_TO(FitnessController::accountStatus, "/api/v1/health/metrics/account", Get);
+    ADD_METHOD_TO(FitnessController::accountPatch, "/api/v1/health/metrics/account", Patch);
+    ADD_METHOD_TO(FitnessController::accountUnlink, "/api/v1/health/metrics/account", Delete);
+    ADD_METHOD_TO(FitnessController::accountLinkStart, "/api/v1/health/metrics/account/link", Post);
+    ADD_METHOD_TO(FitnessController::accountLinkStep, "/api/v1/health/metrics/account/link/{link_id}", Get);
+    ADD_METHOD_TO(FitnessController::accountDetectRegion, "/api/v1/health/metrics/account/detect-region", Post);
+    ADD_METHOD_TO(FitnessController::probe, "/api/v1/health/metrics/probe", Get);
+    ADD_METHOD_TO(FitnessController::syncEnqueue, "/api/v1/health/metrics/sync", Post);
+    ADD_METHOD_TO(FitnessController::syncStatus, "/api/v1/health/metrics/sync/{id}", Get);
+    ADD_METHOD_TO(FitnessController::dailyActivity, "/api/v1/health/metrics/daily-activity", Get);
+    ADD_METHOD_TO(FitnessController::sleep, "/api/v1/health/metrics/sleep", Get);
+    ADD_METHOD_TO(FitnessController::heartRate, "/api/v1/health/metrics/heart-rate", Get);
+    ADD_METHOD_TO(FitnessController::stress, "/api/v1/health/metrics/stress", Get);
+    ADD_METHOD_TO(FitnessController::spo2, "/api/v1/health/metrics/spo2", Get);
+    ADD_METHOD_TO(FitnessController::body, "/api/v1/health/metrics/body", Get);
+    ADD_METHOD_TO(FitnessController::workouts, "/api/v1/health/metrics/workouts", Get);
+    ADD_METHOD_TO(FitnessController::summary, "/api/v1/health/metrics/summary", Get);
+    ADD_METHOD_TO(FitnessController::abnormalHeartBeat, "/api/v1/health/metrics/abnormal-heart-beat", Get);
+    ADD_METHOD_TO(FitnessController::coverage, "/api/v1/health/metrics/coverage", Get);
+    ADD_METHOD_TO(FitnessController::exportData, "/api/v1/health/metrics/export", Get);
     METHOD_LIST_END
 
     // The caller's Mi account: link status, QR linking, region, unlink.

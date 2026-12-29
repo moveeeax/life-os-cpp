@@ -1,6 +1,6 @@
 /**
  * @file MedicalController.cpp
- * @brief The /api/v1/medical handlers: validation, the owner scope, and the
+ * @brief The /api/v1/health/medical handlers: validation, the owner scope, and the
  *        tasks of follow-up and end dates (MedicalController.hpp).
  */
 

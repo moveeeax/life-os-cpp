@@ -21,17 +21,16 @@ heading in [`CHANGELOG.md`](CHANGELOG.md).
 - Background jobs: Redis queue, retries (`JOBS_MAX_RETRIES`, optional exponential backoff), dead-letter queue per job type, served by a second binary (`life_os_cpp_worker`).
 - Billing: PayPal top-ups into a credit wallet with an append-only ledger, admin packages, settings, payments and metrics.
 - Life modules, each behind its own switch (`<NAME>_ENABLED`, default off; a switched-off module answers 404):
-  - fitness: Mi Fitness sync into Postgres per linked Xiaomi account, read routes under `/api/v1/fitness/*` (see below);
-  - workout: an exercise library, routines and logged sessions, matched with the band's workouts (`/api/v1/workout`);
-  - food: products, a meal diary, daily goals from the profile and the scale, Open Food Facts lookup, an LLM parse of typed meals (`/api/v1/food`);
+  - fitness: Mi Fitness sync into Postgres per linked Xiaomi account, read routes under `/api/v1/health/metrics/*` (see below);
+  - workout: an exercise library, routines and logged sessions, matched with the band's workouts (`/api/v1/health/workout`);
+  - food: products, a meal diary, daily goals from the profile and the scale, Open Food Facts lookup, an LLM parse of typed meals (`/api/v1/health/nutrition`);
   - money: accounts, a multi-currency ledger, transfers, budgets, reports per currency, daily rates, an LLM parse and a weekly advisor (`/api/v1/money`);
   - tasks: personal tasks with areas and an agenda, an inbox, an LLM parse of a phrase (`/api/v1/tasks`); projects group tasks (`/api/v1/tasks/projects`), and learning shows courses, which are projects of kind course;
   - goals: four kinds of goals with progress and pace, check-ins, sections and milestones (`/api/v1/goals`);
-  - now: the Now screen's day digest in one call (`/api/v1/today`), the focus of the day, the wallpaper and focus-sound library (`/api/v1/wallpapers`, `/api/v1/sounds`);
   - travel: border crossings and day counters (Schengen 90/180, tax residency), trips with flights and stays, family documents (`/api/v1/travel`);
-  - habits: daily or N-a-week habits ticked by hand or from data, with streaks (`/api/v1/habits`);
+  - habits: daily or N-a-week habits ticked by hand, with streaks (`/api/v1/habits`);
   - notes: private Markdown notes with blog-post fields (`/api/v1/notes`);
-  - practice: the freelance practice's clients, deals by stage, incomes and expenses, and months with totals per currency (`/api/v1/practice`);
+  - freelance: the freelance practice's clients, deals by stage, incomes and expenses, and months with totals per currency (`/api/v1/freelance`);
   - github: the user's GitHub repositories, their own and their organisations', pulled by the worker from a linked account, with what needs attention per repository (failing checks, Dependabot alerts, open PRs and issues, missing description, license or README, a year without a push), each rule mutable, and a task from any item (`/api/v1/github`).
 - Observability: Prometheus metrics on `:9090`, OpenTelemetry traces over OTLP HTTP, W3C `traceparent` in and `X-Request-Id` out, structured logs.
 - React SPA in `frontend/`, built to its own nginx image.
@@ -146,7 +145,7 @@ The full table is in [`docs/CONFIG.md`](docs/CONFIG.md).
 Sync of Mi Fitness (Xiaomi cloud) data into Postgres, ported from
 [mi-fitness-api](https://github.com/moveeeax/mi-fitness-api). Enabled with
 `FITNESS_ENABLED=true`; credentials and sync tuning come through `MI_FITNESS_*`
-(`docs/CONFIG.md`, section "Fitness module"). Routes under `/api/v1/fitness/`:
+(`docs/CONFIG.md`, section "Fitness module"). Routes under `/api/v1/health/metrics/`:
 
 | Route | Permission | What it does |
 |---|---|---|
@@ -181,7 +180,7 @@ src/            api/ (controllers, Endpoints.hpp registry, middleware), core/ (i
                 switches), database/, cache/, repositories/, domain/, security/, jobs/, llm/,
                 net/, storage/, email/, webhooks/, observability/, utils/,
                 module code: billing/, fitness/, food/, money/, tasks/, goals/, now/, travel/,
-                habits/, notes/, practice/, github/ (workout and projects live in api/ + repositories/),
+                habits/, notes/, freelance/, github/ (workout and projects live in api/ + repositories/),
                 main.cpp, worker_main.cpp
 tests/          unit/, integration/, api/, e2e/, fitness/, fuzz/
 migrations/     NNN_<slug>.sql, applied in order on boot or via --run-migrations

@@ -11,7 +11,6 @@ import { SearchPalette } from './SearchPalette';
 vi.mock('../useGlassNav', () => ({
   useGlassNav: () => ({
     items: [{ key: 'money', label: 'Money', to: '/money' }],
-    nowOn: true,
     settled: true,
   }),
 }));
@@ -31,7 +30,7 @@ function mount() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={qc}>
-      <MemoryRouter initialEntries={['/now']}>
+      <MemoryRouter initialEntries={['/tasks']}>
         <SearchPalette />
         <Routes>
           <Route path="*" element={<Where />} />

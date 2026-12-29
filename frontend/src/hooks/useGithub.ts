@@ -15,9 +15,9 @@ import {
 const BASE = '/api/v1/github';
 const PAGE = 50;
 
-/** A mute or a sync moves the lists and the counts; a task made from a repository moves Tasks and Now too. */
+/** A mute or a sync moves the lists and the counts; a task made from a repository moves Tasks too. */
 const WRITES = [qk.github.all()] as const;
-const TASK_WRITES = [qk.github.all(), qk.tasks.all(), qk.now.all()] as const;
+const TASK_WRITES = [qk.github.all(), qk.tasks.all()] as const;
 
 /** GET /github: whether the server has an OAuth App and whether the caller linked. */
 export function useGithubStatus(enabled = true) {

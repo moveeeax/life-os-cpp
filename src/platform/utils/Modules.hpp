@@ -65,9 +65,6 @@ inline bool tasks_enabled() {
 inline bool goals_enabled() {
     return module_enabled(Config::Keys::goals_enabled);
 }
-inline bool now_enabled() {
-    return module_enabled(Config::Keys::now_enabled);
-}
 inline bool travel_enabled() {
     return module_enabled(Config::Keys::travel_enabled);
 }
@@ -77,8 +74,8 @@ inline bool habits_enabled() {
 inline bool notes_enabled() {
     return module_enabled(Config::Keys::notes_enabled);
 }
-inline bool practice_enabled() {
-    return module_enabled(Config::Keys::practice_enabled);
+inline bool freelance_enabled() {
+    return module_enabled(Config::Keys::freelance_enabled);
 }
 inline bool medical_enabled() {
     return module_enabled(Config::Keys::medical_enabled);

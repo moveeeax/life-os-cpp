@@ -1,6 +1,6 @@
 /**
  * @file CalendarCache.hpp
- * @brief The user's Google Calendar events of a day as GET /api/v1/now/day
+ * @brief The user's Google Calendar events of a day as GET /api/v1/calendar/events
  *        shows them, kept in Redis for a minute per user and range: the
  *        ribbon refetches every 5 minutes from every tab that keeps Now, and
  *        each fetch was a token refresh plus an events call. A confirmed add,

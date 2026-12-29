@@ -19,9 +19,9 @@
 
 #include <nlohmann/json.hpp>
 
+#include "account/media/api/WallpapersController.hpp"
+#include "account/media/jobs/MediaSweep.hpp"
 #include "account/model/Role.hpp"
-#include "modules/now/api/WallpapersController.hpp"
-#include "modules/now/jobs/MediaSweep.hpp"
 #include "platform/database/Database.hpp"
 #include "platform/storage/ObjectStore.hpp"
 #include "test_helpers.hpp"
@@ -104,14 +104,13 @@ protected:
     FakeStore store;
 
     std::string config_file_name() const override { return "wallpapers_api_test_config.json"; }
-    void config_overrides(nlohmann::json& cfg) override { cfg["now"]["enabled"] = true; }
 
     void SetUp() override {
         TestHelpers::CoreBackedTest::SetUp();
         if (::testing::Test::IsSkipped())
             return;
         Database::get().execute_write([](auto& txn) {
-            txn.exec("TRUNCATE TABLE wallpapers");
+            txn.exec("TRUNCATE TABLE wallpapers CASCADE");
             return true;
         });
         Storage::install_object_store_for_testing(&store);
@@ -242,17 +241,6 @@ TEST_F(WallpapersApiTest, NoStoreAnswers503) {
     EXPECT_EQ(call(&Api::WallpapersController::listWallpapers, &u, Get, json::object(), {{"device", "desktop"}})
                   ->statusCode(),
               k503ServiceUnavailable);
-}
-
-class WallpapersOffTest : public WallpapersApiTest {
-protected:
-    std::string config_file_name() const override { return "wallpapers_off_test_config.json"; }
-    void config_overrides(nlohmann::json& cfg) override { cfg["now"]["enabled"] = false; }
-};
-
-TEST_F(WallpapersOffTest, ModuleOffAnswers404) {
-    const auto a = admin();
-    EXPECT_EQ(call(&Api::WallpapersController::createWallpaper, &a, Post, video())->statusCode(), k404NotFound);
 }
 
 TEST_F(WallpapersApiTest, CreateAVideoGivesTwoUploadUrls) {
@@ -410,7 +398,7 @@ TEST_F(WallpapersApiTest, ADeleteWithTheStoreDownLeavesAPendingRowForTheSweep) {
     EXPECT_TRUE(listed("phone").empty()) << "pending, so Backdrop never picks a URL to a half-deleted object";
     store.fail_remove = false;
     age(id, 2 * 3600);
-    const json swept = Jobs::NowMediaSweep::process_job(json::object());
+    const json swept = Jobs::MediaSweep::process_job(json::object());
     EXPECT_EQ(swept["status"], "done");
     EXPECT_EQ(swept["wallpapers"], 1);
     EXPECT_TRUE(wallpaper_ids().empty());
@@ -427,13 +415,13 @@ TEST_F(WallpapersApiTest, TheSweepTakesOnlyStalePendingRowsWithTheirObjects) {
     age(done["id"], 2 * 3600);
 
     store.fail_remove = true;
-    json swept = Jobs::NowMediaSweep::process_job(json::object());
+    json swept = Jobs::MediaSweep::process_job(json::object());
     EXPECT_EQ(swept["wallpapers"], 0);
     EXPECT_EQ(swept["failed"], 1);
     EXPECT_EQ(wallpaper_ids().size(), 3u) << "the store kept the objects, so the row stays for the next tick";
 
     store.fail_remove = false;
-    swept = Jobs::NowMediaSweep::process_job(json::object());
+    swept = Jobs::MediaSweep::process_job(json::object());
     EXPECT_EQ(swept["wallpapers"], 1);
     std::vector<std::string> left = {fresh["id"].get<std::string>(), done["id"].get<std::string>()};
     std::sort(left.begin(), left.end());

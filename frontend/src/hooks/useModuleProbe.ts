@@ -13,8 +13,7 @@ export type ModuleId =
   | 'medical'
   | 'money'
   | 'notes'
-  | 'now'
-  | 'practice'
+  | 'freelance'
   | 'tasks'
   | 'travel'
   | 'workout';

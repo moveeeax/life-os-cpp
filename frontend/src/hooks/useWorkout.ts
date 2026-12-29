@@ -15,7 +15,7 @@ import type {
 
 // Paths with an id go through the client's untyped overload (it does not fill
 // path templates); the response types come from the same OpenAPI schemas.
-const BASE = '/api/v1/workout';
+const BASE = '/api/v1/health/workout';
 
 export interface ExerciseFilter {
   q: string;

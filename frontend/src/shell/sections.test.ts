@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { Permission, type PermissionUser } from '@/lib/auth/permissions';
 
-import { DASHBOARD_HOME, glassNav, homeOf, rootTarget } from './sections';
+import { DASHBOARD_HOME, glassNav, rootTarget } from './sections';
 
 const user = (permissions: number) =>
   ({ role: { id: 1, name: 'role', permissions } }) as PermissionUser;
@@ -11,13 +11,12 @@ describe('glassNav', () => {
   it('lists the sections of the glass nav in order', () => {
     const list = glassNav(user(Permission.General | Permission.FitnessRead));
     expect(list.map((s) => [s.label, s.to])).toEqual([
-      ['Now', '/now'],
       ['Tasks', '/tasks'],
       ['Goals', '/goals'],
       ['Habits', '/habits'],
       ['Learning', '/learning'],
       ['Notes', '/notes'],
-      ['Practice', '/practice'],
+      ['Freelance', '/freelance'],
       ['GitHub', '/github'],
       ['Travel', '/travel'],
       ['Money', '/money'],
@@ -29,13 +28,12 @@ describe('glassNav', () => {
 
   it('hides Body and Training without fitness:read', () => {
     expect(glassNav(user(Permission.General)).map((s) => s.label)).toEqual([
-      'Now',
       'Tasks',
       'Goals',
       'Habits',
       'Learning',
       'Notes',
-      'Practice',
+      'Freelance',
       'GitHub',
       'Travel',
       'Money',
@@ -66,12 +64,11 @@ describe('glassNav', () => {
   it('leaves out a section whose module is off', () => {
     const list = glassNav(user(Permission.General), new Set(['goals']));
     expect(list.map((s) => s.label)).toEqual([
-      'Now',
       'Tasks',
       'Habits',
       'Learning',
       'Notes',
-      'Practice',
+      'Freelance',
       'GitHub',
       'Travel',
       'Money',
@@ -79,9 +76,9 @@ describe('glassNav', () => {
     ]);
   });
 
-  it('leaves Practice out when its module is off', () => {
-    const list = glassNav(user(Permission.General), new Set(['practice']));
-    expect(list.map((s) => s.label)).not.toContain('Practice');
+  it('leaves Freelance out when its module is off', () => {
+    const list = glassNav(user(Permission.General), new Set(['freelance']));
+    expect(list.map((s) => s.label)).not.toContain('Freelance');
   });
 
   it('leaves GitHub out when its module is off', () => {
@@ -94,7 +91,7 @@ describe('glassNav', () => {
     expect(list.map((s) => s.label)).not.toContain('Habits');
   });
 
-  it('leaves Now out too when its module is off', () => {
+  it('leaves a switched-off section out', () => {
     const list = glassNav(user(Permission.General), new Set(['now']));
     expect(list.map((s) => s.label)).toEqual([
       'Tasks',
@@ -102,7 +99,7 @@ describe('glassNav', () => {
       'Habits',
       'Learning',
       'Notes',
-      'Practice',
+      'Freelance',
       'GitHub',
       'Travel',
       'Money',
@@ -110,24 +107,14 @@ describe('glassNav', () => {
     ]);
   });
 
-  it('gives no user only Now', () => {
-    expect(glassNav(null).map((s) => s.label)).toEqual(['Now']);
-  });
-});
-
-describe('homeOf', () => {
-  it('is the first section of the nav', () => {
-    expect(homeOf(glassNav(user(Permission.General)))).toBe('/now');
-    expect(homeOf(glassNav(user(Permission.General), new Set(['now'])))).toBe('/tasks');
-  });
-  it('is the account page when nothing is on', () => {
-    expect(homeOf([])).toBe('/account');
+  it('gives no user nothing', () => {
+    expect(glassNav(null)).toEqual([]);
   });
 });
 
 describe('DASHBOARD_HOME', () => {
-  it('is the Now screen', () => {
-    expect(DASHBOARD_HOME).toBe('/now');
+  it('is the Tasks section', () => {
+    expect(DASHBOARD_HOME).toBe('/tasks');
   });
 });
 

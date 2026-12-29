@@ -79,10 +79,10 @@ TEST(ApiKeyScope, ReadKeyMethods) {
 
 TEST(ApiKeyScope, ReadKeySkipsTheGetThatLinksAMiAccount) {
     // A step of the QR link completes it and enqueues a sync: a write behind a GET.
-    EXPECT_FALSE(read_key_allows(drogon::Get, "/api/v1/fitness/account/link/0b7c"));
-    EXPECT_FALSE(read_key_allows(drogon::Get, "/API/v1//Fitness/./account/%6Cink/0b7c"));
-    EXPECT_TRUE(read_key_allows(drogon::Get, "/api/v1/fitness/account"));
-    EXPECT_TRUE(read_key_allows(drogon::Get, "/api/v1/fitness/sleep"));
+    EXPECT_FALSE(read_key_allows(drogon::Get, "/api/v1/health/metrics/account/link/0b7c"));
+    EXPECT_FALSE(read_key_allows(drogon::Get, "/API/v1//Health/./Metrics/account/%6Cink/0b7c"));
+    EXPECT_TRUE(read_key_allows(drogon::Get, "/api/v1/health/metrics/account"));
+    EXPECT_TRUE(read_key_allows(drogon::Get, "/api/v1/health/metrics/sleep"));
 }
 
 }  // namespace

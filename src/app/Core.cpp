@@ -26,13 +26,13 @@
 #include <nlohmann/json.hpp>
 
 #include "account/billing/PayPalClient.hpp"
+#include "account/media/jobs/MediaSweep.hpp"
 #include "modules/files/jobs/Sweep.hpp"
 #include "modules/fitness/jobs/SyncJob.hpp"
 #include "modules/github/domain/Settings.hpp"
 #include "modules/leetcode/domain/Sync.hpp"
 #include "modules/money/jobs/AdvisorJob.hpp"
 #include "modules/money/jobs/RatesJob.hpp"
-#include "modules/now/jobs/MediaSweep.hpp"
 #include "modules/tasks/domain/Tasks.hpp"
 #include "platform/cache/Cache.hpp"
 #include "platform/database/Database.hpp"
@@ -588,7 +588,7 @@ void Application::init_jobs_(Config::AppConfig& cfg) {
     register_fitness_sync_schedule_(cfg);
     register_money_rates_schedule_(cfg);
     register_money_advisor_schedule_(cfg);
-    register_now_media_sweep_schedule_();
+    register_media_sweep_schedule_();
     register_files_sweep_schedule_();
     register_leetcode_schedule_();
     register_github_schedule_();
@@ -692,19 +692,17 @@ void Application::register_money_advisor_schedule_(Config::AppConfig& cfg) {
         kScheduleFirstRun);
 }
 
-void Application::register_now_media_sweep_schedule_() {
+void Application::register_media_sweep_schedule_() {
     // Same shape as the rates schedule: an hourly tick in the API pod queues the sweep, the
     // worker runs it. Rows only turn stale an hour after their create, so an hour is enough.
     if (!Tasks::is_initialized() || !Database::is_initialized() || !Jobs::is_initialized())
         return;
-    if (!now_enabled())
-        return;
     spdlog::info("now media sweep enabled: hourly");
-    Tasks::schedule_recurring("now_media_sweep_schedule", std::chrono::hours(1), [] {
+    Tasks::schedule_recurring("media_sweep_schedule", std::chrono::hours(1), [] {
         if (!Jobs::is_initialized())
             return;
         try {
-            Jobs::get().submit(Jobs::NowMediaSweep::kJobType, nlohmann::json::object());
+            Jobs::get().submit(Jobs::MediaSweep::kJobType, nlohmann::json::object());
         } catch (const std::exception& e) {
             spdlog::warn("now media sweep schedule tick failed: {}", e.what());
         }

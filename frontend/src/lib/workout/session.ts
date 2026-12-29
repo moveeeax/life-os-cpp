@@ -140,7 +140,7 @@ export function prefill(
   return source ? fieldsOf(source) : { ...EMPTY_FIELDS };
 }
 
-// Limits of PUT /api/v1/workout/sets/{id} (docs/openapi.yaml, WorkoutSetInput).
+// Limits of PUT /api/v1/health/workout/sets/{id} (docs/openapi.yaml, WorkoutSetInput).
 const SET_LIMITS = {
   weight: 2000,
   reps: 10000,

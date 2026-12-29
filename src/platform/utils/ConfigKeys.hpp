@@ -204,13 +204,6 @@ inline constexpr ConfigKey github_client_secret{"github.client_secret", "GITHUB_
 inline constexpr ConfigKey github_redirect_url{"github.redirect_url", "GITHUB_REDIRECT_URL"};
 inline constexpr ConfigKey github_token_key{"github.token_key", "GITHUB_TOKEN_KEY"};
 
-// --- now ---
-inline constexpr ConfigKey now_enabled{"now.enabled", "NOW_ENABLED"};
-inline constexpr ConfigKey now_ani_voice_api_key{"now.ani_voice.api_key", "ANI_VOICE_API_KEY"};
-inline constexpr ConfigKey now_ani_voice_model{"now.ani_voice.model", "ANI_VOICE_MODEL"};
-inline constexpr ConfigKey now_ani_voice_tts_model{"now.ani_voice.tts_model", "ANI_VOICE_TTS_MODEL"};
-inline constexpr ConfigKey now_ani_voice_voice{"now.ani_voice.voice", "ANI_VOICE_VOICE"};
-
 // --- observability ---
 inline constexpr ConfigKey observability_metrics_address{"observability.metrics_address", "METRICS_ADDRESS"};
 inline constexpr ConfigKey observability_otlp_endpoint{"observability.otlp_endpoint", "OTLP_ENDPOINT"};
@@ -220,8 +213,8 @@ inline constexpr ConfigKey observability_trace_stdout{"observability.trace_stdou
 // --- outbox ---
 inline constexpr ConfigKey outbox_drain_interval_sec{"outbox.drain_interval_sec", "OUTBOX_DRAIN_INTERVAL_SEC"};
 
-// --- practice ---
-inline constexpr ConfigKey practice_enabled{"practice.enabled", "PRACTICE_ENABLED"};
+// --- freelance ---
+inline constexpr ConfigKey freelance_enabled{"freelance.enabled", "FREELANCE_ENABLED"};
 
 // --- rate_limit ---
 inline constexpr ConfigKey rate_limit_auth_fail_requests{"rate_limit.auth_fail_requests",
@@ -281,7 +274,6 @@ inline constexpr ConfigKey tasks_enabled{"tasks.enabled", "TASKS_ENABLED"};
 inline constexpr ConfigKey tasks_llm_prompt_parse{"tasks.llm.prompt_parse", "TASKS_LLM_PROMPT_PARSE"};
 
 // --- travel ---
-inline constexpr ConfigKey travel_documents_warn_days{"travel.documents_warn_days", "TRAVEL_DOCUMENTS_WARN_DAYS"};
 inline constexpr ConfigKey travel_enabled{"travel.enabled", "TRAVEL_ENABLED"};
 
 // --- worker ---

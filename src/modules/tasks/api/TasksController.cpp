@@ -25,8 +25,8 @@
 #include "http/ParseJobStart.hpp"
 #include "http/RequestUtils.hpp"
 #include "http/Validation.hpp"
+#include "modules/freelance/data/DealRepository.hpp"
 #include "modules/goals/data/GoalRepository.hpp"
-#include "modules/practice/data/DealRepository.hpp"
 #include "modules/tasks/data/Errors.hpp"
 #include "modules/tasks/data/InboxRepository.hpp"
 #include "modules/tasks/data/ParseJobRepository.hpp"
@@ -210,7 +210,7 @@ void project_link_fields(Validation::Errors& errs, const json& body, const std::
     Links::project(errs, body, owner);
 }
 
-/// The deal link: a deal of the caller's practice (a next step of it), or null to unlink.
+/// The deal link: a deal of the caller's freelance (a next step of it), or null to unlink.
 void deal_link_fields(Validation::Errors& errs, const json& body, const std::string& owner) {
     if (!body.contains("deal_id") || body["deal_id"].is_null()) {
         return;

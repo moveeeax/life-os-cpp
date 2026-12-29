@@ -1,6 +1,6 @@
 /**
  * @file MeasurementsController.hpp
- * @brief /api/v1/fitness/measurements: girths measured by hand (waist, chest,
+ * @brief /api/v1/health/metrics/measurements: girths measured by hand (waist, chest,
  *        hips, neck, arm, thigh, in cm) for the Body section.
  *
  * The routes sit under the fitness module because Body is its section: the
@@ -27,10 +27,10 @@ using namespace drogon;
 class MeasurementsController : public HttpController<MeasurementsController> {
 public:
     METHOD_LIST_BEGIN
-    ADD_METHOD_TO(MeasurementsController::list, "/api/v1/fitness/measurements", Get);
-    ADD_METHOD_TO(MeasurementsController::create, "/api/v1/fitness/measurements", Post);
-    ADD_METHOD_TO(MeasurementsController::update, "/api/v1/fitness/measurements/{id}", Patch);
-    ADD_METHOD_TO(MeasurementsController::remove, "/api/v1/fitness/measurements/{id}", Delete);
+    ADD_METHOD_TO(MeasurementsController::list, "/api/v1/health/metrics/measurements", Get);
+    ADD_METHOD_TO(MeasurementsController::create, "/api/v1/health/metrics/measurements", Post);
+    ADD_METHOD_TO(MeasurementsController::update, "/api/v1/health/metrics/measurements/{id}", Patch);
+    ADD_METHOD_TO(MeasurementsController::remove, "/api/v1/health/metrics/measurements/{id}", Delete);
     METHOD_LIST_END
 
     using Callback = std::function<void(const HttpResponsePtr&)>;

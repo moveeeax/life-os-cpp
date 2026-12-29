@@ -5,7 +5,7 @@
  *        topic, tag and project filters with the facets, a project or task link
  *        of the caller only, private for now, owner scope, a deleted project
  *        leaving its notes unlinked, the day a note is about ordering the
- *        list and bounding it with from and to, and a deal of the practice
+ *        list and bounding it with from and to, and a deal of the freelance
  *        linked, filtered on and unlinked when the deal goes.
  */
 
@@ -22,8 +22,8 @@
 #include <nlohmann/json.hpp>
 
 #include "account/model/Role.hpp"
+#include "modules/freelance/api/FreelanceController.hpp"
 #include "modules/notes/api/NotesController.hpp"
-#include "modules/practice/api/PracticeController.hpp"
 #include "modules/tasks/api/ProjectsController.hpp"
 #include "modules/tasks/api/TasksController.hpp"
 #include "platform/database/Database.hpp"
@@ -51,13 +51,13 @@ protected:
     Api::NotesController c;
     Api::ProjectsController projects;
     Api::TasksController tasks;
-    Api::PracticeController practice;
+    Api::FreelanceController freelance;
 
     std::string config_file_name() const override { return "notes_api_test_config.json"; }
     void config_overrides(nlohmann::json& cfg) override {
         cfg["notes"]["enabled"] = true;
         cfg["tasks"]["enabled"] = true;
-        cfg["practice"]["enabled"] = true;
+        cfg["freelance"]["enabled"] = true;
     }
 
     void SetUp() override {
@@ -331,15 +331,15 @@ TEST_F(NotesApiTest, FromAndToFilterOnTheDate) {
     }
 }
 
-// A note can be about a deal of the caller's practice; deleting the deal leaves the note, unlinked.
+// A note can be about a deal of the caller's freelance; deleting the deal leaves the note, unlinked.
 TEST_F(NotesApiTest, ANoteLinksADealOfTheCaller) {
     const auto deal_of = [&](const char* who, const char* title) {
         auto cl = call(
-            who, Post, json{{"name", "Acme"}}, [&](auto req, auto cb) { practice.createClient(req, std::move(cb)); });
+            who, Post, json{{"name", "Acme"}}, [&](auto req, auto cb) { freelance.createClient(req, std::move(cb)); });
         EXPECT_EQ(cl->statusCode(), k201Created) << std::string(cl->body());
         auto d =
             call(who, Post, json{{"client_id", body_of(cl)["data"]["id"]}, {"title", title}}, [&](auto req, auto cb) {
-                practice.createDeal(req, std::move(cb));
+                freelance.createDeal(req, std::move(cb));
             });
         EXPECT_EQ(d->statusCode(), k201Created) << std::string(d->body());
         return body_of(d)["data"]["id"].get<std::string>();
@@ -384,7 +384,7 @@ TEST_F(NotesApiTest, ANoteLinksADealOfTheCaller) {
     EXPECT_EQ(body_of(relinked)["data"]["deal_id"], site);
 
     auto gone =
-        call(kAnna, Delete, json::object(), [&](auto req, auto cb) { practice.deleteDeal(req, std::move(cb), site); });
+        call(kAnna, Delete, json::object(), [&](auto req, auto cb) { freelance.deleteDeal(req, std::move(cb), site); });
     ASSERT_EQ(gone->statusCode(), k204NoContent) << std::string(gone->body());
     auto left = call(kAnna, Get, json::object(), [&](auto req, auto cb) { c.getNote(req, std::move(cb), id); });
     ASSERT_EQ(left->statusCode(), k200OK);

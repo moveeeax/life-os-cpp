@@ -614,7 +614,7 @@ TEST_F(DataApiTest, SummaryCarriesTheStepsGoal) {
         controller.summary(ranged("2026-09-21", "2026-09-21"), [&](const HttpResponsePtr& r) { resp = r; });
         EXPECT_NE(resp, nullptr);
         EXPECT_EQ(resp->statusCode(), k200OK) << resp->body();
-        TestHelpers::expect_2xx_matches_schema(resp, "GET", "/api/v1/fitness/summary");
+        TestHelpers::expect_2xx_matches_schema(resp, "GET", "/api/v1/health/metrics/summary");
         return body_of(resp)["steps_goal"];
     };
     EXPECT_EQ(goal(), 8000) << "the default while unset";

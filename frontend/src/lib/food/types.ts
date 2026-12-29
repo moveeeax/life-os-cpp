@@ -1,4 +1,4 @@
-// Row and input shapes of /api/v1/food/*, straight from the OpenAPI spec.
+// Row and input shapes of /api/v1/health/nutrition/*, straight from the OpenAPI spec.
 import type { components } from '@/lib/api/schema.gen';
 
 type S = components['schemas'];

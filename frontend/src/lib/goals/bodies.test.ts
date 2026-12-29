@@ -43,7 +43,7 @@ describe('goalBody', () => {
   });
   it('a number goal sends the series it follows, and none for manual check-ins', () => {
     const f = { ...base, kind: 'number' as const, from: '92', to: '85', unit: 'kg', count: '' };
-    expect(goalBody({ ...f, source: 'fitness:weight' }).source).toBe('fitness:weight');
+    expect(goalBody({ ...f, source: 'fitness:weight' })).not.toHaveProperty('source');
     expect(goalBody({ ...f, source: null })).not.toHaveProperty('source');
     expect(
       goalBody({ ...base, kind: 'count', from: '', to: '', unit: '', count: '3', source: 'x:y' }),

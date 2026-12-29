@@ -1,31 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 
 import { useToast } from '@/components/ui/toaster';
 import { useLogout } from '@/hooks/useAuthMutations';
 import { useHideNumbers } from '@/hooks/useHideNumbers';
 import { useMe } from '@/hooks/useMe';
-import { useNowSettings } from '@/hooks/useNow';
 import { useWalletSummary } from '@/hooks/useWallet';
 import { Permission, userCan } from '@/lib/auth/permissions';
-import { REVIEW_EVENT } from '@/lib/now/act';
 
-import { ArrangeSheet } from './ArrangeSheet';
-
-/** The account on the right of the bar: Arrange and the weekly review (on Now), Account, Admin, Billing, Sign out. */
+/** The account on the right of the bar: Account, Admin, Billing, Sign out. */
 export function GlassAccountMenu() {
   const user = useMe().data ?? null;
   const logout = useLogout();
   const toast = useToast();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const [arranging, setArranging] = useState(false);
   // Also here, because on a phone the fixed pill is hidden (it sat over the
   // last row of every long list).
   const [hidden, setHidden] = useHideNumbers();
-  // Arrange belongs to Now: the weather city and the corners of that page.
-  const onNow = useLocation().pathname === '/now';
-  const settings = useNowSettings(onNow && user ? user.id : null);
   // Billing shows only when the server has it on (the wallet answers).
   const billingOn = useWalletSummary(user !== null).isSuccess;
   const ref = useRef<HTMLDivElement>(null);
@@ -85,28 +77,6 @@ export function GlassAccountMenu() {
       {open && (
         <div id="glass-account-menu" className="g-menu">
           <div className="g-who">{user.email}</div>
-          {onNow && settings.data && (
-            <button
-              type="button"
-              onClick={() => {
-                setOpen(false);
-                setArranging(true);
-              }}
-            >
-              Arrange Now
-            </button>
-          )}
-          {onNow && (
-            <button
-              type="button"
-              onClick={() => {
-                setOpen(false);
-                window.dispatchEvent(new Event(REVIEW_EVENT));
-              }}
-            >
-              Weekly review
-            </button>
-          )}
           <Link to="/account" onClick={() => setOpen(false)}>
             Account
           </Link>
@@ -127,9 +97,6 @@ export function GlassAccountMenu() {
             Sign out
           </button>
         </div>
-      )}
-      {arranging && settings.data && (
-        <ArrangeSheet settings={settings.data} onClose={() => setArranging(false)} />
       )}
     </div>
   );

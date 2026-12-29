@@ -10,6 +10,33 @@ export function browserStore(): Storage | undefined {
   }
 }
 
+/** A store whose keys can be walked and removed (localStorage). */
+export interface ListableStore {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  readonly length: number;
+  key(index: number): string | null;
+  removeItem(key: string): void;
+}
+
+/** Every key of @p store whose name matches @p test; [] when it cannot be read. */
+export function keysWhere(
+  test: (key: string) => boolean,
+  store: ListableStore | undefined = browserStore(),
+): string[] {
+  const out: string[] = [];
+  try {
+    if (!store) return out;
+    for (let i = 0; i < store.length; i++) {
+      const k = store.key(i);
+      if (k !== null && test(k)) out.push(k);
+    }
+  } catch {
+    // A blocked storage has nothing to walk.
+  }
+  return out;
+}
+
 /**
  * The JSON value kept under @p key, or @p fallback when it is absent, does
  * not parse or the storage is blocked. The value is not checked against T.

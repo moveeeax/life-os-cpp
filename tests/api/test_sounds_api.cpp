@@ -18,8 +18,8 @@
 
 #include <nlohmann/json.hpp>
 
+#include "account/media/api/SoundsController.hpp"
 #include "account/model/Role.hpp"
-#include "modules/now/api/SoundsController.hpp"
 #include "platform/database/Database.hpp"
 #include "platform/storage/ObjectStore.hpp"
 #include "test_helpers.hpp"
@@ -97,14 +97,13 @@ protected:
     FakeStore store;
 
     std::string config_file_name() const override { return "sounds_api_test_config.json"; }
-    void config_overrides(nlohmann::json& cfg) override { cfg["now"]["enabled"] = true; }
 
     void SetUp() override {
         TestHelpers::CoreBackedTest::SetUp();
         if (::testing::Test::IsSkipped())
             return;
         Database::get().execute_write([](auto& txn) {
-            txn.exec("TRUNCATE TABLE sounds");
+            txn.exec("TRUNCATE TABLE sounds CASCADE");
             return true;
         });
         Storage::install_object_store_for_testing(&store);

@@ -25,7 +25,7 @@ Feature modules are compiled in always and switched at runtime. Each has a
 config (`<name>.enabled`, env `<NAME>_ENABLED`, default off): `billing`,
 `fitness`, `workout`, `food`, `money`, `tasks`, `goals`, `now` (the Now
 screen, with the wallpaper and sound library behind it), `travel`, `habits`,
-`notes`, `practice`, `medical` and `github`. Projects and learning have no switch of their own: projects
+`notes`, `freelance`, `medical` and `github`. Projects and learning have no switch of their own: projects
 (courses are projects of kind course) are part of `tasks`. A disabled module
 answers 404 from its handlers. There are no plugins, no `dlopen`, no per-feature deployables.
 A single program keeps one init/shutdown lifecycle, whole-program sanitizers
@@ -117,12 +117,6 @@ the include graph (`docs/module-deps.txt`):
   `register_jobs()` once at worker startup; a new module's handlers are one
   more call there. `scripts/new-job.sh <module> <job-type>` scaffolds a
   handler in this shape.
-- `src/<module>/now/Digest.hpp`: the module's part of the Now screen's
-  digest, one function (`<Module>::digest(owner, day, ...)`) returning the
-  JSON block of `GET /api/v1/today`. `modules/now/api/TodayController.cpp` calls these
-  facades and `Now::Today::assemble()`; it composes no module's repositories
-  itself. The block shapes (`Now::Today::tasks_block` and the others) stay
-  in `src/modules/now/domain/Today.hpp`, the words of the Now screen.
 - `src/api/<Module>Controller.hpp` + `.cpp`: the routes (declarations in the
   header, bodies in the `.cpp`).
 

@@ -4,7 +4,7 @@ import { Shield, ScrollText } from 'lucide-react';
 
 import { Permission } from '@/lib/auth/permissions';
 
-import { LoginRedirect, RootPage } from '@/pages/Root';
+import { LoginRedirect, PracticeRedirect, RootPage } from '@/pages/Root';
 
 /**
  * React.lazy over a page's named export: lazy needs a module with a `default`
@@ -88,7 +88,6 @@ const TasksLaterPage = lazyPage(() => import('@/pages/tasks/Later'), 'TasksLater
 const TasksInboxPage = lazyPage(() => import('@/pages/tasks/Inbox'), 'TasksInboxPage');
 const TasksProjectsPage = lazyPage(() => import('@/pages/tasks/Projects'), 'TasksProjectsPage');
 const TasksProjectPage = lazyPage(() => import('@/pages/tasks/Project'), 'TasksProjectPage');
-const NowPage = lazyPage(() => import('@/pages/now/Now'), 'NowPage');
 const GoalsPage = lazyPage(() => import('@/pages/goals/Goals'), 'GoalsPage');
 const HabitsTodayPage = lazyPage(() => import('@/pages/habits/Today'), 'HabitsTodayPage');
 const HabitsWeekPage = lazyPage(() => import('@/pages/habits/Week'), 'HabitsWeekPage');
@@ -98,13 +97,16 @@ const LearningPage = lazyPage(() => import('@/pages/learning/List'), 'LearningPa
 const LearningCoursePage = lazyPage(() => import('@/pages/learning/Course'), 'LearningCoursePage');
 const NotesPage = lazyPage(() => import('@/pages/notes/List'), 'NotesPage');
 const NoteEditorPage = lazyPage(() => import('@/pages/notes/Editor'), 'NoteEditorPage');
-const PracticeDealsPage = lazyPage(() => import('@/pages/practice/Deals'), 'PracticeDealsPage');
-const PracticeMoneyPage = lazyPage(() => import('@/pages/practice/Money'), 'PracticeMoneyPage');
-const PracticeMonthsPage = lazyPage(() => import('@/pages/practice/Months'), 'PracticeMonthsPage');
-const PracticeMonthPage = lazyPage(() => import('@/pages/practice/Month'), 'PracticeMonthPage');
-const PracticeClientsPage = lazyPage(
-  () => import('@/pages/practice/Clients'),
-  'PracticeClientsPage',
+const FreelanceDealsPage = lazyPage(() => import('@/pages/freelance/Deals'), 'FreelanceDealsPage');
+const FreelanceMoneyPage = lazyPage(() => import('@/pages/freelance/Money'), 'FreelanceMoneyPage');
+const FreelanceMonthsPage = lazyPage(
+  () => import('@/pages/freelance/Months'),
+  'FreelanceMonthsPage',
+);
+const FreelanceMonthPage = lazyPage(() => import('@/pages/freelance/Month'), 'FreelanceMonthPage');
+const FreelanceClientsPage = lazyPage(
+  () => import('@/pages/freelance/Clients'),
+  'FreelanceClientsPage',
 );
 const GithubAttentionPage = lazyPage(() => import('@/pages/github/List'), 'GithubAttentionPage');
 const GithubAllPage = lazyPage(() => import('@/pages/github/List'), 'GithubAllPage');
@@ -243,8 +245,9 @@ export const routes: RouteEntry[] = [
   // Sections of the dashboard. A section checks its own permission and shows
   // a "no access" card: the guards' permission fallback is `/`, which would
   // bounce a signed-in user straight back here.
-  // Now: the landing screen of the glass shell (DASHBOARD_HOME).
-  shell('/now', <NowPage />),
+  // Releases before 2.0.0 had the Now screen here and Freelance under /practice.
+  shell('/now', <Navigate to="/tasks" replace />),
+  shell('/practice/*', <PracticeRedirect />),
   shell('/health', <HealthPage />),
   // The medical archive: tabs of Body; the medical module switch is the only gate.
   shell('/health/records', <MedicalRecordsPage />),
@@ -296,12 +299,12 @@ export const routes: RouteEntry[] = [
   shell('/notes', <NotesPage />),
   shell('/notes/:id', <NoteEditorPage />),
 
-  // ── Practice — any confirmed user; the module switch is the only gate ────
-  shell('/practice', <PracticeDealsPage />),
-  shell('/practice/money', <PracticeMoneyPage />),
-  shell('/practice/months', <PracticeMonthsPage />),
-  shell('/practice/months/:month', <PracticeMonthPage />),
-  shell('/practice/clients', <PracticeClientsPage />),
+  // ── Freelance — any confirmed user; the module switch is the only gate ────
+  shell('/freelance', <FreelanceDealsPage />),
+  shell('/freelance/money', <FreelanceMoneyPage />),
+  shell('/freelance/months', <FreelanceMonthsPage />),
+  shell('/freelance/months/:month', <FreelanceMonthPage />),
+  shell('/freelance/clients', <FreelanceClientsPage />),
 
   // ── GitHub — any confirmed user; the module switch is the only gate ──────
   shell('/github', <GithubAttentionPage />),

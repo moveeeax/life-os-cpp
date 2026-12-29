@@ -9,8 +9,6 @@ import {
   habitsZone,
 } from '@/hooks/useHabits';
 import { useErrorToast } from '@/hooks/useErrorToast';
-import { useMe } from '@/hooks/useMe';
-import { useNowSettings } from '@/hooks/useNow';
 import {
   addDays,
   dayCount,
@@ -28,10 +26,8 @@ import {
   type Habit,
   type HabitDays,
 } from '@/lib/habits';
-import { cleanCorners, isPlaced, localDate, withChip } from '@/lib/now';
-import { ArrangeSheet } from '@/shell/ArrangeSheet';
-import { useGlassNav } from '@/shell/useGlassNav';
-import { Banner, Group, Num, Row } from '@/shell/kit';
+import { todayLocal } from '@/lib/dates';
+import { Group, Num, Row } from '@/shell/kit';
 
 import { AddSheet } from './AddSheet';
 import { HabitSheet } from './HabitSheet';
@@ -40,7 +36,6 @@ import { HabitsFrame, LoadError, Numbered, Placeholder, Tick } from './frame';
 
 /** The value on the right of a row: the source's value today, or the week's count. */
 function RightOf({ h, today }: { h: HabitDays; today: string }) {
-  if (h.no_data) return <span className="k-muted">no data</span>;
   if (h.schedule === 'weekly') {
     return (
       <span>
@@ -213,33 +208,9 @@ function Archived() {
   );
 }
 
-/** "Habits is not on Now yet": opens Arrange with the plate placed. */
-function ShowOnNow() {
-  const me = useMe().data ?? null;
-  const nav = useGlassNav();
-  const settings = useNowSettings(nav.nowOn === false ? null : (me?.id ?? null));
-  const [arranging, setArranging] = useState(false);
-  if (!settings.data || isPlaced(cleanCorners(settings.data.corners), 'habits')) return null;
-  const placed = withChip(cleanCorners(settings.data.corners), 'habits');
-  return (
-    <>
-      <Banner action="Show on Now" onAction={() => setArranging(true)}>
-        Habits is not on Now yet
-      </Banner>
-      {arranging && (
-        <ArrangeSheet
-          settings={settings.data}
-          initialCorners={placed}
-          onClose={() => setArranging(false)}
-        />
-      )}
-    </>
-  );
-}
-
 /** Today's habits: every day, then this week; a row opens to its streak and last 30 days. */
 export function HabitsTodayPage() {
-  const today = localDate(new Date(), habitsZone());
+  const today = todayLocal(habitsZone());
   const q = useHabitDays(addDays(today, -29), today);
   const archive = useArchiveHabit();
   useErrorToast(archive.error);
@@ -276,7 +247,6 @@ export function HabitsTodayPage() {
         </>
       }
     >
-      <ShowOnNow />
       <MoodToday today={day} />
       {q.isPending ? (
         <Placeholder />

@@ -32,15 +32,13 @@ export function AboutPage() {
           <p>
             Life OS keeps your day in one place: tasks, notes, goals, habits, food, workouts, sleep
             and activity from a linked Mi band, money across currencies, trips and the days spent in
-            each country. Its Now screen shows the time, today's focus and a ribbon of the day.
+            each country.
           </p>
           <Section title="Google Calendar">
             <p>
-              When you connect your Google Calendar in Account, Life OS reads the events of your
-              primary calendar to draw them on the day ribbon of the Now screen and to find free
-              time for a focus block. It adds, moves or removes an event only when you press a
-              button for it. You can disconnect at any time; the access is then revoked and the
-              stored token deleted.
+              When you connect your Google Calendar in Account, Life OS can read the events of your
+              primary calendar, and adds, moves or removes an event only at your request. You can
+              disconnect at any time; the access is then revoked and the stored token deleted.
             </p>
           </Section>
           <Section title="Your data">

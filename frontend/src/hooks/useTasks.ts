@@ -5,7 +5,7 @@ import { useBatchMutation } from '@/hooks/useBatchMutation';
 import { useParseJob } from '@/hooks/useParseJob';
 import { todayLocal } from '@/lib/dates';
 import { api } from '@/lib/api/client';
-import { NOW_RIBBON, qk } from '@/lib/api/queryKeys';
+import { qk } from '@/lib/api/queryKeys';
 import type { ResponseOf } from '@/lib/api/types';
 import {
   localZone,
@@ -22,18 +22,9 @@ import {
 // path templates); the response types come from the same OpenAPI schemas.
 const BASE = '/api/v1/tasks';
 
-/**
- * Every write invalidates the whole section (the agenda, the lists and the
- * inbox move together), the goals, whose progress counts their tasks, and the
- * day's digest of Now, whose corners list them.
- */
+/** A task write moves the section and what counts tasks. */
 // A task write also moves a trip's packing.
-export const TASK_WRITES = [
-  qk.tasks.all(),
-  qk.goals.all(),
-  ...NOW_RIBBON,
-  qk.travel.all(),
-] as const;
+export const TASK_WRITES = [qk.tasks.all(), qk.goals.all(), qk.travel.all()] as const;
 const ALL = TASK_WRITES;
 
 export const TASKS_PARSE_POLL_MS = 1500;

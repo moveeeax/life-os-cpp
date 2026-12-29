@@ -19,7 +19,7 @@ import {
   type HabitDays,
   type MoodCheckin,
 } from '@/lib/habits';
-import { localDate } from '@/lib/now';
+import { todayLocal } from '@/lib/dates';
 import { Num } from '@/shell/kit';
 
 import { HabitsFrame, LoadError, Placeholder } from './frame';
@@ -67,9 +67,7 @@ function WeekLine({ h, monday, today }: { h: HabitDays; monday: string; today: s
         />
       ))}
       <span className="h-end">
-        {h.no_data ? (
-          <span className="k-muted">no data</span>
-        ) : h.schedule === 'weekly' ? (
+        {h.schedule === 'weekly' ? (
           <>
             <Num>{h.week_done ?? 0}</Num> of <Num>{h.per_week ?? 1}</Num>
           </>
@@ -132,7 +130,7 @@ function MoodLine({
 
 /** One line of seven days per habit; a click on a past day ticks it by hand. */
 export function HabitsWeekPage() {
-  const today = localDate(new Date(), habitsZone());
+  const today = todayLocal(habitsZone());
   const thisMonday = mondayOf(today);
   const [monday, setMonday] = useState(thisMonday);
   const q = useHabitDays(monday, addDays(monday, 6));

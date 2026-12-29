@@ -19,7 +19,7 @@ export interface GoalFormValues {
   to: string;
   unit: string;
   count: string;
-  /** A number goal: the catalog id it follows, null for check-ins alone. */
+  /** A number goal: a source stored before 2.0.0, null for check-ins alone. */
   source?: string | null;
 }
 
@@ -34,7 +34,6 @@ export function goalBody(i: GoalFormValues & { today: string }): GoalInput {
   };
   if (i.kind === 'number') {
     Object.assign(body, { start_value: num(i.from), target_value: num(i.to), unit: i.unit.trim() });
-    if (i.source) body.source = i.source;
   }
   if (i.kind === 'count') body.target_count = num(i.count);
   return body;

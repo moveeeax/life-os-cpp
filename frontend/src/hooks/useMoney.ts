@@ -12,7 +12,7 @@ import { useBatchMutation } from '@/hooks/useBatchMutation';
 import { useParseJob } from '@/hooks/useParseJob';
 import { shiftDays } from '@/lib/dates';
 import { api } from '@/lib/api/client';
-import { NOW_DIGEST, qk } from '@/lib/api/queryKeys';
+import { qk } from '@/lib/api/queryKeys';
 import type { components } from '@/lib/api/schema.gen';
 import { isDay, type AcceptLine } from '@/lib/ledger';
 import type {
@@ -48,10 +48,10 @@ const BASE = '/api/v1/money';
 
 /**
  * A write to the setup (accounts, categories, currencies, merchants, settings)
- * invalidates the whole section and Now's digest: names and scales show up
+ * invalidates the whole section: names and scales show up
  * everywhere.
  */
-export const MONEY_WRITES = [qk.money.all(), ...NOW_DIGEST] as const;
+export const MONEY_WRITES = [qk.money.all()] as const;
 const ALL = MONEY_WRITES;
 
 const part = (name: string) => ['money', name] as const;
@@ -59,7 +59,7 @@ const part = (name: string) => ['money', name] as const;
 /**
  * A ledger row write (create, edit, delete, confirm, accept) touches the rows,
  * the inbox, the balances (accounts carry theirs), the reports, the summary,
- * the merchant memory and Now; not transfers, currencies or categories.
+ * the merchant memory; not transfers, currencies or categories.
  */
 export const ROW_WRITES = [
   part('transactions'),
@@ -72,7 +72,6 @@ export const ROW_WRITES = [
   part('summary'),
   part('merchants'),
   part('merchant-memory'),
-  ...NOW_DIGEST,
 ] as const;
 
 /** A transfer moves balances and the summary; the rows and the reports do not count it. */
@@ -81,7 +80,6 @@ export const TRANSFER_WRITES = [
   part('balances'),
   part('accounts'),
   part('summary'),
-  ...NOW_DIGEST,
 ] as const;
 
 /**

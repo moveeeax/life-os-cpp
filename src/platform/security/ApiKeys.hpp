@@ -164,7 +164,7 @@ inline bool path_allows_key(std::string_view path) {
 /**
  * @brief Whether a key of scope "read" may make this request: the safe
  *        methods only, and never a GET that writes. One does: a step of the
- *        Mi account link (/fitness/account/link/{id}) completes the link and
+ *        Mi account link (/health/metrics/account/link/{id}) completes the link and
  *        enqueues a sync. A read key that tries to write is answered 403
  *        key_read_only by the middleware before any handler runs.
  */
@@ -173,8 +173,8 @@ inline bool read_key_allows(drogon::HttpMethod method, std::string_view path) {
         return false;
     const auto segs = detail::canonical_segments(path);
     const auto has = [&](std::size_t i, std::string_view v) { return i < segs.size() && segs[i] == v; };
-    for (std::size_t i = 0; i + 2 < segs.size(); ++i)
-        if (has(i, "fitness") && has(i + 1, "account") && has(i + 2, "link"))
+    for (std::size_t i = 0; i + 3 < segs.size(); ++i)
+        if (has(i, "health") && has(i + 1, "metrics") && has(i + 2, "account") && has(i + 3, "link"))
             return false;
     return true;
 }

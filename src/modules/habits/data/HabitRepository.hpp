@@ -1,7 +1,6 @@
 /**
  * @file HabitRepository.hpp
  * @brief habits and habit_checks: the owner's habits and their manual ticks.
- *        The series a sourced habit reads come from repositories/metrics.
  *        Every statement filters by owner; a habit of another owner is not
  *        found.
  */
@@ -52,7 +51,7 @@ public:
         std::optional<int> per_week;
         std::optional<double> goal;
         std::string unit;
-        std::string source;                  // manual | a catalog id (modules/metrics/domain/Catalog.hpp), canonical
+        std::string source;                  // manual, or the source the row already stores
         std::optional<double> target;        // manual only: the amount a day must reach
         std::string direction = "at_least";  // at_least | at_most
     };

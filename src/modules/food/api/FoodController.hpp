@@ -25,31 +25,31 @@ using namespace drogon;
 class FoodController : public HttpController<FoodController> {
 public:
     METHOD_LIST_BEGIN
-    ADD_METHOD_TO(FoodController::getGoals, "/api/v1/food/goals", Get);
-    ADD_METHOD_TO(FoodController::putGoals, "/api/v1/food/goals", Put);
-    ADD_METHOD_TO(FoodController::listItems, "/api/v1/food/items", Get);
-    ADD_METHOD_TO(FoodController::createItem, "/api/v1/food/items", Post);
-    ADD_METHOD_TO(FoodController::itemFromOff, "/api/v1/food/items/from-off", Post);
-    ADD_METHOD_TO(FoodController::updateItem, "/api/v1/food/items/{id}", Patch);
-    ADD_METHOD_TO(FoodController::deleteItem, "/api/v1/food/items/{id}", Delete);
-    ADD_METHOD_TO(FoodController::recentItems, "/api/v1/food/recent", Get);
-    ADD_METHOD_TO(FoodController::offSearch, "/api/v1/food/off/search", Get);
-    ADD_METHOD_TO(FoodController::day, "/api/v1/food/day", Get);
-    ADD_METHOD_TO(FoodController::week, "/api/v1/food/week", Get);
-    ADD_METHOD_TO(FoodController::createEntry, "/api/v1/food/entries", Post);
-    ADD_METHOD_TO(FoodController::createEntries, "/api/v1/food/entries/batch", Post);
-    ADD_METHOD_TO(FoodController::updateEntry, "/api/v1/food/entries/{id}", Patch);
-    ADD_METHOD_TO(FoodController::deleteEntry, "/api/v1/food/entries/{id}", Delete);
-    ADD_METHOD_TO(FoodController::parseStart, "/api/v1/food/parse", Post);
-    ADD_METHOD_TO(FoodController::parseStatus, "/api/v1/food/parse/{id}", Get);
-    ADD_METHOD_TO(FoodController::water, "/api/v1/food/water", Get);
-    ADD_METHOD_TO(FoodController::addWater, "/api/v1/food/water", Post);
-    ADD_METHOD_TO(FoodController::waterGoal, "/api/v1/food/water/goal", Put);
-    ADD_METHOD_TO(FoodController::plan, "/api/v1/food/plan", Get);
-    ADD_METHOD_TO(FoodController::putPlan, "/api/v1/food/plan", Put);
-    ADD_METHOD_TO(FoodController::deletePlan, "/api/v1/food/plan", Delete);
-    ADD_METHOD_TO(FoodController::planTemplates, "/api/v1/food/plan/template", Get);
-    ADD_METHOD_TO(FoodController::putPlanTemplate, "/api/v1/food/plan/template", Put);
+    ADD_METHOD_TO(FoodController::getGoals, "/api/v1/health/nutrition/goals", Get);
+    ADD_METHOD_TO(FoodController::putGoals, "/api/v1/health/nutrition/goals", Put);
+    ADD_METHOD_TO(FoodController::listItems, "/api/v1/health/nutrition/items", Get);
+    ADD_METHOD_TO(FoodController::createItem, "/api/v1/health/nutrition/items", Post);
+    ADD_METHOD_TO(FoodController::itemFromOff, "/api/v1/health/nutrition/items/from-off", Post);
+    ADD_METHOD_TO(FoodController::updateItem, "/api/v1/health/nutrition/items/{id}", Patch);
+    ADD_METHOD_TO(FoodController::deleteItem, "/api/v1/health/nutrition/items/{id}", Delete);
+    ADD_METHOD_TO(FoodController::recentItems, "/api/v1/health/nutrition/recent", Get);
+    ADD_METHOD_TO(FoodController::offSearch, "/api/v1/health/nutrition/off/search", Get);
+    ADD_METHOD_TO(FoodController::day, "/api/v1/health/nutrition/day", Get);
+    ADD_METHOD_TO(FoodController::week, "/api/v1/health/nutrition/week", Get);
+    ADD_METHOD_TO(FoodController::createEntry, "/api/v1/health/nutrition/entries", Post);
+    ADD_METHOD_TO(FoodController::createEntries, "/api/v1/health/nutrition/entries/batch", Post);
+    ADD_METHOD_TO(FoodController::updateEntry, "/api/v1/health/nutrition/entries/{id}", Patch);
+    ADD_METHOD_TO(FoodController::deleteEntry, "/api/v1/health/nutrition/entries/{id}", Delete);
+    ADD_METHOD_TO(FoodController::parseStart, "/api/v1/health/nutrition/parse", Post);
+    ADD_METHOD_TO(FoodController::parseStatus, "/api/v1/health/nutrition/parse/{id}", Get);
+    ADD_METHOD_TO(FoodController::water, "/api/v1/health/nutrition/water", Get);
+    ADD_METHOD_TO(FoodController::addWater, "/api/v1/health/nutrition/water", Post);
+    ADD_METHOD_TO(FoodController::waterGoal, "/api/v1/health/nutrition/water/goal", Put);
+    ADD_METHOD_TO(FoodController::plan, "/api/v1/health/nutrition/plan", Get);
+    ADD_METHOD_TO(FoodController::putPlan, "/api/v1/health/nutrition/plan", Put);
+    ADD_METHOD_TO(FoodController::deletePlan, "/api/v1/health/nutrition/plan", Delete);
+    ADD_METHOD_TO(FoodController::planTemplates, "/api/v1/health/nutrition/plan/template", Get);
+    ADD_METHOD_TO(FoodController::putPlanTemplate, "/api/v1/health/nutrition/plan/template", Put);
     METHOD_LIST_END
 
     using Callback = std::function<void(const HttpResponsePtr&)>;

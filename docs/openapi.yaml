@@ -10,9 +10,8 @@ info:
     (PayPal top-ups into a credit wallet, `/api/v1/billing` and
     `/api/v1/admin/billing`); and the life modules, each behind its own
     switch and answering 404 while off: fitness (Mi Fitness sync), workout,
-    food, money, tasks with projects, goals, now (`/api/v1/today`, wallpapers,
-    sounds), travel, habits, notes and practice. Every route except the probes is under
-    sounds), travel, habits, notes and medical (with the private files of its
+    food, money, tasks with projects, goals, travel, habits, notes, freelance
+    and medical (with the private files of its
     records and of travel documents under `/api/v1/files`) and github (the
     repositories of a linked GitHub account, under `/api/v1/github`). Every route except the probes is under
     `/api/v1`. Authentication is a JWT bearer, an API key (`X-API-Key`) or the
@@ -74,6 +73,13 @@ components:
         pattern: '^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$'
 
   schemas:
+    Preferences:
+      type: object
+      required: [wallpaper_desktop_id, wallpaper_phone_id, sound_id]
+      properties:
+        wallpaper_desktop_id: { type: [string, 'null'], format: uuid }
+        wallpaper_phone_id: { type: [string, 'null'], format: uuid }
+        sound_id: { type: [string, 'null'], format: uuid }
     GoalKind:
       type: string
       enum: [number, steps, count, binary]
@@ -116,7 +122,7 @@ components:
         target_value: { type: [number, 'null'] }
         target_count: { type: [integer, 'null'] }
         result: { type: [string, 'null'], enum: [pass, fail, null] }
-        source: { type: [string, 'null'], description: 'A number goal only: the id of the metrics catalog series it follows (GET /api/v1/metrics), null when fed by check-ins alone. A series that adds up by day (reduce sum or count: steps, income, tasks done) counts as its running total from start_date on top of start_value; any other series counts its day value' }
+        source: { type: [string, 'null'], description: 'A number goal only: a metric source stored before 2.0.0, null when there is none. Sources are not read for now, progress comes from check-ins' }
         source_why:
           type: [string, 'null']
           enum: [module_off, no_permission, not_linked, not_yours, null]
@@ -149,7 +155,7 @@ components:
         start_value: { type: number }
         target_value: { type: number }
         target_count: { type: integer, minimum: 1, maximum: 10000 }
-        source: { type: [string, 'null'], description: 'A number goal only: an id of the metrics catalog (GET /api/v1/metrics); stored canonical; 400 not_yours when it names a currency, category or habit not the caller''s' }
+        source: { type: [string, 'null'], description: 'A number goal only: null, no new source is taken' }
     GoalPatch:
       type: object
       properties:
@@ -163,7 +169,7 @@ components:
         target_value: { type: number }
         target_count: { type: integer, minimum: 1, maximum: 10000 }
         result: { type: string, enum: [pass, fail] }
-        source: { type: [string, 'null'], description: 'A number goal only: an id of the metrics catalog, or null to go back to check-ins alone' }
+        source: { type: [string, 'null'], description: 'A number goal only: null drops a stored source, the stored value is accepted unchanged' }
     GoalCheckin:
       type: object
       required: [id, date, value, note]
@@ -242,24 +248,6 @@ components:
           type: object
           description: Headers the PUT must carry exactly as given
           additionalProperties: { type: string }
-    Focus:
-      type: object
-      required: [date, kind, ref_id, text, done, missing]
-      properties:
-        date: { type: string, format: date }
-        kind: { type: string, enum: [task, goal, text] }
-        ref_id: { type: [string, 'null'], format: uuid }
-        text: { type: string, description: 'The typed text, or the title of the task or goal when it was chosen' }
-        done: { type: boolean }
-        missing: { type: boolean, description: The task or goal is gone }
-    FocusInput:
-      type: object
-      required: [date, kind]
-      properties:
-        date: { type: string, format: date }
-        kind: { type: string, enum: [task, goal, text] }
-        ref_id: { type: string, format: uuid, description: 'Required for task and goal, refused for text' }
-        text: { type: string, minLength: 1, maxLength: 200, description: 'Required for text; ignored for task and goal (the title is copied)' }
     Habit:
       type: object
       required: [id, name, schedule, per_week, goal, unit, source, direction, target, position, archived_at, created_at]
@@ -268,9 +256,9 @@ components:
         name: { type: string }
         schedule: { type: string, enum: [daily, weekly] }
         per_week: { type: [integer, 'null'], minimum: 1, maximum: 7 }
-        goal: { type: [number, 'null'], description: 'In the unit of the source series (GET /api/v1/metrics: hours for fitness:sleep, the currency for money); shown only for manual. Null on a presence source: any value of the day counts' }
+        goal: { type: [number, 'null'], description: 'The number a day is compared with; used with a stored source' }
         unit: { type: string }
-        source: { type: string, description: 'What ticks the day besides a manual tick: manual, or a catalog id of GET /api/v1/metrics (fitness:steps, food:kcal, workout:sessions, money:expense:KZT, habits:<habit uuid>...), compared to the goal by direction. The names of 1.33 come back as their catalog ids' }
+        source: { type: string, description: 'manual, or a metric source stored before 2.0.0. Sources are not read for now, such a habit is ticked by hand and shows no_data' }
         direction: { type: string, enum: [at_least, at_most], description: 'How the source value of a day compares to the goal' }
         target: { type: [number, 'null'], description: 'Manual only: the amount a day must reach (in unit) to count as done; null counts any tick' }
         position: { type: integer }
@@ -283,9 +271,9 @@ components:
         name: { type: string, minLength: 1, maxLength: 80 }
         schedule: { type: string, enum: [daily, weekly] }
         per_week: { type: [integer, 'null'], minimum: 1, maximum: 7, description: Required for weekly; not allowed for daily }
-        goal: { type: [number, 'null'], exclusiveMinimum: 0, description: 'In the unit of the source series. Required (400 missing on goal) for a source that is not presence (sums and averages: fitness:steps, food:kcal, fitness:sleep in hours at most 24...); optional for a presence source (a weigh-in, a session, a mood): without it any value of the day counts. Dropped for the old name workout' }
+        goal: { type: [number, 'null'], exclusiveMinimum: 0, description: 'Used with a stored source' }
         unit: { type: string, maxLength: 16 }
-        source: { type: string, default: manual, description: 'manual or a catalog id of GET /api/v1/metrics; the names of 1.33 (sleep, steps, active_kcal, workout, weight) are taken and stored as fitness:sleep, fitness:steps, fitness:active_kcal, workout:sessions, fitness:weight. 400 on source: invalid (names nothing), not_yours (a currency, a category or a habit that is not the caller''s), self (the habit itself), not_manual (a habit with a source of its own). A series the caller cannot read now is taken and shows no_data' }
+        source: { type: string, default: manual, description: 'manual, or on update the value already stored. No new source is taken (400 invalid)' }
         direction: { type: string, enum: [at_least, at_most], default: at_least, description: 'at_most only with a source (400 not_allowed on direction for manual)' }
         target: { type: [number, 'null'], exclusiveMinimum: 0, maximum: 1000000, description: 'Manual only: a day is done when the value of its tick (the sum of what was added) reaches it' }
     HabitDay:
@@ -295,7 +283,7 @@ components:
         date: { type: string, format: date }
         done: { type: boolean }
         manual: { type: boolean, description: Ticked by hand }
-        value: { type: [number, 'null'], description: 'The value of the tick, else the source value of the day in the unit of its series (sleep hours, steps, kcal, sessions, kg of the latest weigh-in)' }
+        value: { type: [number, 'null'], description: 'The value of the tick' }
     HabitDays:
       allOf:
         - { $ref: '#/components/schemas/Habit' }
@@ -306,7 +294,7 @@ components:
             streak: { type: integer, description: 'Days for a daily habit, met weeks for a weekly one' }
             best: { type: integer }
             week_done: { type: [integer, 'null'], description: 'Weekly only: done days in the week of to' }
-            no_data: { type: boolean, description: 'The caller cannot read the source series (its module off, no fitness read permission, no Mi account, a habit or a currency no longer theirs)' }
+            no_data: { type: boolean, description: 'True for a habit with a stored source, which is not read' }
     HabitCheck:
       type: object
       required: [habit_id, date, value]
@@ -314,29 +302,6 @@ components:
         habit_id: { type: string, format: uuid }
         date: { type: string, format: date }
         value: { type: [number, 'null'] }
-    MetricWhy:
-      type: [string, 'null']
-      enum: [module_off, no_permission, not_linked, not_yours, null]
-      description: 'Why the series has no data for the caller: its module is off, the fitness read permission is missing, no Mi account is linked, or the id names a currency, category or habit that is not the caller''s. Null when it is available.'
-    MetricEntry:
-      type: object
-      required: [id, module, label, label_ru, unit, reduce, presence, available, why]
-      properties:
-        id: { type: string, description: 'The catalog id with its parameters: fitness:steps, money:expense:KZT, money:expense:KZT:<category uuid>, habits:<habit uuid>' }
-        module: { type: string, enum: [fitness, food, habits, tape, workout, tasks, money, practice, leetcode], description: The section the series comes from }
-        label: { type: string }
-        label_ru: { type: string, description: 'The label in Russian: Шаги, "Расходы, KZT"; a habit''s own name for habits:<uuid>' }
-        unit: { type: string, description: 'kg, h, min, kcal, g, cm, bpm, %; the currency for money and practice; the habit''s own unit; empty for a count without one' }
-        reduce: { type: string, enum: [sum, last, avg, min, max, count], description: How the rows of a day become its value }
-        presence: { type: boolean, description: 'A day with a value counts by itself (a weigh-in, a mood, a session): a habit on it needs no goal' }
-        available: { type: boolean }
-        why: { $ref: '#/components/schemas/MetricWhy' }
-    MetricPoint:
-      type: object
-      required: [date, value]
-      properties:
-        date: { type: string, format: date }
-        value: { type: [number, 'null'], description: 'The value of the local day; null for a day with a record but no number (a tick without a value)' }
     MoodTag:
       type: string
       enum: [calm, happy, energetic, focused, grateful, social, tired, stressed, anxious, sad, irritable, sick]
@@ -386,211 +351,6 @@ components:
         arm_cm: { type: [number, 'null'], exclusiveMinimum: 0, exclusiveMaximum: 400 }
         thigh_cm: { type: [number, 'null'], exclusiveMinimum: 0, exclusiveMaximum: 400 }
         note: { type: string, maxLength: 500 }
-    Today:
-      type: object
-      required: [focus, note, errors]
-      description: 'A section key is absent when its module is off, the caller has nothing there, or it failed (then it is in errors)'
-      properties:
-        travel:
-          type: object
-          required: [next_trip, near]
-          description: The running trip (or else the next one) and the day counters near their threshold (within 14 days)
-          properties:
-            next_trip:
-              oneOf:
-                - type: object
-                  required: [id, name, start_date, days_to]
-                  properties:
-                    id: { type: string, format: uuid }
-                    name: { type: string }
-                    start_date: { type: string, format: date }
-                    days_to: { type: integer, description: "Days until the start; zero or negative while the trip runs" }
-                - { type: 'null' }
-            near:
-              type: array
-              items:
-                type: object
-                required: [rule, left]
-                properties:
-                  rule: { type: string }
-                  left: { type: integer, description: "Days left, or days until an over threshold is met" }
-        documents:
-          type: array
-          description: 'Travel documents valid until at most TRAVEL_DOCUMENTS_WARN_DAYS (default 180) after the day, the soonest first, then by holder; the number is left out. Only each holder''s latest passport and latest insurance count, and they stay listed once run out; a visa or another document that has run out is not listed. Absent when none or when the travel module is off'
-          items:
-            type: object
-            required: [id, holder, kind, valid_until, days_left]
-            properties:
-              id: { type: string, format: uuid }
-              holder: { type: string }
-              kind: { type: string, enum: [passport, visa, insurance, other] }
-              valid_until: { type: string, format: date }
-              days_left: { type: integer, description: 'Days from the day to valid_until; negative once it has run out' }
-        habits:
-          type: object
-          required: [done, total, left, week]
-          description: 'The Habits plate: habits done today of the active ones (a weekly habit counts when done today or its week is met), the open daily habits, the weekly ones this week'
-          properties:
-            done: { type: integer }
-            total: { type: integer }
-            left: { type: array, items: { type: string }, description: Names of the daily habits still open today }
-            week:
-              type: array
-              items:
-                type: object
-                required: [name, done, per_week]
-                properties:
-                  name: { type: string }
-                  done: { type: integer }
-                  per_week: { type: integer }
-        tasks:
-          type: object
-          required: [late_count, first_late, today, inbox_count]
-          properties:
-            late_count: { type: integer }
-            first_late:
-              oneOf:
-                - type: object
-                  required: [id, title, due]
-                  properties:
-                    id: { type: string, format: uuid }
-                    title: { type: string }
-                    due: { type: string, format: date }
-                - { type: 'null' }
-            today:
-              type: array
-              items:
-                type: object
-                required: [id, title, status]
-                properties:
-                  id: { type: string, format: uuid }
-                  title: { type: string }
-                  status: { type: string, enum: [open, in_progress, done] }
-            inbox_count: { type: integer }
-            late:
-              type: array
-              description: Up to 5 late tasks, oldest first
-              items:
-                type: object
-                required: [id, title, due]
-                properties:
-                  id: { type: string, format: uuid }
-                  title: { type: string }
-                  due: { type: string, format: date }
-        goals:
-          type: array
-          items:
-            type: object
-            required: [id, title, kind, due, pace, progress, days_left, unit, detail]
-            properties:
-              id: { type: string, format: uuid }
-              title: { type: string }
-              kind: { type: string, enum: [number, steps, count, binary] }
-              due: { type: string, format: date }
-              pace: { type: string, enum: [on_track, behind] }
-              progress: { type: [number, 'null'], description: '0..1; null for a pass / fail goal' }
-              days_left: { type: [integer, 'null'] }
-              unit: { type: string }
-              detail: { $ref: '#/components/schemas/GoalProgress' }
-        food:
-          type: object
-          required: [eaten, target]
-          properties:
-            eaten:
-              type: object
-              required: [kcal, protein_g, fat_g, carbs_g]
-              properties:
-                kcal: { type: number }
-                protein_g: { type: number }
-                fat_g: { type: number }
-                carbs_g: { type: number }
-            target:
-              oneOf:
-                - type: object
-                  required: [kcal, protein_g, fat_g, carbs_g]
-                  properties:
-                    kcal: { type: number }
-                    protein_g: { type: number }
-                    fat_g: { type: [number, 'null'] }
-                    carbs_g: { type: [number, 'null'] }
-                - { type: 'null' }
-        money:
-          type: object
-          required: [currencies, spends_today, net_worth]
-          properties:
-            currencies:
-              type: array
-              items:
-                type: object
-                required: [currency, today, projection, median3]
-                properties:
-                  currency: { type: string }
-                  today: { type: number, description: Spent on the date in this currency }
-                  projection: { type: [number, 'null'], description: 'The month projected to its end' }
-                  median3: { type: [number, 'null'], description: 'Median spend of the three months before' }
-            net_worth:
-              oneOf:
-                - type: object
-                  required: [currency, total, partial, rate_date, change_30d, change_partial]
-                  properties:
-                    currency: { type: string, enum: [USD] }
-                    total: { type: number, description: All accounts in USD at the day's rates }
-                    partial: { type: boolean }
-                    rate_date: { type: string, format: date, description: 'The oldest rate day used' }
-                    change_30d: { type: number }
-                    change_partial: { type: boolean }
-                - { type: 'null' }
-            spends_today:
-              type: array
-              description: Up to 5 posted spends of the date, newest first, each in its own currency
-              items:
-                type: object
-                required: [id, name, amount, currency]
-                properties:
-                  id: { type: string, format: uuid }
-                  name: { type: string }
-                  amount: { type: number }
-                  currency: { type: string }
-        health:
-          type: object
-          required: [steps, active_kcal, resting_bpm, sleep, sleep_minutes, weight_kg, weight_change_7d]
-          properties:
-            steps: { type: [integer, 'null'] }
-            active_kcal: { type: [number, 'null'] }
-            resting_bpm: { type: [integer, 'null'] }
-            sleep:
-              oneOf:
-                - type: object
-                  required: [minutes, start, end, stages]
-                  properties:
-                    minutes: { type: integer, description: Minutes asleep }
-                    start: { type: [string, 'null'], format: date-time }
-                    end: { type: string, format: date-time }
-                    stages:
-                      type: array
-                      items:
-                        type: object
-                        required: [stage, minutes]
-                        properties:
-                          stage: { type: string, enum: [deep, light, rem, awake] }
-                          minutes: { type: integer }
-                - { type: 'null' }
-            sleep_minutes: { type: [integer, 'null'] }
-            weight_kg: { type: [number, 'null'] }
-            weight_change_7d: { type: [number, 'null'], description: 'Against the latest weighing at least 6 days older' }
-        github:
-          type: object
-          required: [attention, top]
-          description: 'The repositories needing attention (the line of the Sunday review); absent when none, when GitHub is not linked or when the module is off'
-          properties:
-            attention: { type: integer, description: 'Not archived and with an attention item' }
-            top: { type: array, items: { type: string }, description: 'The full names of the first two by last push' }
-        focus:
-          oneOf:
-            - { $ref: '#/components/schemas/Focus' }
-            - { type: 'null' }
-        note: { type: [string, 'null'], description: 'The note of the day (PUT /api/v1/today/note); null when there is none' }
-        errors: { type: array, items: { type: string } }
     Sound:
       type: object
       required: [id, title, url, duration_seconds]
@@ -694,7 +454,7 @@ components:
         task_id: { type: [string, 'null'], format: uuid }
         project_title: { type: [string, 'null'] }
         project_kind: { type: [string, 'null'], enum: [project, course, null] }
-        deal_id: { type: [string, 'null'], format: uuid, description: The deal of the practice the note is about }
+        deal_id: { type: [string, 'null'], format: uuid, description: The deal of the freelance the note is about }
         deal_title: { type: [string, 'null'], description: The title of that deal }
         published_at: { type: [string, 'null'], format: date-time }
         created_at: { type: string, format: date-time }
@@ -712,7 +472,7 @@ components:
         project_id: { type: [string, 'null'], format: uuid, description: A project or course of the caller }
         task_id: { type: [string, 'null'], format: uuid, description: A task of the caller }
         date: { type: [string, 'null'], format: date, description: The day the note is about; null clears it }
-        deal_id: { type: [string, 'null'], format: uuid, description: 'A deal of the caller''s practice (400 not_yours otherwise, or while practice is off); null unlinks' }
+        deal_id: { type: [string, 'null'], format: uuid, description: 'A deal of the caller''s freelance (400 not_yours otherwise, or while freelance is off); null unlinks' }
     NoteFacet:
       type: object
       required: [count]
@@ -720,14 +480,14 @@ components:
         topic: { type: string }
         tag: { type: string }
         count: { type: integer }
-    PracticeAmount:
+    FreelanceAmount:
       type: object
       required: [currency, amount]
       description: A sum in one currency; amounts of two currencies are never added together
       properties:
         currency: { type: string, pattern: '^[A-Z]{3}$' }
         amount: { type: number, description: 'In the currency''s major units, e.g. 1500.50' }
-    PracticeTotal:
+    FreelanceTotal:
       type: object
       required: [currency, income, expense, net, entries]
       description: 'The totals of one currency in its major units (e.g. 1500.50): income, expense, income minus expense, and the count of entries'
@@ -737,29 +497,29 @@ components:
         expense: { type: number }
         net: { type: number }
         entries: { type: integer }
-    PracticeClient:
+    FreelanceClient:
       type: object
       required: [id, name, contact, note, open_deals, income, created_at, updated_at]
-      description: A client of the freelance practice
+      description: A client of the freelance freelance
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
         contact: { type: string, description: 'An email, a phone or a link, as typed' }
         note: { type: string }
         open_deals: { type: integer, description: 'Deals at lead, negotiation or active' }
-        income: { type: array, items: { $ref: '#/components/schemas/PracticeAmount' }, description: All the incomes of the client, per currency }
+        income: { type: array, items: { $ref: '#/components/schemas/FreelanceAmount' }, description: All the incomes of the client, per currency }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
-    PracticeClientInput:
+    FreelanceClientInput:
       type: object
       properties:
         name: { type: string, minLength: 1, maxLength: 120, description: Required on create }
         contact: { type: string, maxLength: 300 }
         note: { type: string, maxLength: 2000 }
-    PracticeDealStage:
+    FreelanceDealStage:
       type: string
       enum: [lead, negotiation, active, done, lost]
-    PracticeDeal:
+    FreelanceDeal:
       type: object
       required: [id, client_id, client_name, title, stage, value, currency, start_date, end_date, note, open_tasks, received, created_at, updated_at]
       description: A piece of work for a client; its next steps are tasks with its deal_id
@@ -768,31 +528,31 @@ components:
         client_id: { type: string, format: uuid }
         client_name: { type: string }
         title: { type: string }
-        stage: { $ref: '#/components/schemas/PracticeDealStage' }
+        stage: { $ref: '#/components/schemas/FreelanceDealStage' }
         value: { type: [number, 'null'], description: 'The agreed value, in the currency''s major units, e.g. 1500.50' }
         currency: { type: [string, 'null'], pattern: '^[A-Z]{3}$' }
         start_date: { type: [string, 'null'], format: date }
         end_date: { type: [string, 'null'], format: date }
         note: { type: string }
         open_tasks: { type: integer, description: Open tasks linked to the deal }
-        received: { type: array, items: { $ref: '#/components/schemas/PracticeAmount' }, description: The incomes linked to the deal, per currency }
+        received: { type: array, items: { $ref: '#/components/schemas/FreelanceAmount' }, description: The incomes linked to the deal, per currency }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
-    PracticeDealInput:
+    FreelanceDealInput:
       type: object
       properties:
         client_id: { type: string, format: uuid, description: 'A client of the caller; required on create' }
         title: { type: string, minLength: 1, maxLength: 200, description: Required on create }
-        stage: { $ref: '#/components/schemas/PracticeDealStage' }
+        stage: { $ref: '#/components/schemas/FreelanceDealStage' }
         value: { type: [number, 'null'], exclusiveMinimum: 0, description: 'Given together with currency, both or neither; in the currency''s major units, e.g. 1500.50, with no more decimals than the currency has' }
         currency: { type: [string, 'null'], pattern: '^[A-Z]{3}$' }
         start_date: { type: [string, 'null'], format: date }
         end_date: { type: [string, 'null'], format: date, description: On or after start_date }
         note: { type: string, maxLength: 2000 }
-    PracticeEntry:
+    FreelanceEntry:
       type: object
       required: [id, kind, date, amount, currency, client_id, client_name, deal_id, deal_title, note, created_at, updated_at]
-      description: An income or an expense of the practice, in its own currency
+      description: An income or an expense of the freelance, in its own currency
       properties:
         id: { type: string, format: uuid }
         kind: { type: string, enum: [income, expense] }
@@ -806,7 +566,7 @@ components:
         note: { type: string }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
-    PracticeEntryInput:
+    FreelanceEntryInput:
       type: object
       properties:
         kind: { type: string, enum: [income, expense], description: Required on create }
@@ -816,14 +576,14 @@ components:
         client_id: { type: [string, 'null'], format: uuid, description: 'A client of the caller; with a deal, the deal''s client (filled when left out)' }
         deal_id: { type: [string, 'null'], format: uuid, description: A deal of the caller }
         note: { type: string, maxLength: 500 }
-    PracticeMonth:
+    FreelanceMonth:
       type: object
       required: [month, entries, totals]
       properties:
         month: { type: string, pattern: '^\d{4}-\d{2}$' }
         entries: { type: integer }
-        totals: { type: array, items: { $ref: '#/components/schemas/PracticeTotal' } }
-    PracticeClientTotal:
+        totals: { type: array, items: { $ref: '#/components/schemas/FreelanceTotal' } }
+    FreelanceClientTotal:
       type: object
       required: [client_id, client_name, currency, income, expense, net, entries]
       description: The totals of one client in one currency, in its major units (e.g. 1500.50); client_id null for entries without a client
@@ -924,7 +684,7 @@ components:
         next_id: { type: [string, 'null'], format: uuid, description: 'The occurrence created when this repeating task was closed' }
         project_title: { type: [string, 'null'], description: The name of that project or course }
         project_kind: { type: [string, 'null'], enum: [project, course, null] }
-        deal_id: { type: [string, 'null'], format: uuid, description: The deal of the practice this task is a next step of }
+        deal_id: { type: [string, 'null'], format: uuid, description: The deal of the freelance this task is a next step of }
         deal_title: { type: [string, 'null'], description: The title of that deal }
         goal_title: { type: [string, 'null'], description: The title of the goal the task belongs to }
         created_at: { type: string, format: date-time }
@@ -952,7 +712,7 @@ components:
           oneOf:
             - $ref: '#/components/schemas/TaskRepeat'
             - { type: 'null' }
-        deal_id: { type: [string, 'null'], format: uuid, description: A deal of the caller's practice; null unlinks }
+        deal_id: { type: [string, 'null'], format: uuid, description: A deal of the caller's freelance; null unlinks }
         external_id: { type: string, minLength: 1, maxLength: 100 }
     TaskPatch:
       type: object
@@ -976,7 +736,7 @@ components:
           oneOf:
             - $ref: '#/components/schemas/TaskRepeat'
             - { type: 'null' }
-        deal_id: { type: [string, 'null'], format: uuid, description: A deal of the caller's practice; null unlinks }
+        deal_id: { type: [string, 'null'], format: uuid, description: A deal of the caller's freelance; null unlinks }
     TravelCrossing:
       type: object
       required: [id, date, from_country, to_country, time, place, note]
@@ -1144,113 +904,6 @@ components:
             partial: { type: boolean, description: A spend without a rate is left out }
             rate_date: { type: [string, 'null'], format: date, description: The oldest rate day used }
         count: { type: integer }
-    NowCorners:
-      type: object
-      required: [tl, tr, bl, br]
-      description: The chip of each corner, or null for an empty corner; a chip at most once
-      properties:
-        tl: { type: [string, 'null'], enum: [body, goals, day, tasks, habits, null] }
-        tr: { type: [string, 'null'], enum: [body, goals, day, tasks, habits, null] }
-        bl: { type: [string, 'null'], enum: [body, goals, day, tasks, habits, null] }
-        br: { type: [string, 'null'], enum: [body, goals, day, tasks, habits, null] }
-    NowLink:
-      type: object
-      required: [title, url]
-      properties:
-        title: { type: string, minLength: 1, maxLength: 40 }
-        url: { type: string, minLength: 1, maxLength: 2048, description: 'A path of this app (/money) or an http(s) URL' }
-    NowSettings:
-      type: object
-      required: [city, country_code, latitude, longitude, timezone, corners, links]
-      properties:
-        city: { type: [string, 'null'], description: The place the geocoder found }
-        country_code: { type: [string, 'null'] }
-        latitude: { type: [number, 'null'] }
-        longitude: { type: [number, 'null'] }
-        timezone: { type: [string, 'null'] }
-        corners: { $ref: '#/components/schemas/NowCorners' }
-        links:
-          type: array
-          maxItems: 8
-          description: The quick links of the Links corner, in order
-          items: { $ref: '#/components/schemas/NowLink' }
-        widgets:
-          type: array
-          maxItems: 6
-          description: The widget board of Now, in order
-          items: { $ref: '#/components/schemas/NowWidget' }
-    FocusStats:
-      type: object
-      required: [week_minutes, days, hours, longest_minutes, sessions]
-      properties:
-        week_minutes: { type: integer, description: Since Monday }
-        days:
-          type: array
-          description: The last seven days, today last
-          items:
-            type: object
-            required: [date, minutes]
-            properties:
-              date: { type: string, format: date }
-              minutes: { type: integer }
-        hours: { type: array, items: { type: integer }, description: 'Minutes started in each hour 0-23, last 28 days' }
-        longest_minutes: { type: integer, description: Last 28 days }
-        sessions: { type: integer, description: Last 28 days }
-    NowWidget:
-      type: object
-      required: [kind]
-      properties:
-        kind: { type: string, enum: [series, calendar_week, habits, spend, telegram, trip, water, protein, documents] }
-        source: { type: string, description: 'A metrics catalog id, for series only' }
-    NowSettingsInput:
-      type: object
-      properties:
-        widgets:
-          type: array
-          maxItems: 6
-          description: 'The widget board; series takes a catalog id as source, each widget once'
-          items: { $ref: '#/components/schemas/NowWidget' }
-        city: { type: [string, 'null'], minLength: 1, maxLength: 120, description: 'Geocoded with Open-Meteo; null clears the city' }
-        corners: { $ref: '#/components/schemas/NowCorners' }
-        links:
-          type: array
-          maxItems: 8
-          description: Replaces the quick links; an empty array clears them
-          items: { $ref: '#/components/schemas/NowLink' }
-    NowDay:
-      type: object
-      required: [date, calendar, events, free, focus, workouts, tasks]
-      properties:
-        date: { type: string, format: date }
-        calendar: { type: string, enum: [ok, "off", not_linked, disconnected, unavailable], description: 'Why events may be empty' }
-        events: { type: array, items: { $ref: '#/components/schemas/CalendarEvent' } }
-        free: { type: array, items: { $ref: '#/components/schemas/CalendarSlot' }, description: '30 minutes or more between 08:00 and 22:00 local' }
-        focus:
-          type: array
-          items:
-            type: object
-            properties:
-              start: { type: string, format: date-time }
-              end: { type: string, format: date-time }
-              minutes: { type: integer }
-              label: { type: string }
-        workouts:
-          type: array
-          items:
-            type: object
-            properties:
-              start: { type: string, format: date-time }
-              end: { type: [string, 'null'], format: date-time, description: Null while it runs }
-              name: { type: string }
-        tasks:
-          type: array
-          items:
-            type: object
-            properties:
-              id: { type: string, format: uuid }
-              title: { type: string }
-              time: { type: string, description: HH:MM local }
-              status: { type: string }
     CalendarStatus:
       type: object
       required: [configured, link]
@@ -1404,26 +1057,6 @@ components:
         easy: { type: [integer, 'null'] }
         medium: { type: [integer, 'null'] }
         hard: { type: [integer, 'null'] }
-    NowVoiceSession:
-      type: object
-      required: [value, expires_at, model, voice]
-      properties:
-        value: { type: string, description: The client secret (ek_...) for POST https://api.openai.com/v1/realtime/calls }
-        expires_at: { type: integer, format: int64, description: Unix seconds }
-        model: { type: string, example: gpt-realtime-mini }
-        voice: { type: string, example: marin }
-    NowWeather:
-      type: object
-      required: [place, temperature, min, max, code, words, is_day, time]
-      properties:
-        place: { type: string }
-        temperature: { type: number, description: Degrees Celsius }
-        min: { type: [number, 'null'] }
-        max: { type: [number, 'null'] }
-        code: { type: integer, description: WMO weather code }
-        words: { type: string }
-        is_day: { type: boolean }
-        time: { type: string, description: 'Local time of the reading, as Open-Meteo gives it' }
     TravelDocument:
       type: object
       required: [id, holder, kind, number, valid_until, note]
@@ -1748,45 +1381,6 @@ components:
           description: Lines that could not become a row (a spend with no open account at all, reason no_account, or no category of its kind, reason no_category); they stay in the job's lines
           items: { type: object, required: [kind, line, reason], properties: { kind: { type: string }, line: { type: integer, description: Index in the kind's lines }, reason: { type: string } } }
         error: { type: string, enum: [apply_failed] }
-    UnifiedParseJob:
-      type: object
-      required: [id, status, text, meal, date, apply, account_id, result, applied, error, model, prompt_tokens, completion_tokens, created_at, finished_at]
-      properties:
-        id: { type: string, format: uuid }
-        status: { type: string, enum: [queued, running, done, failed] }
-        text: { type: string }
-        meal: { $ref: '#/components/schemas/FoodMeal' }
-        date: { type: string, format: date }
-        apply: { type: boolean }
-        account_id: { type: [string, 'null'], format: uuid }
-        result:
-          type: [object, 'null']
-          description: >-
-            The rows per kind when done, each in the format of that module's own parse. `jobs` holds the id of the
-            finished job each kind was filed as in its module (null for a kind with no rows): accept money lines
-            with POST /api/v1/money/parse/{jobs.money}/accept, tasks with POST /api/v1/tasks/parse/{jobs.tasks}/accept,
-            food with POST /api/v1/food/entries/batch, water with POST /api/v1/food/water. `errors` names a kind whose
-            part of the answer broke that module's rules and was dropped.
-          required: [food, money, tasks, water, jobs, errors]
-          properties:
-            food: { type: array, items: { $ref: '#/components/schemas/FoodParseLine' } }
-            money: { type: array, items: { $ref: '#/components/schemas/MoneyParseLine' } }
-            tasks: { type: array, items: { $ref: '#/components/schemas/TaskParseLine' } }
-            water: { type: [object, 'null'], properties: { ml: { type: integer, minimum: 1, maximum: 5000 } } }
-            jobs:
-              type: object
-              properties:
-                food: { type: [string, 'null'], format: uuid }
-                money: { type: [string, 'null'], format: uuid }
-                tasks: { type: [string, 'null'], format: uuid }
-            errors: { type: object, additionalProperties: { type: string } }
-        applied: { $ref: '#/components/schemas/ParseApplied' }
-        error: { type: [string, 'null'], description: "code and message when failed; codes: not_configured, provider_refused, provider_error_<status>, provider_unavailable, invalid_answer, internal_error, queue_unavailable, queue_gave_up" }
-        model: { type: [string, 'null'] }
-        prompt_tokens: { type: [integer, 'null'] }
-        completion_tokens: { type: [integer, 'null'] }
-        created_at: { type: string, format: date-time }
-        finished_at: { type: [string, 'null'], format: date-time }
     # Mirrors ErrorResponse::make in src/platform/utils/ErrorResponse.cpp — every
     # error body carries `error` AND the numeric `status` (message/extras
     # optional). The schema used to omit `status`; the e2e schema validation
@@ -2482,7 +2076,7 @@ components:
       properties:
         count: { type: integer }
         total: { type: integer, description: "Rows in the whole range, ignoring limit/offset" }
-        steps_goal: { type: integer, description: 'The caller''s daily steps goal (GET /api/v1/fitness/goals), 8000 when unset' }
+        steps_goal: { type: integer, description: 'The caller''s daily steps goal (GET /api/v1/health/metrics/goals), 8000 when unset' }
         data:
           type: array
           items:
@@ -3229,7 +2823,7 @@ components:
         date: { type: string, format: date }
         result:
           type: [array, 'null']
-          description: The parsed lines when done; confirm them with POST /api/v1/food/entries/batch
+          description: The parsed lines when done; confirm them with POST /api/v1/health/nutrition/entries/batch
           items: { $ref: '#/components/schemas/FoodParseLine' }
         error: { type: [string, 'null'], description: "code and message when failed; codes: not_configured, food_disabled, provider_refused, provider_error_<status>, provider_unavailable, invalid_answer, internal_error, queue_unavailable" }
         model: { type: [string, 'null'] }
@@ -3906,7 +3500,7 @@ paths:
                 properties:
                   data:
                     type: object
-                    required: [billing, fitness, food, goals, habits, medical, money, notes, now, practice, tasks, travel, workout]
+                    required: [billing, fitness, food, goals, habits, medical, money, notes, freelance, tasks, travel, workout]
                     properties:
                       billing: { type: boolean }
                       fitness: { type: boolean }
@@ -3916,8 +3510,7 @@ paths:
                       medical: { type: boolean }
                       money: { type: boolean }
                       notes: { type: boolean }
-                      now: { type: boolean }
-                      practice: { type: boolean }
+                      freelance: { type: boolean }
                       tasks: { type: boolean }
                       travel: { type: boolean }
                       workout: { type: boolean }
@@ -4041,6 +3634,49 @@ paths:
       responses:
         '200': { description: Account ready — the invitee can now sign in }
         '400': { description: Invalid or expired invitation token }
+  /api/v1/account/preferences:
+    get:
+      summary: The wallpaper and sound the caller picked
+      tags: [account]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: The choice; a null field means nothing is picked
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Preferences' }
+        '401': { description: Not signed in }
+    put:
+      summary: Pick a wallpaper per device and a sound
+      description: Replaces the whole choice; an absent or null field clears it.
+      tags: [account]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                wallpaper_desktop_id: { type: [string, 'null'], format: uuid }
+                wallpaper_phone_id: { type: [string, 'null'], format: uuid }
+                sound_id: { type: [string, 'null'], format: uuid }
+      responses:
+        '200':
+          description: The stored choice
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Preferences' }
+        '400': { description: 'Not a uuid, or not a ready item of that kind' }
+        '401': { description: Not signed in }
   /api/v1/account/change-password:
     post:
       summary: Change password while logged in (verifies old password)
@@ -4447,7 +4083,7 @@ paths:
         '404': { description: Not found or not in DLQ }
 
   # ── Fitness module (Mi Fitness sync; require fitness.enabled) ─────────────
-  /api/v1/fitness/sync:
+  /api/v1/health/metrics/sync:
     post:
       summary: Enqueue a cloud sync run
       description: Creates a sync_runs journal row for the caller's Mi account and puts a fitness_sync job on the queue. The run executes in the worker; poll the journal by run_id. Without a linked account the answer is 409 not_linked.
@@ -4493,7 +4129,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/fitness/sync/{id}:
+  /api/v1/health/metrics/sync/{id}:
     get:
       summary: Read a sync run's journal entry
       tags: [fitness]
@@ -4520,7 +4156,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
   # ── Data read (health rows synced from Mi Fitness) ─────────────────────────
-  /api/v1/fitness/daily-activity:
+  /api/v1/health/metrics/daily-activity:
     get:
       summary: Daily activity rows
       tags: [fitness]
@@ -4539,7 +4175,7 @@ paths:
         '400': { description: Malformed range or pagination }
         '401': { description: Not authenticated }
         '503': { description: Database unavailable }
-  /api/v1/fitness/sleep:
+  /api/v1/health/metrics/sleep:
     get:
       summary: Sleep sessions
       tags: [fitness]
@@ -4558,7 +4194,7 @@ paths:
         '400': { description: Malformed range or pagination }
         '401': { description: Not authenticated }
         '503': { description: Database unavailable }
-  /api/v1/fitness/heart-rate:
+  /api/v1/health/metrics/heart-rate:
     get:
       summary: Heart rate samples
       tags: [fitness]
@@ -4578,7 +4214,7 @@ paths:
         '400': { description: Malformed range or pagination }
         '401': { description: Not authenticated }
         '503': { description: Database unavailable }
-  /api/v1/fitness/stress:
+  /api/v1/health/metrics/stress:
     get:
       summary: Stress samples
       tags: [fitness]
@@ -4597,7 +4233,7 @@ paths:
         '400': { description: Malformed range or pagination }
         '401': { description: Not authenticated }
         '503': { description: Database unavailable }
-  /api/v1/fitness/spo2:
+  /api/v1/health/metrics/spo2:
     get:
       summary: SpO2 samples
       tags: [fitness]
@@ -4616,7 +4252,7 @@ paths:
         '400': { description: Malformed range or pagination }
         '401': { description: Not authenticated }
         '503': { description: Database unavailable }
-  /api/v1/fitness/body:
+  /api/v1/health/metrics/body:
     get:
       summary: Body measurements
       tags: [fitness]
@@ -4635,7 +4271,7 @@ paths:
         '400': { description: Malformed range or pagination }
         '401': { description: Not authenticated }
         '503': { description: Database unavailable }
-  /api/v1/fitness/measurements:
+  /api/v1/health/metrics/measurements:
     get:
       summary: Girths measured by hand, newest first
       description: 'The caller''s own rows: they need no linked Mi account and no fitness permission.'
@@ -4684,7 +4320,7 @@ paths:
         '401': { description: Not authenticated }
         '403': { description: 'The principal is not a user account (no_user_account); no fitness permission is needed' }
         '404': { description: Fitness module disabled }
-  /api/v1/fitness/measurements/{id}:
+  /api/v1/health/metrics/measurements/{id}:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
     patch:
@@ -4719,7 +4355,7 @@ paths:
         '401': { description: Not authenticated }
         '403': { description: 'The principal is not a user account (no_user_account); no fitness permission is needed' }
         '404': { description: 'Fitness module disabled, or not the caller''s measurement' }
-  /api/v1/fitness/goals:
+  /api/v1/health/metrics/goals:
     get:
       summary: Your daily steps goal
       description: 'The caller''s own setting: no linked Mi account and no fitness permission needed. 8000 steps while unset.'
@@ -4771,7 +4407,7 @@ paths:
         '403': { description: 'The principal is not a user account (no_user_account); no fitness permission is needed' }
         '404': { description: Fitness module disabled }
         '503': { description: Database unavailable }
-  /api/v1/fitness/workouts:
+  /api/v1/health/metrics/workouts:
     get:
       summary: Workouts
       tags: [fitness]
@@ -4790,7 +4426,7 @@ paths:
         '400': { description: Malformed range or pagination }
         '401': { description: Not authenticated }
         '503': { description: Database unavailable }
-  /api/v1/fitness/summary:
+  /api/v1/health/metrics/summary:
     get:
       summary: Per-day summary
       tags: [fitness]
@@ -4810,7 +4446,7 @@ paths:
         '401': { description: Not authenticated }
         '503': { description: Database unavailable }
 
-  /api/v1/fitness/abnormal-heart-beat:
+  /api/v1/health/metrics/abnormal-heart-beat:
     get:
       summary: Abnormal heart beat events
       tags: [fitness]
@@ -4829,7 +4465,7 @@ paths:
         '400': { description: Malformed range or pagination }
         '401': { description: Not authenticated }
         '503': { description: Database unavailable }
-  /api/v1/fitness/coverage:
+  /api/v1/health/metrics/coverage:
     get:
       summary: Per-type coverage
       tags: [fitness]
@@ -4842,7 +4478,7 @@ paths:
           description: First and last date, record count and last sync time per data type
         '401': { description: Not authenticated }
         '503': { description: Database unavailable }
-  /api/v1/fitness/export:
+  /api/v1/health/metrics/export:
     get:
       summary: Export rows
       tags: [fitness]
@@ -4863,7 +4499,7 @@ paths:
         '400': { description: "Malformed range, a range wider than 366 days, unknown type, csv without a type, or more rows than one export carries (export_too_large, 200000 rows over all types; the body adds rows and max_rows)" }
         '401': { description: Not authenticated }
         '503': { description: Database unavailable }
-  /api/v1/fitness/account:
+  /api/v1/health/metrics/account:
     get:
       summary: Link status of the caller's Mi account
       tags: [fitness]
@@ -4979,13 +4615,13 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/fitness/account/link:
+  /api/v1/health/metrics/account/link:
     post:
       summary: Start linking a Mi account by QR sign-in
       description: |
         Asks Xiaomi for a QR sign-in of the Mi Fitness service. The user scans the
         QR in a Xiaomi app or opens confirm_url on the phone; the page then polls
-        GET /api/v1/fitness/account/link/{link_id}. At most 5 starts per user per
+        GET /api/v1/health/metrics/account/link/{link_id}. At most 5 starts per user per
         10 minutes.
       tags: [fitness]
       security: [{ BearerAuth: [] }]
@@ -5024,7 +4660,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/fitness/account/link/{link_id}:
+  /api/v1/health/metrics/account/link/{link_id}:
     parameters:
       - { name: link_id, in: path, required: true, schema: { type: string } }
     get:
@@ -5061,7 +4697,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/fitness/account/detect-region:
+  /api/v1/health/metrics/account/detect-region:
     post:
       summary: Find the cloud region that holds the caller's data
       description: |
@@ -5101,7 +4737,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/fitness/probe:
+  /api/v1/health/metrics/probe:
     get:
       summary: Probe the Mi Fitness cloud — login, fetch one data key, count records
       description: |
@@ -5503,7 +5139,7 @@ paths:
         '404': { description: Billing module disabled }
 
   # ── Workout module (exercise library, routines, sessions; require workout.enabled) ──
-  /api/v1/workout/exercises:
+  /api/v1/health/workout/exercises:
     get:
       summary: Search the exercise library and own exercises
       tags: [workout]
@@ -5581,7 +5217,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/workout/exercises/{id}:
+  /api/v1/health/workout/exercises/{id}:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string } }
     get:
@@ -5645,7 +5281,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/workout/routines:
+  /api/v1/health/workout/routines:
     get:
       summary: List routines
       tags: [workout]
@@ -5671,7 +5307,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/workout/routines/{id}:
+  /api/v1/health/workout/routines/{id}:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
     get:
@@ -5774,7 +5410,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
 
-  /api/v1/workout/sessions:
+  /api/v1/health/workout/sessions:
     post:
       summary: Start a session, empty or from a routine
       tags: [workout]
@@ -5846,7 +5482,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/workout/sessions/active:
+  /api/v1/health/workout/sessions/active:
     get:
       summary: The unfinished session, or null
       tags: [workout]
@@ -5872,7 +5508,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/workout/sessions/{id}:
+  /api/v1/health/workout/sessions/{id}:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
     get:
@@ -5974,7 +5610,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/workout/sessions/{id}/exercises:
+  /api/v1/health/workout/sessions/{id}/exercises:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
     post:
@@ -6016,7 +5652,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/workout/sessions/{id}/exercises/{eid}:
+  /api/v1/health/workout/sessions/{id}/exercises/{eid}:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
       - { name: eid, in: path, required: true, schema: { type: string, format: uuid }, description: "Id of the session exercise, not of the library exercise" }
@@ -6050,7 +5686,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/workout/sessions/{id}/heart-rate:
+  /api/v1/health/workout/sessions/{id}/heart-rate:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
     get:
@@ -6083,7 +5719,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/workout/sets/{id}:
+  /api/v1/health/workout/sets/{id}:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
     put:
@@ -6155,7 +5791,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/workout/readiness:
+  /api/v1/health/workout/readiness:
     get:
       summary: Numbers to look at before a workout
       tags: [workout]
@@ -6181,7 +5817,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/workout/reconcile:
+  /api/v1/health/workout/reconcile:
     post:
       summary: Re-attach Mi Fitness data to the sessions that finished in a date range
       tags: [workout]
@@ -6223,7 +5859,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
   # ── Food module (require food.enabled) ──
-  /api/v1/food/goals:
+  /api/v1/health/nutrition/goals:
     get:
       summary: Goals profile, the weight it uses and the computed daily targets
       tags: [food]
@@ -6288,7 +5924,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/food/items:
+  /api/v1/health/nutrition/items:
     get:
       summary: Search own products
       tags: [food]
@@ -6359,7 +5995,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/food/items/from-off:
+  /api/v1/health/nutrition/items/from-off:
     post:
       summary: Copy an Open Food Facts product by barcode into own products
       tags: [food]
@@ -6409,7 +6045,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/food/items/{id}:
+  /api/v1/health/nutrition/items/{id}:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
     patch:
@@ -6482,7 +6118,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/food/recent:
+  /api/v1/health/nutrition/recent:
     get:
       summary: Products used recently in the diary, each once
       tags: [food]
@@ -6508,7 +6144,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/food/off/search:
+  /api/v1/health/nutrition/off/search:
     get:
       summary: Search Open Food Facts
       description: Data from Open Food Facts (https://world.openfoodfacts.org), Open Database License.
@@ -6553,7 +6189,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/food/day:
+  /api/v1/health/nutrition/day:
     get:
       summary: One day of the diary with totals, active kcal and the targets
       tags: [food]
@@ -6591,7 +6227,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/food/week:
+  /api/v1/health/nutrition/week:
     get:
       summary: Seven days of totals from a date against the targets
       tags: [food]
@@ -6629,7 +6265,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/food/entries:
+  /api/v1/health/nutrition/entries:
     post:
       summary: Add a diary entry
       tags: [food]
@@ -6665,7 +6301,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/food/entries/batch:
+  /api/v1/health/nutrition/entries/batch:
     post:
       summary: Add several diary entries in one transaction
       tags: [food]
@@ -6710,7 +6346,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/food/entries/{id}:
+  /api/v1/health/nutrition/entries/{id}:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
     patch:
@@ -6782,13 +6418,13 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/food/parse:
+  /api/v1/health/nutrition/parse:
     post:
       summary: Send a text description to the LLM parse job
       description: |
         Creates a food_parse_jobs row and puts a food_parse job on the queue; poll
-        GET /api/v1/food/parse/{id}. Nothing reaches the diary until the lines are
-        confirmed with POST /api/v1/food/entries/batch. 503 not_configured while the
+        GET /api/v1/health/nutrition/parse/{id}. Nothing reaches the diary until the lines are
+        confirmed with POST /api/v1/health/nutrition/entries/batch. 503 not_configured while the
         worker's FOOD_LLM_* settings are absent (GET goals reports llm_available).
       tags: [food]
       security: [{ BearerAuth: [] }]
@@ -6848,7 +6484,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/food/parse/{id}:
+  /api/v1/health/nutrition/parse/{id}:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
     get:
@@ -6886,7 +6522,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
 
-  /api/v1/food/water:
+  /api/v1/health/nutrition/water:
     get:
       summary: Water drunk on a day and the day's goal
       tags: [food]
@@ -6958,7 +6594,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/food/water/goal:
+  /api/v1/health/nutrition/water/goal:
     put:
       summary: The day's water goal
       tags: [food]
@@ -7001,7 +6637,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/food/plan:
+  /api/v1/health/nutrition/plan:
     get:
       summary: The meal plan of a day, eaten marked from the diary
       description: "The day's own plan when one is set, else the template of its weekday, else nothing. A row is eaten when the diary has an entry of its meal on that day."
@@ -7093,7 +6729,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/food/plan/template:
+  /api/v1/health/nutrition/plan/template:
     get:
       summary: The meal plan templates of the seven weekdays
       tags: [food]
@@ -8770,7 +8406,7 @@ paths:
         - { name: project, in: query, schema: { type: string, format: uuid } }
         - { name: from, in: query, schema: { type: string, format: date }, description: 'The first day of the note''s date, inclusive; a note without a date is left out when from or to is given' }
         - { name: to, in: query, schema: { type: string, format: date }, description: 'The last day of the note''s date, inclusive; not before from' }
-        - { name: deal, in: query, schema: { type: string, format: uuid }, description: Only the notes about this deal of the practice }
+        - { name: deal, in: query, schema: { type: string, format: uuid }, description: Only the notes about this deal of the freelance }
         - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
         - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
       responses:
@@ -8862,10 +8498,10 @@ paths:
         '204': { description: Deleted }
         '401': { description: Not authenticated }
         '404': { description: 'Notes module disabled, or not the caller''s note' }
-  /api/v1/practice/clients:
+  /api/v1/freelance/clients:
     get:
       summary: The caller's clients by name, with open deals and income per currency
-      tags: [practice]
+      tags: [freelance]
       security: [{ BearerAuth: [] }]
       responses:
         '200':
@@ -8876,18 +8512,18 @@ paths:
                 type: object
                 required: [data]
                 properties:
-                  data: { type: array, items: { $ref: '#/components/schemas/PracticeClient' } }
+                  data: { type: array, items: { $ref: '#/components/schemas/FreelanceClient' } }
         '401': { description: Not authenticated }
-        '404': { description: Practice module disabled }
+        '404': { description: Freelance module disabled }
     post:
       summary: Add a client
-      tags: [practice]
+      tags: [freelance]
       security: [{ BearerAuth: [] }]
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/PracticeClientInput' }
+            schema: { $ref: '#/components/schemas/FreelanceClientInput' }
       responses:
         '201':
           description: The client
@@ -8897,16 +8533,16 @@ paths:
                 type: object
                 required: [data]
                 properties:
-                  data: { $ref: '#/components/schemas/PracticeClient' }
+                  data: { $ref: '#/components/schemas/FreelanceClient' }
         '400': { description: Validation failed }
         '401': { description: Not authenticated }
-        '404': { description: Practice module disabled }
-  /api/v1/practice/clients/{id}:
+        '404': { description: Freelance module disabled }
+  /api/v1/freelance/clients/{id}:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
     get:
       summary: One client
-      tags: [practice]
+      tags: [freelance]
       security: [{ BearerAuth: [] }]
       responses:
         '200':
@@ -8917,18 +8553,18 @@ paths:
                 type: object
                 required: [data]
                 properties:
-                  data: { $ref: '#/components/schemas/PracticeClient' }
+                  data: { $ref: '#/components/schemas/FreelanceClient' }
         '401': { description: Not authenticated }
-        '404': { description: 'Practice module disabled, or not the caller''s client' }
+        '404': { description: 'Freelance module disabled, or not the caller''s client' }
     patch:
       summary: Edit a client (the fields given)
-      tags: [practice]
+      tags: [freelance]
       security: [{ BearerAuth: [] }]
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/PracticeClientInput' }
+            schema: { $ref: '#/components/schemas/FreelanceClientInput' }
       responses:
         '200':
           description: The client
@@ -8938,26 +8574,26 @@ paths:
                 type: object
                 required: [data]
                 properties:
-                  data: { $ref: '#/components/schemas/PracticeClient' }
+                  data: { $ref: '#/components/schemas/FreelanceClient' }
         '400': { description: Validation failed }
         '401': { description: Not authenticated }
-        '404': { description: 'Practice module disabled, or not the caller''s client' }
+        '404': { description: 'Freelance module disabled, or not the caller''s client' }
     delete:
       summary: Delete a client; its entries stay, unlinked
-      tags: [practice]
+      tags: [freelance]
       security: [{ BearerAuth: [] }]
       responses:
         '204': { description: Deleted }
         '401': { description: Not authenticated }
-        '404': { description: 'Practice module disabled, or not the caller''s client' }
+        '404': { description: 'Freelance module disabled, or not the caller''s client' }
         '409': { description: The client still has deals (client_has_deals) }
-  /api/v1/practice/deals:
+  /api/v1/freelance/deals:
     get:
       summary: The deals, open stages first (lead, negotiation, active, done, lost)
-      tags: [practice]
+      tags: [freelance]
       security: [{ BearerAuth: [] }]
       parameters:
-        - { name: stage, in: query, schema: { $ref: '#/components/schemas/PracticeDealStage' } }
+        - { name: stage, in: query, schema: { $ref: '#/components/schemas/FreelanceDealStage' } }
         - { name: client, in: query, schema: { type: string, format: uuid } }
       responses:
         '200':
@@ -8968,19 +8604,19 @@ paths:
                 type: object
                 required: [data]
                 properties:
-                  data: { type: array, items: { $ref: '#/components/schemas/PracticeDeal' } }
+                  data: { type: array, items: { $ref: '#/components/schemas/FreelanceDeal' } }
         '400': { description: Bad query }
         '401': { description: Not authenticated }
-        '404': { description: Practice module disabled }
+        '404': { description: Freelance module disabled }
     post:
       summary: Add a deal for a client (a lead unless a stage is given)
-      tags: [practice]
+      tags: [freelance]
       security: [{ BearerAuth: [] }]
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/PracticeDealInput' }
+            schema: { $ref: '#/components/schemas/FreelanceDealInput' }
       responses:
         '201':
           description: The deal
@@ -8990,16 +8626,16 @@ paths:
                 type: object
                 required: [data]
                 properties:
-                  data: { $ref: '#/components/schemas/PracticeDeal' }
+                  data: { $ref: '#/components/schemas/FreelanceDeal' }
         '400': { description: Validation failed }
         '401': { description: Not authenticated }
-        '404': { description: Practice module disabled }
-  /api/v1/practice/deals/{id}:
+        '404': { description: Freelance module disabled }
+  /api/v1/freelance/deals/{id}:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
     get:
       summary: One deal with its open tasks and what it brought in
-      tags: [practice]
+      tags: [freelance]
       security: [{ BearerAuth: [] }]
       responses:
         '200':
@@ -9010,18 +8646,18 @@ paths:
                 type: object
                 required: [data]
                 properties:
-                  data: { $ref: '#/components/schemas/PracticeDeal' }
+                  data: { $ref: '#/components/schemas/FreelanceDeal' }
         '401': { description: Not authenticated }
-        '404': { description: 'Practice module disabled, or not the caller''s deal' }
+        '404': { description: 'Freelance module disabled, or not the caller''s deal' }
     patch:
       summary: Edit a deal or move it to another stage; a new client takes the deal's entries with it
-      tags: [practice]
+      tags: [freelance]
       security: [{ BearerAuth: [] }]
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/PracticeDealInput' }
+            schema: { $ref: '#/components/schemas/FreelanceDealInput' }
       responses:
         '200':
           description: The deal
@@ -9031,22 +8667,22 @@ paths:
                 type: object
                 required: [data]
                 properties:
-                  data: { $ref: '#/components/schemas/PracticeDeal' }
+                  data: { $ref: '#/components/schemas/FreelanceDeal' }
         '400': { description: Validation failed }
         '401': { description: Not authenticated }
-        '404': { description: 'Practice module disabled, or not the caller''s deal' }
+        '404': { description: 'Freelance module disabled, or not the caller''s deal' }
     delete:
       summary: Delete a deal; its entries and tasks stay, unlinked
-      tags: [practice]
+      tags: [freelance]
       security: [{ BearerAuth: [] }]
       responses:
         '204': { description: Deleted }
         '401': { description: Not authenticated }
-        '404': { description: 'Practice module disabled, or not the caller''s deal' }
-  /api/v1/practice/entries:
+        '404': { description: 'Freelance module disabled, or not the caller''s deal' }
+  /api/v1/freelance/entries:
     get:
-      summary: Incomes and expenses of the practice, the latest day first
-      tags: [practice]
+      summary: Incomes and expenses of the freelance, the latest day first
+      tags: [freelance]
       security: [{ BearerAuth: [] }]
       parameters:
         - { name: kind, in: query, schema: { type: string, enum: [income, expense] } }
@@ -9064,22 +8700,22 @@ paths:
                 type: object
                 required: [data, total, limit, offset]
                 properties:
-                  data: { type: array, items: { $ref: '#/components/schemas/PracticeEntry' } }
+                  data: { type: array, items: { $ref: '#/components/schemas/FreelanceEntry' } }
                   total: { type: integer }
                   limit: { type: integer }
                   offset: { type: integer }
         '400': { description: Bad query }
         '401': { description: Not authenticated }
-        '404': { description: Practice module disabled }
+        '404': { description: Freelance module disabled }
     post:
       summary: Add an income or an expense
-      tags: [practice]
+      tags: [freelance]
       security: [{ BearerAuth: [] }]
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/PracticeEntryInput' }
+            schema: { $ref: '#/components/schemas/FreelanceEntryInput' }
       responses:
         '201':
           description: The entry
@@ -9089,16 +8725,16 @@ paths:
                 type: object
                 required: [data]
                 properties:
-                  data: { $ref: '#/components/schemas/PracticeEntry' }
+                  data: { $ref: '#/components/schemas/FreelanceEntry' }
         '400': { description: 'Validation failed, or a client other than the deal''s (not_of_client)' }
         '401': { description: Not authenticated }
-        '404': { description: Practice module disabled }
-  /api/v1/practice/entries/{id}:
+        '404': { description: Freelance module disabled }
+  /api/v1/freelance/entries/{id}:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
     get:
       summary: One income or expense
-      tags: [practice]
+      tags: [freelance]
       security: [{ BearerAuth: [] }]
       responses:
         '200':
@@ -9109,18 +8745,18 @@ paths:
                 type: object
                 required: [data]
                 properties:
-                  data: { $ref: '#/components/schemas/PracticeEntry' }
+                  data: { $ref: '#/components/schemas/FreelanceEntry' }
         '401': { description: Not authenticated }
-        '404': { description: 'Practice module disabled, or not the caller''s entry' }
+        '404': { description: 'Freelance module disabled, or not the caller''s entry' }
     patch:
       summary: Edit an income or expense (the fields given)
-      tags: [practice]
+      tags: [freelance]
       security: [{ BearerAuth: [] }]
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/PracticeEntryInput' }
+            schema: { $ref: '#/components/schemas/FreelanceEntryInput' }
       responses:
         '200':
           description: The entry
@@ -9130,25 +8766,25 @@ paths:
                 type: object
                 required: [data]
                 properties:
-                  data: { $ref: '#/components/schemas/PracticeEntry' }
+                  data: { $ref: '#/components/schemas/FreelanceEntry' }
         '400': { description: 'Validation failed, or a client other than the deal''s (not_of_client)' }
         '401': { description: Not authenticated }
-        '404': { description: 'Practice module disabled, or not the caller''s entry' }
+        '404': { description: 'Freelance module disabled, or not the caller''s entry' }
     delete:
       summary: Delete an income or expense
-      tags: [practice]
+      tags: [freelance]
       security: [{ BearerAuth: [] }]
       responses:
         '204': { description: Deleted }
         '401': { description: Not authenticated }
-        '404': { description: 'Practice module disabled, or not the caller''s entry' }
-  /api/v1/practice/months:
+        '404': { description: 'Freelance module disabled, or not the caller''s entry' }
+  /api/v1/freelance/months:
     get:
       summary: The months of a year that have entries, with totals per currency
       description: >-
         The latest month first. Every total is of one currency: amounts of two currencies are never added
         together, and nothing is converted.
-      tags: [practice]
+      tags: [freelance]
       security: [{ BearerAuth: [] }]
       parameters:
         - { name: year, in: query, schema: { type: integer, minimum: 1900, maximum: 2100 }, description: 'Defaults to this year (UTC)' }
@@ -9162,17 +8798,17 @@ paths:
                 required: [year, data, totals]
                 properties:
                   year: { type: integer }
-                  data: { type: array, items: { $ref: '#/components/schemas/PracticeMonth' } }
-                  totals: { type: array, items: { $ref: '#/components/schemas/PracticeTotal' } }
+                  data: { type: array, items: { $ref: '#/components/schemas/FreelanceMonth' } }
+                  totals: { type: array, items: { $ref: '#/components/schemas/FreelanceTotal' } }
         '400': { description: Bad query }
         '401': { description: Not authenticated }
-        '404': { description: Practice module disabled }
-  /api/v1/practice/months/{month}:
+        '404': { description: Freelance module disabled }
+  /api/v1/freelance/months/{month}:
     parameters:
       - { name: month, in: path, required: true, schema: { type: string, pattern: '^\d{4}-\d{2}$' }, description: YYYY-MM }
     get:
       summary: 'One month: totals per currency and per client, and its entries'
-      tags: [practice]
+      tags: [freelance]
       security: [{ BearerAuth: [] }]
       responses:
         '200':
@@ -9188,12 +8824,12 @@ paths:
                     required: [month, totals, by_client, entries]
                     properties:
                       month: { type: string, pattern: '^\d{4}-\d{2}$' }
-                      totals: { type: array, items: { $ref: '#/components/schemas/PracticeTotal' } }
-                      by_client: { type: array, items: { $ref: '#/components/schemas/PracticeClientTotal' } }
-                      entries: { type: array, items: { $ref: '#/components/schemas/PracticeEntry' } }
+                      totals: { type: array, items: { $ref: '#/components/schemas/FreelanceTotal' } }
+                      by_client: { type: array, items: { $ref: '#/components/schemas/FreelanceClientTotal' } }
+                      entries: { type: array, items: { $ref: '#/components/schemas/FreelanceEntry' } }
         '400': { description: Not a month (invalid_month) }
         '401': { description: Not authenticated }
-        '404': { description: Practice module disabled }
+        '404': { description: Freelance module disabled }
   /api/v1/tasks/projects:
     get:
       summary: Projects and courses with their task counts and the next open task
@@ -9302,7 +8938,7 @@ paths:
         - { name: tz, in: query, schema: { type: string, default: UTC }, description: 'IANA zone of the caller: the day done_since starts in' }
         - { name: trip, in: query, schema: { type: string, format: uuid }, description: The tasks of one trip (packing) }
         - { name: project, in: query, schema: { type: string, format: uuid }, description: The tasks of one project or course }
-        - { name: deal, in: query, schema: { type: string, format: uuid }, description: The tasks of one deal of the practice (its next steps) }
+        - { name: deal, in: query, schema: { type: string, format: uuid }, description: The tasks of one deal of the freelance (its next steps) }
         - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
         - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
       responses:
@@ -9639,106 +9275,6 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
         '404':
           description: Tasks module disabled, or the row is not the caller's
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/parse:
-    post:
-      summary: One phrase to the rows of every kind it holds, in one job and one model call
-      description: >-
-        The unified parse: food eaten, money spent or received, things to do and water drunk, read from one phrase
-        ("кофе 1200 и творог 200 г, завтра позвонить маме" gives one spend, one food line and one task). The rows come
-        back per kind in the format of each module's own parse, and each kind is filed as a finished job of its module,
-        so the module's accept route takes them. With apply the worker creates the rows itself when the job ends:
-        spends as POST /api/v1/money/parse with apply does, open tasks, diary entries on date and meal, the water of
-        date. The kinds are those of the module parses that are on and set up. One phrase holds one of the caller's
-        three places for open unified parses, separate from the module parses' own three. The job keeps the request's
-        Idempotency-Key: a retry with the same key answers with the same job and creates nothing more.
-      tags: [parse]
-      security: [{ BearerAuth: [] }]
-      parameters:
-        - { name: tz, in: query, schema: { type: string, default: UTC }, description: 'IANA zone of the caller when the body has no tz' }
-        - { name: Idempotency-Key, in: header, required: false, schema: { type: string, maxLength: 200 }, description: 'Kept on the job: a retry with the same key gets the same job back' }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [text]
-              properties:
-                text: { type: string, minLength: 1, maxLength: 2000 }
-                meal: { $ref: '#/components/schemas/FoodMeal', description: 'The meal of the food rows; defaults by the hour in tz when the request arrives (breakfast 4-11, lunch 11-16, dinner 16-22, else snack; snack without tz)' }
-                date: { type: string, format: date, description: The day of the rows; defaults to today in tz, else UTC }
-                tz: { type: string, description: IANA zone of the caller; a name that is not a zone answers 400 }
-                apply: { type: boolean, default: false, description: The worker creates the rows itself when the job ends }
-                account_id: { type: [string, 'null'], format: uuid, description: 'With apply, the account the spends are posted on; one that is not an open account of the caller is passed over' }
-      responses:
-        '202':
-          description: Queued
-          content:
-            application/json:
-              schema: { type: object, required: [data], properties: { data: { type: object, required: [id, status], properties: { id: { type: string, format: uuid }, status: { type: string, enum: [queued, running, done, failed], description: 'queued for a new job; a retry with the same Idempotency-Key answers with its job as it is now' } } } } }
-        '400':
-          description: Validation failed
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '401':
-          description: Not authenticated
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '403':
-          description: The principal is not a user account (no_user_account)
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '404':
-          description: The food, money and tasks modules are all off
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '429':
-          description: Three unified parses of the caller are still open (too_many_parses)
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '503':
-          description: No module parse is set up (not_configured), or the queue or storage is down
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/parse/{id}:
-    parameters:
-      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
-    get:
-      summary: A unified parse job and its rows per kind
-      tags: [parse]
-      security: [{ BearerAuth: [] }]
-      responses:
-        '200':
-          description: The job
-          content:
-            application/json:
-              schema: { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/UnifiedParseJob' } } }
-        '400':
-          description: id is not a UUID
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '401':
-          description: Not authenticated
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '403':
-          description: The principal is not a user account (no_user_account)
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '404':
-          description: The modules are all off, or the job is not the caller's (parse_job)
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -10315,7 +9851,6 @@ paths:
                   data: { type: array, items: { $ref: '#/components/schemas/Wallpaper' } }
         '400': { description: device is not desktop or phone }
         '401': { description: Not authenticated }
-        '404': { description: Now module disabled }
         '503': { description: Storage not configured (storage_not_configured) }
   /api/v1/admin/wallpapers:
     get:
@@ -10333,7 +9868,6 @@ paths:
                 properties:
                   data: { type: array, items: { $ref: '#/components/schemas/AdminWallpaper' } }
         '403': { description: Not an admin }
-        '404': { description: Now module disabled }
         '503': { description: Storage not configured (storage_not_configured) }
     post:
       summary: Start a wallpaper upload; answers presigned PUT URLs for the file and the poster (admin)
@@ -10365,7 +9899,6 @@ paths:
                           - { type: 'null' }
         '400': { description: Validation failed }
         '403': { description: Not an admin }
-        '404': { description: Now module disabled }
         '503': { description: Storage not configured (storage_not_configured) }
   /api/v1/admin/wallpapers/{id}/ready:
     parameters:
@@ -10386,7 +9919,7 @@ paths:
                   data: { $ref: '#/components/schemas/Wallpaper' }
         '400': { description: The id is not a UUID }
         '403': { description: Not an admin }
-        '404': { description: 'Now module disabled, or no such wallpaper' }
+        '404': { description: No such wallpaper }
         '409': { description: An object is missing or has another size (upload_incomplete) }
         '503': { description: 'Storage not configured or not answering (storage_not_configured, storage_error)' }
   /api/v1/admin/wallpapers/{id}:
@@ -10400,248 +9933,8 @@ paths:
         '204': { description: Deleted }
         '400': { description: The id is not a UUID }
         '403': { description: Not an admin }
-        '404': { description: 'Now module disabled, or no such wallpaper' }
+        '404': { description: No such wallpaper }
         '503': { description: 'Storage not configured or not answering (storage_not_configured, storage_error)' }
-  /api/v1/today:
-    get:
-      summary: The day's digest for the Now screen, the focus and the note of the day
-      tags: [now]
-      security: [{ BearerAuth: [] }]
-      parameters:
-        - { name: date, in: query, schema: { type: string, format: date }, description: 'The local day; today in UTC by default' }
-        - { name: tz, in: query, schema: { type: string, default: UTC }, description: 'IANA zone of the caller' }
-      responses:
-        '200':
-          description: The digest
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [data]
-                properties:
-                  data: { $ref: '#/components/schemas/Today' }
-        '400': { description: 'Bad date or tz' }
-        '401': { description: Not authenticated }
-        '403': { description: The principal is not a user account (no_user_account) }
-        '404': { description: Now module disabled }
-  /api/v1/today/focus:
-    put:
-      summary: Set or replace the focus of a day; a replaced focus is not done
-      tags: [now]
-      security: [{ BearerAuth: [] }]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/FocusInput' }
-      responses:
-        '200':
-          description: The focus
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [data]
-                properties:
-                  data: { $ref: '#/components/schemas/Focus' }
-        '400': { description: Validation failed }
-        '401': { description: Not authenticated }
-        '404': { description: Now module disabled }
-        '422': { description: 'The task or goal is not the caller''s (focus_ref_not_found)' }
-    delete:
-      summary: Clear the focus of a day
-      tags: [now]
-      security: [{ BearerAuth: [] }]
-      parameters:
-        - { name: date, in: query, required: true, schema: { type: string, format: date } }
-      responses:
-        '204': { description: Cleared }
-        '400': { description: Bad date }
-        '401': { description: Not authenticated }
-        '404': { description: 'Now module disabled, or the day has no focus' }
-  /api/v1/today/note:
-    put:
-      summary: Set or replace the note of a day
-      tags: [now]
-      security: [{ BearerAuth: [] }]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [date, text]
-              properties:
-                date: { type: string, format: date }
-                text: { type: string, minLength: 1, maxLength: 2000 }
-      responses:
-        '200':
-          description: The note
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [data]
-                properties:
-                  data:
-                    type: object
-                    required: [date, text]
-                    properties:
-                      date: { type: string, format: date }
-                      text: { type: string }
-        '400': { description: Validation failed }
-        '401': { description: Not authenticated }
-        '404': { description: Now module disabled }
-    delete:
-      summary: Clear the note of a day
-      tags: [now]
-      security: [{ BearerAuth: [] }]
-      parameters:
-        - { name: date, in: query, required: true, schema: { type: string, format: date } }
-      responses:
-        '204': { description: Cleared }
-        '400': { description: Bad date }
-        '401': { description: Not authenticated }
-        '404': { description: Now module disabled }
-  /api/v1/now/settings:
-    get:
-      summary: The weather city, the corner layout and the quick links of Now
-      tags: [now]
-      security: [{ BearerAuth: [] }]
-      responses:
-        '200':
-          description: The settings, defaults when none were saved
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [data]
-                properties:
-                  data: { $ref: '#/components/schemas/NowSettings' }
-        '401': { description: Not authenticated }
-        '404': { description: Now module disabled }
-    put:
-      summary: Set the weather city (geocoded), the corner layout and or the quick links
-      tags: [now]
-      security: [{ BearerAuth: [] }]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/NowSettingsInput' }
-      responses:
-        '200':
-          description: The settings
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [data]
-                properties:
-                  data: { $ref: '#/components/schemas/NowSettings' }
-        '400': { description: 'Validation failed (a chip twice, an unknown chip or corner)' }
-        '401': { description: Not authenticated }
-        '404': { description: Now module disabled }
-        '422': { description: The geocoder knows no such city (city_not_found) }
-        '503': { description: The geocoder is not answering (geocoder_unavailable) }
-  /api/v1/now/weather:
-    get:
-      summary: The weather of the settings city now and today's range, cached for an hour
-      tags: [now]
-      security: [{ BearerAuth: [] }]
-      responses:
-        '200':
-          description: The weather, or null without a city
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [data]
-                properties:
-                  data:
-                    oneOf:
-                      - { $ref: '#/components/schemas/NowWeather' }
-                      - { type: 'null' }
-                  cached: { type: boolean }
-        '401': { description: Not authenticated }
-        '404': { description: Now module disabled }
-        '503': { description: The weather service is not answering and nothing is cached (weather_unavailable) }
-  /api/v1/now/day:
-    get:
-      summary: The day ribbon on Now
-      description: >-
-        One call for the ribbon: the calendar's events and free slots of the
-        local day (when Google Calendar is linked), focus sessions, workouts
-        and tasks with a time on that day.
-      tags: [now]
-      security: [{ BearerAuth: [] }]
-      parameters:
-        - { name: date, in: query, required: true, schema: { type: string, format: date } }
-        - { name: tz, in: query, description: 'The caller''s IANA zone; UTC when absent, 400 invalid_query when it names no zone', schema: { type: string } }
-      responses:
-        '200':
-          description: The day
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [data]
-                properties:
-                  data: { $ref: '#/components/schemas/NowDay' }
-        '400': { description: 'invalid_date, invalid_query (tz names no zone)' }
-        '401': { description: Not authenticated }
-        '404': { description: Now is off (now) }
-  /api/v1/now/focus-sessions:
-    post:
-      summary: Record a finished focus session
-      description: The page's timer stays the timer; this keeps what was done for the ribbon.
-      tags: [now]
-      security: [{ BearerAuth: [] }]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [started_at, ended_at]
-              properties:
-                started_at: { type: string, format: date-time }
-                ended_at: { type: string, format: date-time, description: 'After started_at, 4 hours at most, within the last 2 days' }
-                minutes: { type: integer, description: Time in focus without pauses; the span when left out }
-                label: { type: [string, 'null'], maxLength: 200, description: 'Kept to its first 200 characters; null is no label' }
-      responses:
-        '201':
-          description: Recorded
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [data]
-                properties:
-                  data: { type: object, properties: { id: { type: string, format: uuid } } }
-        '400': { description: 'invalid_time, invalid_minutes, invalid_label (not text)' }
-        '401': { description: Not authenticated }
-        '404': { description: Now is off (now) }
-  /api/v1/now/focus-stats:
-    get:
-      summary: Focus by the caller's clock
-      tags: [now]
-      security: [{ BearerAuth: [] }]
-      parameters:
-        - { name: tz, in: query, description: 'The caller''s IANA zone; UTC when absent, 400 invalid_query when it names no zone', schema: { type: string } }
-      responses:
-        '200':
-          description: This week, the last seven days, the hours of the day over 28 days
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [data]
-                properties:
-                  data: { $ref: '#/components/schemas/FocusStats' }
-        '400': { description: invalid_query (tz names no zone) }
-        '401': { description: Not authenticated }
-        '404': { description: Now module disabled }
   /api/v1/calendar:
     get:
       summary: The caller's Google Calendar link
@@ -11496,11 +10789,8 @@ paths:
     get:
       summary: The caller's LeetCode profile
       description: >-
-        The public username whose solved counts are pulled every hour into
-        the metrics catalog (leetcode:solved, leetcode:easy, leetcode:medium,
-        leetcode:hard: a day's value is its growth over the last pull of an
-        earlier day, so the day of linking has none), so a habit can take them
-        as its source. data is null without a profile.
+        The public username whose solved counts are pulled every hour.
+        data is null without a profile.
       tags: [leetcode]
       security: [{ BearerAuth: [] }]
       responses:
@@ -11552,86 +10842,6 @@ paths:
         '204': { description: Removed }
         '401': { description: Not authenticated }
         '404': { description: No profile }
-  /api/v1/now/voice-session:
-    post:
-      summary: A short-lived OpenAI Realtime client secret for talking with Ani on Now
-      description: >-
-        The browser opens a WebRTC call to OpenAI with the secret; the model and
-        the voice are fixed by the server's config. At most 30 sessions per
-        user and hour. Refused for API keys.
-      tags: [now]
-      security: [{ BearerAuth: [] }]
-      responses:
-        '201':
-          description: The secret
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [data]
-                properties:
-                  data: { $ref: '#/components/schemas/NowVoiceSession' }
-        '401': { description: 'Not authenticated, or an API key (key_not_allowed)' }
-        '404': { description: Now module disabled }
-        '429': { description: Too many sessions this hour }
-        '503': { description: 'No API key configured (not_configured), OpenAI did not issue a secret (upstream_unavailable), or the server is busy (busy)' }
-  /api/v1/now/voice-line:
-    get:
-      summary: A short line read aloud in Ani's voice
-      description: >-
-        Her answer to a tap on her on Now, when it holds the day's data (the
-        focus, protein left, steps): OpenAI text to speech
-        (ANI_VOICE_TTS_MODEL) in the voice of her Realtime sessions, made on
-        each call; the browser keeps it for a day. At most 240 per user and
-        hour. Refused for API keys.
-      tags: [now]
-      security: [{ BearerAuth: [] }]
-      parameters:
-        - name: text
-          in: query
-          required: true
-          description: What she says, 1 to 200 characters, no control characters
-          schema: { type: string, minLength: 1, maxLength: 200 }
-      responses:
-        '200':
-          description: The spoken line
-          content:
-            audio/mpeg:
-              schema: { type: string, format: binary }
-        '400': { description: 'No text, a text over 200 characters or with control characters (invalid_query)' }
-        '401': { description: 'Not authenticated, or an API key (key_not_allowed)' }
-        '404': { description: Now module disabled }
-        '429': { description: More than 240 lines in an hour }
-        '503': { description: 'No voice key (not_configured), OpenAI is not answering (upstream_unavailable), or the server is busy' }
-  /api/v1/today/focus/done:
-    post:
-      summary: Tick or untick the focus; a task focus closes or reopens the task
-      tags: [now]
-      security: [{ BearerAuth: [] }]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [date, done]
-              properties:
-                date: { type: string, format: date }
-                done: { type: boolean }
-      responses:
-        '200':
-          description: The focus
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [data]
-                properties:
-                  data: { $ref: '#/components/schemas/Focus' }
-        '400': { description: Validation failed }
-        '401': { description: Not authenticated }
-        '404': { description: 'Now module disabled, or the day has no focus' }
-        '422': { description: 'The task or goal of the focus is gone (focus_ref_not_found)' }
   /api/v1/sounds:
     get:
       summary: The ready focus sounds, by title
@@ -11648,7 +10858,6 @@ paths:
                 properties:
                   data: { type: array, items: { $ref: '#/components/schemas/Sound' } }
         '401': { description: Not authenticated }
-        '404': { description: Now module disabled }
         '503': { description: Storage not configured (storage_not_configured) }
   /api/v1/admin/sounds:
     get:
@@ -11666,7 +10875,6 @@ paths:
                 properties:
                   data: { type: array, items: { $ref: '#/components/schemas/AdminSound' } }
         '403': { description: Not an admin }
-        '404': { description: Now module disabled }
         '503': { description: Storage not configured (storage_not_configured) }
     post:
       summary: Start a sound upload; answers a presigned PUT URL (admin)
@@ -11694,7 +10902,6 @@ paths:
                       upload: { $ref: '#/components/schemas/WallpaperUpload' }
         '400': { description: Validation failed }
         '403': { description: Not an admin }
-        '404': { description: Now module disabled }
         '503': { description: Storage not configured (storage_not_configured) }
   /api/v1/admin/sounds/{id}/ready:
     parameters:
@@ -11715,7 +10922,7 @@ paths:
                   data: { $ref: '#/components/schemas/Sound' }
         '400': { description: The id is not a UUID }
         '403': { description: Not an admin }
-        '404': { description: 'Now module disabled, or no such sound' }
+        '404': { description: No such sound }
         '409': { description: 'The file is missing or has another size (upload_incomplete)' }
         '503': { description: 'Storage not configured or not answering (storage_not_configured, storage_error)' }
   /api/v1/admin/sounds/{id}:
@@ -11729,7 +10936,7 @@ paths:
         '204': { description: Deleted }
         '400': { description: The id is not a UUID }
         '403': { description: Not an admin }
-        '404': { description: 'Now module disabled, or no such sound' }
+        '404': { description: No such sound }
         '503': { description: 'Storage not configured or not answering (storage_not_configured, storage_error)' }
   /api/v1/money/summary:
     get:
@@ -12310,7 +11517,7 @@ paths:
         '204': { description: Deleted }
         '401': { description: Not authenticated }
         '404': { description: 'Travel module disabled, or not the caller''s document' }
-  /api/v1/medical/people:
+  /api/v1/health/medical/people:
     get:
       summary: The people of the family, by name
       tags: [medical]
@@ -12379,7 +11586,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/medical/people/{id}:
+  /api/v1/health/medical/people/{id}:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
     patch:
@@ -12452,7 +11659,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/medical/providers:
+  /api/v1/health/medical/providers:
     get:
       summary: The doctors and clinics, by name
       tags: [medical]
@@ -12521,7 +11728,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/medical/providers/{id}:
+  /api/v1/health/medical/providers/{id}:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
     patch:
@@ -12589,7 +11796,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/medical/visits:
+  /api/v1/health/medical/visits:
     get:
       summary: The visits, the newest first
       tags: [medical]
@@ -12665,7 +11872,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/medical/visits/{id}:
+  /api/v1/health/medical/visits/{id}:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
     get:
@@ -12767,7 +11974,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/medical/visits/{id}/task:
+  /api/v1/health/medical/visits/{id}/task:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
     post:
@@ -12833,7 +12040,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/medical/records:
+  /api/v1/health/medical/records:
     get:
       summary: The records, the newest first, with the count of their files
       tags: [medical]
@@ -12910,7 +12117,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/medical/records/{id}:
+  /api/v1/health/medical/records/{id}:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
     get:
@@ -13012,7 +12219,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/medical/medications:
+  /api/v1/health/medical/medications:
     get:
       summary: The medications, the current ones by name, then the finished ones
       tags: [medical]
@@ -13090,7 +12297,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/medical/medications/{id}:
+  /api/v1/health/medical/medications/{id}:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
     get:
@@ -13192,7 +12399,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/medical/medications/{id}/task:
+  /api/v1/health/medical/medications/{id}/task:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
     post:
@@ -14136,7 +13343,7 @@ paths:
   /api/v1/habits/days:
     get:
       summary: Each active habit over a range of days with its streak
-      description: 'A day is done by a manual tick or by its source meeting the goal; the auto values come from the source series of the metrics catalog on read, each distinct source read once. The streak and the best count from today in tz over the stored ticks and the last 365 days of data.'
+      description: 'A day is done by a tick. The streak and the best count from today in tz over the stored ticks of the last 365 days.'
       tags: [habits]
       security: [{ BearerAuth: [] }]
       parameters:
@@ -14350,50 +13557,3 @@ paths:
         '400': { description: Not a calendar day }
         '401': { description: Not authenticated }
         '404': { description: Habits module disabled }
-  /api/v1/metrics:
-    get:
-      summary: The catalog of daily series, expanded for the caller
-      description: 'Every series a number goal or a habit can read, one value per local day. Parametrised entries are expanded: money by each currency of the caller''s accounts and each expense category, practice by each currency of the accounts and of the practice entries, habits:<id> by each active habit ticked by hand. An entry the caller cannot read is listed with available false and the reason.'
-      tags: [metrics]
-      security: [{ BearerAuth: [] }]
-      responses:
-        '200':
-          description: The entries in catalog order
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [data]
-                properties:
-                  data: { type: array, items: { $ref: '#/components/schemas/MetricEntry' } }
-        '401': { description: Not authenticated }
-        '403': { description: The principal is not a user account (no_user_account) }
-        '404': { description: Goals and habits modules both disabled }
-  /api/v1/metrics/series:
-    get:
-      summary: One series of the catalog by local day
-      description: 'The days of from..to that have a value. A timestamptz row lands on its day in tz, a dated row (food, tape, mood, money, practice, daily activity) on its date. A series the caller cannot read answers with no days and the reason in why. The five habit sources of before the catalog (sleep, steps, active_kcal, workout, weight) are accepted as source and answered under their catalog ids.'
-      tags: [metrics]
-      security: [{ BearerAuth: [] }]
-      parameters:
-        - { name: source, in: query, required: true, schema: { type: string }, description: 'A catalog id, e.g. fitness:weight or money:expense:KZT' }
-        - { name: from, in: query, required: true, schema: { type: string, format: date } }
-        - { name: to, in: query, required: true, schema: { type: string, format: date }, description: At most 399 days after from }
-        - { name: tz, in: query, schema: { type: string, default: UTC }, description: 'IANA zone of the caller: the day boundary of timestamptz rows' }
-      responses:
-        '200':
-          description: The series
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [source, unit, why, data]
-                properties:
-                  source: { type: string, description: The catalog id of the series }
-                  unit: { type: string }
-                  why: { $ref: '#/components/schemas/MetricWhy' }
-                  data: { type: array, items: { $ref: '#/components/schemas/MetricPoint' } }
-        '400': { description: 'invalid_query: not a catalog id, not calendar days, to before from, more than 400 days, or not an IANA zone' }
-        '401': { description: Not authenticated }
-        '403': { description: The principal is not a user account (no_user_account) }
-        '404': { description: Goals and habits modules both disabled }

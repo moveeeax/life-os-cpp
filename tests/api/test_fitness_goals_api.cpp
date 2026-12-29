@@ -1,6 +1,6 @@
 /**
  * @file test_fitness_goals_api.cpp
- * @brief /api/v1/fitness/goals: the default steps goal while unset, set and
+ * @brief /api/v1/health/metrics/goals: the default steps goal while unset, set and
  *        cleared back with null, the range check, the owner scope, no fitness
  *        permission or linked band needed, and 404 while the module is off.
  */
@@ -77,13 +77,13 @@ protected:
     json get(const char* who) {
         auto r = call(who, Get, json::object(), [&](auto req, auto cb) { c.get(req, std::move(cb)); });
         EXPECT_EQ(r->statusCode(), k200OK) << std::string(r->body());
-        TestHelpers::expect_2xx_matches_schema(r, "GET", "/api/v1/fitness/goals");
+        TestHelpers::expect_2xx_matches_schema(r, "GET", "/api/v1/health/metrics/goals");
         return body_of(r)["data"];
     }
 
     HttpResponsePtr put(const char* who, const json& body) {
         auto r = call(who, Put, body, [&](auto req, auto cb) { c.put(req, std::move(cb)); });
-        TestHelpers::expect_2xx_matches_schema(r, "PUT", "/api/v1/fitness/goals");
+        TestHelpers::expect_2xx_matches_schema(r, "PUT", "/api/v1/health/metrics/goals");
         return r;
     }
 };

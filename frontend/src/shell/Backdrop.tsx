@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 
-import { useWallpapers } from '@/hooks/useNow';
-import { deviceOf, pickWallpaper, type Pick } from '@/lib/now';
+import { usePreferences, useWallpapers } from '@/hooks/useMedia';
+import { deviceOf, pickWallpaper, type Pick } from '@/lib/media/wallpaper';
 
 function prefersReducedMotion(): boolean {
   return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -13,16 +13,24 @@ function savesData(): boolean {
 }
 
 /**
- * The picture behind every screen: a random wallpaper of this device, picked
- * once per page load and kept while moving between screens. A video fades in
- * over its poster; an error or an empty library leaves the gradient.
+ * The picture behind every screen: the wallpaper the user picked for this
+ * device, else a random one, chosen once per mount and kept while moving
+ * between screens. A video fades in over its poster; an error or an empty
+ * library leaves the gradient.
  */
 export function Backdrop() {
   const device = useMemo(() => deviceOf(window.innerWidth), []);
   const list = useWallpapers(device).data;
+  const preferences = usePreferences();
   const picked = useRef<Pick | null>(null);
-  if (picked.current === null && list !== undefined) {
-    picked.current = pickWallpaper(list, device, {
+  // Waits for the choice, so a random picture does not show before the picked one.
+  if (picked.current === null && list !== undefined && !preferences.isPending) {
+    const wanted =
+      device === 'phone'
+        ? preferences.data?.wallpaper_phone_id
+        : preferences.data?.wallpaper_desktop_id;
+    const chosen = list.filter((w) => w.id === wanted);
+    picked.current = pickWallpaper(chosen.length > 0 ? chosen : list, device, {
       reducedMotion: prefersReducedMotion(),
       saveData: savesData(),
     });

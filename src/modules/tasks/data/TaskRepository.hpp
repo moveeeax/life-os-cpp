@@ -80,7 +80,7 @@ public:
         int offset = 0;
         std::string trip;        // "" any, or a trip id: that trip's tasks (packing)
         std::string project;     // "" any, or a project (or course) id
-        std::string deal;        // "" any, or a deal id of the practice: its next steps
+        std::string deal;        // "" any, or a deal id of the freelance: its next steps
         std::string tz = "UTC";  // the zone done_since is read in (a zone PostgreSQL knows)
     };
 

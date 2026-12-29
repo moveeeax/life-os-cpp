@@ -9,7 +9,7 @@ import {
 import { useApiMutation } from '@/hooks/useApiMutation';
 import { browserStore as browserStorage } from '@/lib/browserStore';
 import { ApiClientError, api, apiErrorMessage } from '@/lib/api/client';
-import { NOW_RIBBON, qk } from '@/lib/api/queryKeys';
+import { qk } from '@/lib/api/queryKeys';
 import {
   backoffMs,
   dropFromQueue,
@@ -35,7 +35,7 @@ import type {
   WorkoutSetInput,
 } from '@/lib/workout/types';
 
-const BASE = '/api/v1/workout';
+const BASE = '/api/v1/health/workout';
 
 /** A store that keeps nothing: the queue then lives in memory for this page. */
 const NO_STORE: SetStore = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
@@ -191,8 +191,8 @@ export function usePatchSession(id: string, onDone?: (session: WorkoutSession) =
     async (body: WorkoutSessionPatch) =>
       (await api.patchJson<{ data: WorkoutSession }>(`${BASE}/sessions/${id}`, { body })).data,
     {
-      // A finished session ticks a workout habit and the Habits plate of Now, and sits on the ribbon.
-      invalidate: [qk.workout.sessions(), qk.workout.heartRate(id), qk.habits.all(), ...NOW_RIBBON],
+      // A finished session ticks a workout habit.
+      invalidate: [qk.workout.sessions(), qk.workout.heartRate(id), qk.habits.all()],
       onSuccess: (session) => {
         cacheSession(qc, session);
         onDone?.(session);
@@ -204,7 +204,7 @@ export function usePatchSession(id: string, onDone?: (session: WorkoutSession) =
 export function useDeleteSession(id: string, onDone: () => void) {
   const qc = useQueryClient();
   return useApiMutation(() => api.deleteJson<unknown>(`${BASE}/sessions/${id}`), {
-    invalidate: [qk.workout.sessions(), qk.habits.all(), ...NOW_RIBBON],
+    invalidate: [qk.workout.sessions(), qk.habits.all()],
     onSuccess: () => {
       qc.removeQueries({ queryKey: qk.workout.session(id) });
       qc.setQueryData<WorkoutSession | null>(qk.workout.active(), (s) => (s?.id === id ? null : s));

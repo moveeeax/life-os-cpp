@@ -3,9 +3,8 @@
  * @brief The /api/v1/goals handlers: validation per kind, the owner scope,
  *        and each goal answered with its progress at the caller's date
  *        (docs/superpowers/specs/2026-10-08-goals-section-design.md). A number
- *        goal may follow a series of the metrics catalog (`source`); its days
- *        join the check-ins as points
- *        (docs/superpowers/specs/2026-10-20-metric-sources-design.md §3).
+ *        goal progresses from its check-ins. A `source` a row already stores is
+ *        kept and reported as source_why "module_off"; no new source is taken.
  */
 
 #include "modules/goals/api/GoalsController.hpp"
@@ -21,7 +20,6 @@
 
 #include <nlohmann/json.hpp>
 
-#include "account/model/Role.hpp"
 #include "http/Caller.hpp"
 #include "http/FieldChecks.hpp"
 #include "http/Guards.hpp"
@@ -30,11 +28,8 @@
 #include "http/Validation.hpp"
 #include "modules/goals/data/Errors.hpp"
 #include "modules/goals/data/GoalRepository.hpp"
-#include "modules/goals/data/Sources.hpp"
 #include "modules/goals/domain/Fields.hpp"
 #include "modules/goals/domain/Progress.hpp"
-#include "modules/metrics/data/Series.hpp"
-#include "modules/metrics/domain/Catalog.hpp"
 #include "modules/tasks/domain/Fields.hpp"
 #include "platform/database/Zones.hpp"
 #include "platform/security/Auth.hpp"
@@ -53,7 +48,6 @@ using Api::Fields::opt_number;
 using Api::Fields::text_length;
 using Api::Fields::today_utc;
 using Repositories::Goals::GoalRepository;
-using Repositories::Goals::Sources;
 
 constexpr double kValueMax = 1e12;
 /// UTC+14: the zone whose date is the latest on Earth, the bound of a check-in sent without ?tz=.
@@ -73,15 +67,18 @@ std::optional<std::string> at_date(const HttpRequestPtr& req, const GoalsControl
     return Fields::day_param(req, callback, &Repositories::Zones::today_in);
 }
 
-/// The sources of the request: their days counted in ?tz= (UTC when absent or not a zone).
-Sources sources_of(const HttpRequestPtr& req, const std::string& owner) {
-    return Sources(owner, zone_or_utc(req, &Repositories::Zones::is_zone), permissions_of(req));
+/// A number goal's points as the answer lists them: its check-ins.
+json points_json(const std::vector<::Goals::Progress::Checkin>& checkins) {
+    json out = json::array();
+    for (const auto& c : checkins) {
+        out.push_back({{"date", c.date}, {"value", c.value}, {"from", "checkin"}});
+    }
+    return out;
 }
 
 /// The goal row with its progress block and source_why; @p with_points adds the
 /// points of a number goal (`points`, empty for the other kinds).
 json with_progress(GoalRepository& repo,
-                   Sources& sources,
                    const std::string& owner,
                    json row,
                    const std::string& date,
@@ -92,55 +89,40 @@ json with_progress(GoalRepository& repo,
     const auto goal = GoalRepository::progress_goal(row);
     const auto it = counts.find(id);
     const ::Goals::Progress::Counts tasks = it == counts.end() ? ::Goals::Progress::Counts{0, 0} : it->second;
-    Sources::Read read;
+    std::vector<::Goals::Progress::Checkin> checkins;
+    json why;
     if (goal.kind == "number") {
-        std::vector<::Goals::Progress::Checkin> checkins;
         if (all_points == nullptr) {
             checkins = repo.checkin_points(owner, id);
         } else if (const auto found = all_points->find(id); found != all_points->end()) {
             checkins = found->second;
         }
-        read = sources.points(row, date, checkins);
+        if (row.contains("source") && row["source"].is_string()) {
+            why = "module_off";
+        }
     }
-    row["progress"] = ::Goals::Progress::compute(goal, date, ::Goals::Progress::values_of(read.points), tasks);
-    row["source_why"] = read.why;
+    row["progress"] = ::Goals::Progress::compute(goal, date, checkins, tasks);
+    row["source_why"] = why;
     if (with_points) {
-        row["points"] = Sources::points_json(read.points);
+        row["points"] = points_json(checkins);
     }
     return row;
 }
 
-/// The source of a body: absent, null (no source) or a catalog id. A bad id is a
-/// field error; the canonical id is returned for a good one.
-std::optional<std::string> source_field(Validation::Errors& errs, const json& body) {
+/// The source of a body: absent, null (no source) or @p stored, the one the goal
+/// already has (nullopt on create). Anything else is a field error.
+std::optional<std::string> source_field(Validation::Errors& errs,
+                                        const json& body,
+                                        const std::optional<std::string>& stored) {
     const auto it = body.find("source");
     if (it == body.end() || it->is_null()) {
         return std::nullopt;
     }
-    const auto ref = it->is_string() ? ::Metrics::parse(it->get<std::string>()) : std::nullopt;
-    if (!ref) {
-        errs.add("source", "invalid", "source is an id of the metrics catalog (GET /api/v1/metrics)");
+    if (!stored || !it->is_string() || it->get<std::string>() != *stored) {
+        errs.add("source", "invalid", "source is null, or the source the goal already has");
         return std::nullopt;
     }
-    return ::Metrics::canonical(*ref);
-}
-
-/// Whether the source names only what is the owner's (a currency of their accounts,
-/// their category, their habit ticked by hand); answers 400 not_yours when not.
-bool source_is_yours(const std::string& owner,
-                     const std::optional<std::string>& source,
-                     const GoalsController::Callback& callback) {
-    if (!source) {
-        return true;
-    }
-    const auto ref = ::Metrics::parse(*source);
-    if (ref && Repositories::Metrics::detail::owns(owner, *ref)) {
-        return true;
-    }
-    Validation::Errors errs;
-    errs.add("source", "not_yours", "the source names a currency, category or habit that is not the caller's");
-    callback(Validation::response_400(errs));
-    return false;
+    return stored;
 }
 
 /// A field that only one kind takes: present on another kind is an error.
@@ -201,13 +183,12 @@ void GoalsController::listGoals(const HttpRequestPtr& req, Callback&& callback) 
     }
     with_repo_errors(callback, "goals.list", [&] {
         GoalRepository repo;
-        Sources sources = sources_of(req, owner);
         const auto counts = repo.task_counts(owner);
         const auto points = repo.checkin_points_all(owner);
         const json list = repo.list(owner, status);
         json rows = json::array();
         for (const auto& row : list) {
-            rows.push_back(with_progress(repo, sources, owner, row, *date, counts, &points));
+            rows.push_back(with_progress(repo, owner, row, *date, counts, &points));
         }
         callback(Response::ok(json{{"data", rows}, {"count", rows.size()}}));
     });
@@ -230,7 +211,7 @@ void GoalsController::createGoal(const HttpRequestPtr& req, Callback&& callback)
     date_field(errs, body, "start_date");
     const std::string kind = Validation::opt_string(body, "kind").value_or("");
     goal_fields(errs, body, kind);
-    const auto source = source_field(errs, body);
+    const auto source = source_field(errs, body, std::nullopt);
     if (body.contains("status") || body.contains("result")) {
         errs.add("status", "not_allowed", "a new goal is active and has no result");
     }
@@ -270,13 +251,9 @@ void GoalsController::createGoal(const HttpRequestPtr& req, Callback&& callback)
         return;
     }
     with_repo_errors(callback, "goals.create", [&] {
-        if (!source_is_yours(owner, in.source, callback)) {
-            return;
-        }
         GoalRepository repo;
-        Sources sources = sources_of(req, owner);
         const json row = repo.create(owner, in);
-        callback(Response::created(json{{"data", with_progress(repo, sources, owner, row, *date, {})}}));
+        callback(Response::created(json{{"data", with_progress(repo, owner, row, *date, {})}}));
     });
 }
 
@@ -296,8 +273,7 @@ void GoalsController::getGoal(const HttpRequestPtr& req, Callback&& callback, co
             callback(ErrorResponse::not_found("goal"));
             return;
         }
-        Sources sources = sources_of(req, owner);
-        json goal = with_progress(repo, sources, owner, *row, *date, repo.task_counts(owner), nullptr, true);
+        json goal = with_progress(repo, owner, *row, *date, repo.task_counts(owner), nullptr, true);
         goal["checkins"] = repo.checkins(owner, id);
         goal["milestones"] = repo.milestones(owner, id);
         // Sections with their tasks; the tasks without a section apart.
@@ -352,7 +328,11 @@ void GoalsController::updateGoal(const HttpRequestPtr& req, Callback&& callback,
             errs.add("start_date", "immutable", "the start of a goal does not change");
         }
         goal_fields(errs, body, kind);
-        const auto source = source_field(errs, body);
+        std::optional<std::string> stored;
+        if ((*current)["source"].is_string()) {
+            stored = (*current)["source"].get<std::string>();
+        }
+        const auto source = source_field(errs, body, stored);
         // A binary goal is done exactly when it has a result (spec §3.2): no closing without
         // one, no reopening with one.
         if (kind == "binary" && body.contains("status") && body["status"].is_string()) {
@@ -373,9 +353,6 @@ void GoalsController::updateGoal(const HttpRequestPtr& req, Callback&& callback,
             callback(Validation::response_400(errs));
             return;
         }
-        if (!source_is_yours(owner, source, callback)) {
-            return;
-        }
         GoalRepository::Patch p;
         p.title = Validation::opt_string(body, "title");
         p.area = Validation::opt_string(body, "area");
@@ -390,9 +367,7 @@ void GoalsController::updateGoal(const HttpRequestPtr& req, Callback&& callback,
         p.set_source = body.contains("source");
         p.source = source;
         const json row = repo.update(owner, id, p);
-        Sources sources = sources_of(req, owner);
-        callback(
-            Response::ok(json{{"data", with_progress(repo, sources, owner, row, *date, repo.task_counts(owner))}}));
+        callback(Response::ok(json{{"data", with_progress(repo, owner, row, *date, repo.task_counts(owner))}}));
     });
 }
 

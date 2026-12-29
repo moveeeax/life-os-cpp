@@ -1,5 +1,3 @@
-#include <limits>
-#include <map>
 #include <string>
 #include <vector>
 
@@ -12,8 +10,6 @@ using Goals::Progress::Checkin;
 using Goals::Progress::compute;
 using Goals::Progress::Counts;
 using Goals::Progress::Goal;
-using Goals::Progress::merge;
-using Goals::Progress::values_of;
 
 namespace {
 
@@ -112,57 +108,4 @@ TEST(GoalsProgress, BinaryByTheDaysLeftAndTheResult) {
 TEST(GoalsFields, KnowsTheFourKinds) {
     EXPECT_TRUE(Goals::Fields::is_kind("binary"));
     EXPECT_FALSE(Goals::Fields::is_kind("habit"));
-}
-
-TEST(GoalsProgress, SourcePointsFeedCurrent) {
-    // A weight goal on the scales: the latest day of the source on or before the date is current.
-    const Goal g = number_goal(93.0, 75.0, "2026-09-01", "2027-03-31");
-    const std::map<std::string, double> scales{{"2026-09-10", 92.0}, {"2026-10-05", 90.8}, {"2026-10-09", 90.1}};
-    const auto points = merge(scales, {});
-    ASSERT_EQ(points.size(), 3u);
-    EXPECT_TRUE(points[0].from_source);
-    const auto p = compute(g, "2026-10-08", values_of(points), Counts{0, 0});
-    EXPECT_DOUBLE_EQ(p["current"].get<double>(), 90.8) << "a day after the date does not count";
-    EXPECT_EQ(p["current_date"], "2026-10-05");
-    EXPECT_FALSE(p["stale"].get<bool>());
-}
-
-TEST(GoalsProgress, CheckinWinsOnItsDate) {
-    const std::map<std::string, double> scales{
-        {"2026-10-01", 91.0}, {"2026-10-02", 90.9}, {"2026-10-03", std::numeric_limits<double>::quiet_NaN()}};
-    const std::vector<Checkin> by_hand{{"2026-10-02", 90.0}, {"2026-10-04", 89.5}};
-    const auto points = merge(scales, by_hand);
-    ASSERT_EQ(points.size(), 3u) << "a day of the source without a number is no point";
-    EXPECT_EQ(points[0].date, "2026-10-01");
-    EXPECT_TRUE(points[0].from_source);
-    EXPECT_EQ(points[1].date, "2026-10-02");
-    EXPECT_DOUBLE_EQ(points[1].value, 90.0) << "the check-in, not the scales";
-    EXPECT_FALSE(points[1].from_source);
-    EXPECT_EQ(points[2].date, "2026-10-04");
-    EXPECT_FALSE(points[2].from_source);
-}
-
-TEST(GoalsProgress, ASummedSourceCountsItsRunningTotal) {
-    using Goals::Progress::running_totals;
-    // "Earn 1 000 000" from 0 on practice income: 300 000, 200 000 and 100 000 on three
-    // payment days give 300 000, 500 000, 600 000; current is 600 000, not the last 100 000.
-    const Goal g = number_goal(0.0, 1000000.0, "2026-09-01", "2026-12-31");
-    const std::map<std::string, double> income{
-        {"2026-09-10", 300000.0}, {"2026-09-25", 200000.0}, {"2026-10-05", 100000.0}};
-    const auto totals = running_totals(income, 0.0);
-    ASSERT_EQ(totals.size(), 3u);
-    EXPECT_DOUBLE_EQ(totals.at("2026-09-25"), 500000.0);
-    const auto p = compute(g, "2026-10-08", values_of(merge(totals, {})), Counts{0, 0});
-    EXPECT_DOUBLE_EQ(p["current"].get<double>(), 600000.0);
-    EXPECT_DOUBLE_EQ(p["progress"].get<double>(), 0.6);
-    EXPECT_EQ(p["current_date"], "2026-10-05");
-
-    // From a start value: 10 000 steps done before the goal; a day without a number adds nothing.
-    const std::map<std::string, double> steps{
-        {"2026-10-01", 4000.0}, {"2026-10-02", std::numeric_limits<double>::quiet_NaN()}, {"2026-10-03", 6000.0}};
-    const auto from_start = running_totals(steps, 10000.0);
-    ASSERT_EQ(from_start.size(), 2u) << "a day without a number is no point";
-    EXPECT_DOUBLE_EQ(from_start.at("2026-10-01"), 14000.0);
-    EXPECT_DOUBLE_EQ(from_start.at("2026-10-03"), 20000.0);
-    EXPECT_TRUE(running_totals({}, 5.0).empty());
 }
