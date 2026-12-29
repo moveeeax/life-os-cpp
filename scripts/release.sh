@@ -25,7 +25,7 @@
 #     helm/{life-os-cpp,life-os-cpp-worker,cpp-frontend,cpp-env}/Chart.yaml
 #                                      appVersion (default tag for standalone
 #                                      installs + app.kubernetes.io/version)
-#     docs/openapi.yaml                info.version (and tests/e2e/openapi.gen.json
+#     docs/openapi/base.yaml           info.version (docs/openapi.yaml is reassembled; tests/e2e/openapi.gen.json
 #                                      regenerated: it stamps the spec's hash)
 #     frontend/package.json            "version" (+ the two root entries of
 #     frontend/package-lock.json       package-lock.json)
@@ -158,9 +158,10 @@ done
 
 # info.version is the only 2-space-indented `version:` in the spec (schema
 # properties named version sit deeper).
-bump docs/openapi.yaml \
+bump docs/openapi/base.yaml \
     '(?m)^(  version:[ \t]*)[0-9][0-9.]*$' "\\g<1>$new_version" 1
-echo "  bumped docs/openapi.yaml     info.version -> $new_version"
+"$SCRIPT_DIR/assemble-openapi.sh" | sed 's/^/  /'
+echo "  bumped docs/openapi/base.yaml info.version -> $new_version"
 # The e2e spec copy embeds a hash of the YAML bytes; a stale copy fails the
 # e2e suite on the release commit.
 "$SCRIPT_DIR/gen-openapi-json.sh" | sed 's/^/  /'
@@ -184,7 +185,7 @@ echo ""
 git -C "$REPO" --no-pager diff --stat -- \
     CHANGELOG.md changelog.d CMakeLists.txt helm/cpp-env deploy \
     helm/life-os-cpp/Chart.yaml helm/life-os-cpp-worker/Chart.yaml helm/cpp-frontend/Chart.yaml \
-    docs/openapi.yaml tests/e2e/openapi.gen.json frontend/package.json frontend/package-lock.json
+    docs/openapi/base.yaml docs/openapi.yaml tests/e2e/openapi.gen.json frontend/package.json frontend/package-lock.json
 cat <<EOF
 
 Next steps (nothing has been committed):

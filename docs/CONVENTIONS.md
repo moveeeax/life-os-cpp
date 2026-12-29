@@ -123,8 +123,10 @@ Per handler:
 - Add the route to `Api::get_endpoints()` in **`src/api/Endpoints.hpp`** (NOT
   `Api.hpp`) for every `ADD_METHOD_TO`.
 - Add the `#include "api/<Entity>Controller.hpp"` to `src/api/Api.hpp`.
-- Add the path block + `components/schemas/<Entity>` to `docs/openapi.yaml`
-  (hand-edited), then `./scripts/gen-openapi-json.sh`. Run
+- Add the path block + `components/schemas/<Entity>` to
+  `src/modules/<name>/openapi.yaml` (base template: `docs/openapi/base.yaml`),
+  then `./scripts/assemble-openapi.sh` and `./scripts/gen-openapi-json.sh`.
+  `docs/openapi.yaml` is assembled, never edited. Run
   `./scripts/check-openapi-drift.sh` (`(method, path)` parity),
   `./scripts/check-openapi-breaking.sh` (the spec stays additive against
   master; needs oasdiff) and `./scripts/check-openapi-gen-fresh.sh` (the

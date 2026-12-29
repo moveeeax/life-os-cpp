@@ -1,0 +1,3084 @@
+openapi: 3.1.0
+info:
+  title: life-os-cpp API
+  description: |
+    The REST API of Life OS, a C++20 service on Drogon with Postgres and
+    Redis. Four families of routes: the probes and infrastructure (`/healthz`,
+    `/ready`, `/health`, `/metrics`, the background-job queue and its DLQ under
+    `/api/v1/jobs`); accounts and administration (`/api/v1/auth`,
+    `/api/v1/account`, `/api/v1/admin`, API keys, the audit log); billing
+    (PayPal top-ups into a credit wallet, `/api/v1/billing` and
+    `/api/v1/admin/billing`); and the life modules, each behind its own
+    switch and answering 404 while off: fitness (Mi Fitness sync), workout,
+    food, money, tasks with projects, goals, travel, habits, notes, freelance
+    and medical (with the private files of its
+    records and of travel documents under `/api/v1/files`) and github (the
+    repositories of a linked GitHub account, under `/api/v1/github`). Every route except the probes is under
+    `/api/v1`. Authentication is a JWT bearer, an API key (`X-API-Key`) or the
+    HttpOnly session cookie the SPA uses; rate limiting and idempotency are
+    driven by headers (`Idempotency-Key` on writes). Maintained by one owner,
+    see the repository.
+  version: 1.69.1
+  contact:
+    name: life-os-cpp repository
+    url: https://github.com/moveeeax/life-os-cpp
+servers:
+  - url: http://localhost:8080
+    description: Local dev (make up)
+  - url: https://life-os.tarassov.me
+    description: Production, through the frontend's nginx, which proxies /api/ to the API pod
+
+# Global security — attached per-operation below where needed.
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    # API keys (cpk_..., in X-API-Key or as the Bearer token) authenticate
+    # like BearerAuth on data routes, with the owner's permissions minus the
+    # admin bit. /api/v1/account/* (including the api-keys routes) and
+    # /api/v1/admin/* and /api/v1/telegram/* answer 401 key_not_allowed to
+    # a key. A key with
+    # scope `read` is answered 403 key_read_only on any method other than
+    # GET, HEAD and OPTIONS.
+    # Browser-SPA session: the access JWT travels in an HttpOnly
+    # __Host- cookie set by POST /api/v1/auth/login (auth.cookies.* in
+    # config/config.json). Same-origin only — the SPA never reads it
+    # from JS; fetch sends it via credentials: 'include'.
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: __Host-access
+
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: |
+        Opaque client-generated key. First request with this key + body hash
+        is executed and its response cached; subsequent requests replay it.
+        Conflicting body with the same key returns 422.
+      schema:
+        type: string
+        maxLength: 256
+    Traceparent:
+      name: traceparent
+      in: header
+      required: false
+      description: W3C Trace Context header.
+      schema:
+        type: string
+        pattern: '^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$'
+
+  schemas:
+    Preferences:
+      type: object
+      required: [wallpaper_desktop_id, wallpaper_phone_id, sound_id]
+      properties:
+        wallpaper_desktop_id: { type: [string, 'null'], format: uuid }
+        wallpaper_phone_id: { type: [string, 'null'], format: uuid }
+        sound_id: { type: [string, 'null'], format: uuid }
+    Wallpaper:
+      type: object
+      required: [id, kind, url, poster_url, width, height]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [video, image] }
+        url: { type: string, description: Public URL of the file (bucket or CDN) }
+        poster_url: { type: [string, 'null'], description: JPEG frame of a video; null for an image }
+        width: { type: [integer, 'null'] }
+        height: { type: [integer, 'null'] }
+    AdminWallpaper:
+      type: object
+      required: [id, kind, device, object_key, poster_key, content_type, bytes, poster_bytes, width, height, status, created_by, created_at, url, poster_url]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [video, image] }
+        device: { type: string, enum: [desktop, phone] }
+        object_key: { type: string }
+        poster_key: { type: [string, 'null'] }
+        content_type: { type: string }
+        bytes: { type: integer, format: int64 }
+        poster_bytes: { type: [integer, 'null'], format: int64 }
+        width: { type: [integer, 'null'] }
+        height: { type: [integer, 'null'] }
+        status: { type: string, enum: [pending, ready] }
+        created_by: { type: string, format: uuid }
+        created_at: { type: string, format: date-time }
+        url: { type: string }
+        poster_url: { type: [string, 'null'] }
+    WallpaperCreate:
+      type: object
+      required: [kind, device, content_type, bytes]
+      properties:
+        kind: { type: string, enum: [video, image] }
+        device: { type: string, enum: [desktop, phone], description: A phone takes images only }
+        content_type: { type: string, enum: [video/mp4, video/webm, image/jpeg, image/webp] }
+        bytes: { type: integer, format: int64, minimum: 1, description: 'Video at most 100 MB, image at most 10 MB' }
+        poster_bytes: { type: integer, format: int64, minimum: 1, maximum: 1048576, description: 'Required for a video, refused for an image' }
+        width: { type: integer, minimum: 1, maximum: 10000 }
+        height: { type: integer, minimum: 1, maximum: 10000 }
+    WallpaperUpload:
+      type: object
+      required: [url, headers]
+      properties:
+        url: { type: string, description: 'Presigned PUT, valid 15 minutes' }
+        headers:
+          type: object
+          description: Headers the PUT must carry exactly as given
+          additionalProperties: { type: string }
+    Sound:
+      type: object
+      required: [id, title, url, duration_seconds]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        url: { type: string, description: Public URL of the file (bucket or CDN) }
+        duration_seconds: { type: [integer, 'null'] }
+    AdminSound:
+      type: object
+      required: [id, title, object_key, content_type, bytes, duration_seconds, status, created_by, created_at, url]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        object_key: { type: string }
+        content_type: { type: string }
+        bytes: { type: integer, format: int64 }
+        duration_seconds: { type: [integer, 'null'] }
+        status: { type: string, enum: [pending, ready] }
+        created_by: { type: string, format: uuid }
+        created_at: { type: string, format: date-time }
+        url: { type: string }
+    SoundCreate:
+      type: object
+      required: [title, content_type, bytes]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 80 }
+        content_type: { type: string, enum: [audio/mpeg, audio/mp4, audio/x-m4a, audio/aac, audio/ogg] }
+        bytes: { type: integer, format: int64, minimum: 1, maximum: 31457280 }
+        duration_seconds: { type: integer, minimum: 1, maximum: 86400 }
+    TaskArea:
+      type: string
+      enum: [finance, health, travel, growth, relationships, projects]
+    TaskEffort:
+      type: [string, 'null']
+      enum: ['5min', '30min', deep, null]
+    TaskRepeat:
+      type: object
+      required: [kind]
+      description: >-
+        The repeat rule of a task. Closing the task creates the next occurrence (a copy, open, due on the
+        first day of the rule after the later of its due date and the day it was closed); the agenda shows
+        that one occurrence, never the ones after it.
+      properties:
+        kind: { type: string, enum: [daily, weekly, monthly, every_n_days] }
+        weekdays: { type: array, minItems: 1, items: { type: integer, minimum: 1, maximum: 7 }, description: 'weekly: ISO weekdays, 1 is Monday' }
+        day: { type: integer, minimum: 1, maximum: 31, description: 'monthly: the day of the month; a shorter month uses its last day' }
+        every: { type: integer, minimum: 1, maximum: 365, description: 'every_n_days: the gap in days' }
+    Task:
+      type: object
+      required: [id, title, area, effort, due, next_step, note, status, completed_at, source_kind, source_ref, external_id, goal_id, goal_section_id, trip_id, project_id, repeat, next_id, goal_title, project_title, project_kind, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        area: { $ref: '#/components/schemas/TaskArea' }
+        effort: { $ref: '#/components/schemas/TaskEffort' }
+        due: { type: [string, 'null'], format: date }
+        due_time: { type: [string, 'null'], description: 'HH:MM in the person''s zone, with a due day only' }
+        next_step: { type: string }
+        note: { type: string }
+        status: { type: string, enum: [open, in_progress, done] }
+        completed_at: { type: [string, 'null'], format: date-time }
+        source_kind: { type: [string, 'null'], enum: [url, money_transaction, null] }
+        source_ref: { type: [string, 'null'], description: The link, or the id of a money ledger row of the same user }
+        external_id: { type: [string, 'null'] }
+        goal_id: { type: [string, 'null'], format: uuid }
+        goal_section_id: { type: [string, 'null'], format: uuid }
+        trip_id: { type: [string, 'null'], format: uuid, description: The trip this task is packing for }
+        project_id: { type: [string, 'null'], format: uuid, description: The project or course the task belongs to }
+        repeat:
+          oneOf:
+            - $ref: '#/components/schemas/TaskRepeat'
+            - { type: 'null' }
+        next_id: { type: [string, 'null'], format: uuid, description: 'The occurrence created when this repeating task was closed' }
+        project_title: { type: [string, 'null'], description: 'The name of that project or course' }
+        project_kind: { type: [string, 'null'], enum: [project, course, null] }
+        deal_id: { type: [string, 'null'], format: uuid, description: The deal of the freelance this task is a next step of }
+        deal_title: { type: [string, 'null'], description: Null until an interface between modules exists }
+        goal_title: { type: [string, 'null'], description: Null until an interface between modules exists }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    CalendarStatus:
+      type: object
+      required: [configured, link]
+      properties:
+        configured: { type: boolean, description: The server has a Google OAuth client and a seal key }
+        link:
+          type: [object, 'null']
+          properties:
+            email: { type: string, description: The Google account linked }
+            broken: { type: boolean, description: 'Google refused the token: connect again' }
+            created_at: { type: string, format: date-time }
+    CalendarEvent:
+      type: object
+      required: [id, title, start, end, all_day, location]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        start: { type: string, description: 'RFC 3339 in UTC, or YYYY-MM-DD for an all-day event' }
+        end: { type: string }
+        all_day: { type: boolean }
+        location: { type: string }
+    CalendarSlot:
+      type: object
+      required: [start, end, minutes]
+      properties:
+        start: { type: string, format: date-time }
+        end: { type: string, format: date-time }
+        minutes: { type: integer }
+    TelegramStatus:
+      type: object
+      required: [configured, linked, elsewhere, link]
+      properties:
+        configured: { type: boolean, description: The server has a gateway token }
+        linked: { type: boolean, description: The account serves the caller }
+        elsewhere: { type: boolean, description: The account serves another user }
+        link:
+          type: [object, 'null']
+          properties:
+            me_id: { type: string, description: The account's Telegram user id }
+            username: { type: string, description: 'Its @username without the @, empty when it has none' }
+            polled_at: { type: [string, 'null'], format: date-time }
+            last_error: { type: [string, 'null'] }
+            created_at: { type: string, format: date-time }
+            review_to_self: { type: boolean, description: The weekly review also goes to Saved Messages }
+            voice_to_self: { type: boolean, description: 'The morning and evening line goes to Saved Messages as a voice message' }
+    TelegramChat:
+      type: object
+      required: [id, title, type, unread_count]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        type: { type: string, enum: [private, group, supergroup, channel, secret, other] }
+        unread_count: { type: integer }
+    TelegramMessage:
+      type: object
+      required: [id, at, outgoing, kind, text]
+      properties:
+        id: { type: string }
+        at: { type: string, format: date-time }
+        outgoing: { type: boolean, description: "The owner's own message" }
+        kind: { type: string, description: 'text, photo, voice, document and the like' }
+        text: { type: string, description: 'The text or caption; "[voice]" and such for media without words' }
+        chat: { type: string, description: The chat id (search results only) }
+    PrivateFile:
+      type: object
+      required: [id, parent_kind, parent_id, name, content_type, bytes, status, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        parent_kind: { type: string, enum: [medical_record, travel_document] }
+        parent_id: { type: string, format: uuid }
+        name: { type: string }
+        content_type: { type: string }
+        bytes: { type: integer }
+        status: { type: string, enum: [pending, ready] }
+        created_at: { type: string, format: date-time }
+    PrivateFileInput:
+      type: object
+      required: [parent_kind, parent_id, name, content_type, bytes]
+      properties:
+        parent_kind: { type: string, enum: [medical_record, travel_document] }
+        parent_id: { type: string, format: uuid }
+        name: { type: string, minLength: 1, maxLength: 200, description: 'The file name as shown and downloaded; a path keeps its last segment' }
+        content_type: { type: string, enum: [application/pdf, image/jpeg, image/png, image/webp, image/heic] }
+        bytes: { type: integer, minimum: 1, maximum: 26214400 }
+    PrivateFileUpload:
+      type: object
+      required: [url, headers]
+      properties:
+        url: { type: string, description: Presigned PUT valid 15 minutes }
+        headers:
+          type: object
+          description: Send exactly these headers with the PUT; they are signed
+          required: [Content-Type, Cache-Control]
+          properties:
+            Content-Type: { type: string }
+            Cache-Control: { type: string }
+    PrivateFileDownload:
+      type: object
+      required: [url, expires_in]
+      properties:
+        url: { type: string, description: Presigned GET; do not store it }
+        expires_in: { type: integer, description: Seconds the link stays valid }
+    ParseApplied:
+      type: [object, 'null']
+      description: >-
+        What the worker created for a job asked to apply its rows, null for any other job. The job reads as
+        accepted. `error: apply_failed` means applying failed and nothing was created: the lines wait for the
+        accept route. A key appears for the kinds the parse covers.
+      properties:
+        money:
+          type: array
+          description: The ledger rows; posted on the request's account, the account the parse named, or the one open account of the line's currency, else pending (in the inbox, under a guessed category when the parse named none)
+          items: { type: object, required: [id, status], properties: { id: { type: string, format: uuid }, status: { type: string, enum: [posted, pending] } } }
+        tasks:
+          type: array
+          description: The open tasks created
+          items: { type: object, required: [id], properties: { id: { type: string, format: uuid } } }
+        food:
+          type: array
+          description: The diary entries created, on the job's date and meal
+          items: { type: object, required: [id], properties: { id: { type: string, format: uuid } } }
+        water:
+          type: [object, 'null']
+          description: The water added to the job's day
+          properties: { ml: { type: integer } }
+        skipped:
+          type: array
+          description: Lines that could not become a row (a spend with no open account at all, reason no_account, or no category of its kind, reason no_category); they stay in the job's lines
+          items: { type: object, required: [kind, line, reason], properties: { kind: { type: string }, line: { type: integer, description: Index in the kind's lines }, reason: { type: string } } }
+        error: { type: string, enum: [apply_failed] }
+    # Mirrors ErrorResponse::make in src/platform/utils/ErrorResponse.cpp — every
+    # error body carries `error` AND the numeric `status` (message/extras
+    # optional). The schema used to omit `status`; the e2e schema validation
+    # surfaced the drift.
+    Error:
+      type: object
+      required: [error, status]
+      properties:
+        error: { type: string }
+        status: { type: integer, description: "HTTP status code, duplicated into the body" }
+        message: { type: string }
+        code: { type: string }
+
+    # Mirrors Jobs::Job::to_json() in src/platform/jobs/Job.hpp.
+    Job:
+      type: object
+      required: [id, type, status, created_at]
+      properties:
+        id:          { type: string, format: uuid }
+        type:        { type: string }
+        payload:     { type: object, additionalProperties: true }
+        status:
+          type: string
+          enum: [pending, processing, completed, failed, dead]
+        result:      { nullable: true }
+        error:       { type: string }
+        worker_id:   { type: string }
+        trace_id:    { type: string, description: W3C trace id of the submitting request — deep-link into Jaeger }
+        traceparent: { type: string, description: W3C traceparent of the submitting request; the worker continues that trace (empty when there was none) }
+        retry_count: { type: integer }
+        max_retries: { type: integer }
+        created_at:  { type: integer, format: int64, description: Epoch seconds }
+        updated_at:  { type: integer, format: int64, description: Epoch seconds }
+
+    # Mirrors Domain::to_json(ApiKey) in src/account/model/ApiKey.hpp. key_hash
+    # never leaves the database.
+    ApiKey:
+      type: object
+      required: [id, name, prefix, scope, last_used_at, revoked_at, created_at]
+      properties:
+        id:           { type: string, format: uuid }
+        name:         { type: string }
+        prefix:       { type: string, description: The first characters of the key, to tell keys apart }
+        scope:        { type: string, enum: [full, read, ani] }
+        last_used_at: { type: ['string', 'null'] }
+        revoked_at:   { type: ['string', 'null'] }
+        created_at:   { type: string }
+
+    ApiKeyListResponse:
+      type: object
+      required: [data, total]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/ApiKey' }
+        total: { type: integer }
+
+    # POST /api/v1/account/api-keys answers the key object itself (no data
+    # envelope) plus the one-time plaintext `key`.
+    ApiKeyCreated:
+      allOf:
+        - { $ref: '#/components/schemas/ApiKey' }
+        - type: object
+          required: [key]
+          properties:
+            key: { type: string, description: The plaintext key (cpk_...); shown only in this response }
+
+    # Mirrors Domain::to_json(Role) in src/account/model/Role.hpp.
+    Role:
+      type: object
+      required: [id, name, permissions, is_default]
+      properties:
+        id:          { type: integer }
+        name:        { type: string }
+        permissions: { type: integer, description: Bitmask — Domain::Permission::k* }
+        is_default:  { type: boolean }
+
+    # Mirrors Domain::to_json(User) in src/account/model/User.hpp.
+    # `role` is only present when the row was loaded with its role joined.
+    User:
+      type: object
+      required: [id, email, full_name, confirmed, role_id, created_at, updated_at]
+      properties:
+        id:         { type: string, format: uuid }
+        email:      { type: string, format: email }
+        first_name: { type: ['string', 'null'] }
+        last_name:  { type: ['string', 'null'] }
+        full_name:  { type: string }
+        confirmed:  { type: boolean }
+        role_id:    { type: integer }
+        role:       { $ref: '#/components/schemas/Role' }
+        created_at: { type: string }
+        updated_at: { type: string }
+
+    UserListResponse:
+      type: object
+      required: [data, total, limit, offset]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/User' }
+        total:  { type: integer }
+        limit:  { type: integer }
+        offset: { type: integer }
+
+    JobListResponse:
+      type: object
+      required: [data, total, limit, offset]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/Job' }
+        total:  { type: integer }
+        limit:  { type: integer }
+        offset: { type: integer }
+
+    DlqListResponse:
+      type: object
+      required: [data, count, depth]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/Job' }
+        count: { type: integer, description: Number of jobs returned (after type filter + limit) }
+        depth: { type: integer, description: Total DLQ depth (unfiltered) }
+
+    AuditEntry:
+      type: object
+      required: [id, action, target_type, details, created_at]
+      properties:
+        id:          { type: integer, format: int64 }
+        actor_id:    { type: string, nullable: true, description: Acting principal subject (uuid), or null for a system action }
+        action:      { type: string, description: 'Dotted verb, e.g. user.create' }
+        target_type: { type: string, description: 'Affected entity kind, e.g. user / role' }
+        target_id:   { type: string, nullable: true, description: Affected entity id (uuid or int as text) }
+        details:     { type: object, additionalProperties: true, description: Action-specific context }
+        created_at:  { type: string, format: date-time }
+
+    AuditListResponse:
+      type: object
+      required: [data, total, limit, offset]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/AuditEntry' }
+        total:  { type: integer }
+        limit:  { type: integer }
+        offset: { type: integer }
+
+    JobCreate:
+      type: object
+      required: [type]
+      properties:
+        type:        { type: string, minLength: 1 }
+        payload:     { type: object, additionalProperties: true }
+        max_retries: { type: integer, minimum: 0, maximum: 20 }
+
+    # GET /api/auth/me, POST /api/auth/login, POST /api/auth/refresh.
+    # Mirrors AuthController::me/login/refresh — Response::ok({{"user", user}}).
+    MeResponse:
+      type: object
+      required: [user]
+      properties:
+        user: { $ref: '#/components/schemas/User' }
+
+    # GET/PATCH /api/admin/users/{id}, POST /api/admin/users.
+    # Mirrors AdminController::getUser/updateUser/createUser —
+    # Response::ok/created({{"data", user}}).
+    UserDetailResponse:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: '#/components/schemas/User' }
+
+    # POST /api/admin/invite. Mirrors AdminController::inviteUser —
+    # Response::created({{"data", user}, {"message", "Invitation sent"}}).
+    InviteResponse:
+      type: object
+      required: [data]
+      properties:
+        data:    { $ref: '#/components/schemas/User' }
+        message: { type: string }
+
+    # GET /api/admin/roles. Mirrors AdminController::listRoles —
+    # Response::list({{"data", [...roles]}}).
+    RolesResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/Role' }
+
+    # POST/PATCH /api/admin/roles[/{id}]. Mirrors AdminController::createRole/
+    # updateRole — Response::ok({{"data", role}}).
+    RoleDetailResponse:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: '#/components/schemas/Role' }
+
+    # Generic "{message: ...}" envelope: logout, delete user/role, etc.
+    MessageResponse:
+      type: object
+      properties:
+        message: { type: string }
+
+    # POST /api/v1/auth/register. Mirrors AuthController::registerUser —
+    # Response::created({{"user", user}, {"message", ...}}).
+    RegisterResponse:
+      type: object
+      required: [user, message]
+      properties:
+        user:    { $ref: '#/components/schemas/User' }
+        message: { type: string }
+
+    # Mirrors Domain::to_json(Package) in src/account/model/Billing.hpp.
+    BillingPackage:
+      type: object
+      required: [id, title, amount_cents, credits, active, sort, created_at, updated_at]
+      properties:
+        id:           { type: string, format: uuid }
+        title:        { type: string }
+        amount_cents: { type: integer, format: int64 }
+        credits:      { type: integer, format: int64 }
+        active:       { type: boolean }
+        sort:         { type: integer }
+        created_at:   { type: string }
+        updated_at:   { type: string }
+
+    # GET /api/v1/billing/packages also surfaces the current per-unit rate and
+    # the custom-amount bounds — a custom-amount input validates
+    # against these client-side, and a package's own price/credits ratio can
+    # legitimately differ from the generic rate (a bonus/discount package),
+    # so they aren't derivable from the package list alone.
+    BillingPackageListResponse:
+      type: object
+      required: [data, credits_per_unit, min_amount_cents, max_amount_cents]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/BillingPackage' }
+        credits_per_unit: { type: integer, format: int64, description: "billing.credits_per_unit — credits per 100 cents" }
+        min_amount_cents: { type: integer, format: int64, description: Minimum accepted amount_cents for a custom top-up }
+        max_amount_cents: { type: integer, format: int64, description: Maximum accepted amount_cents for a custom top-up }
+
+    # Mirrors Domain::to_json(WalletEntry) in src/account/model/Billing.hpp — the
+    # full internal/admin shape, INCLUDING created_by. Not used by the
+    # user-facing GET /api/v1/billing/wallet response — see PublicWalletEntry.
+    WalletEntry:
+      type: object
+      required: [id, user_id, delta_credits, kind, reference, note, created_at]
+      properties:
+        id:            { type: string, format: uuid }
+        user_id:       { type: string, format: uuid }
+        delta_credits: { type: integer, format: int64 }
+        kind:          { type: string, enum: [topup, spend, adjustment, refund] }
+        reference:     { type: string }
+        note:          { type: string }
+        created_by:    { type: ['string', 'null'], format: uuid }
+        created_at:    { type: string }
+
+    # GET /api/v1/billing/wallet's ledger rows. Deliberately OMITS
+    # created_by (an admin's raw UUID on adjustment rows) — that's
+    # internal/admin-only information, not something an end user's own
+    # wallet view should ever leak. See BillingController::public_wallet_entry.
+    PublicWalletEntry:
+      type: object
+      required: [id, user_id, delta_credits, kind, reference, note, created_at]
+      properties:
+        id:            { type: string, format: uuid }
+        user_id:       { type: string, format: uuid }
+        delta_credits: { type: integer, format: int64 }
+        kind:          { type: string, enum: [topup, spend, adjustment, refund] }
+        reference:     { type: string }
+        note:          { type: string }
+        created_at:    { type: string }
+
+    # GET /api/v1/billing/wallet. Mirrors BillingController::getWallet.
+    WalletResponse:
+      type: object
+      required: [data, limit, offset]
+      properties:
+        data:
+          type: object
+          required: [balance, history]
+          properties:
+            balance: { type: integer, format: int64 }
+            history:
+              type: array
+              items: { $ref: '#/components/schemas/PublicWalletEntry' }
+        limit:  { type: integer }
+        offset: { type: integer }
+
+    # POST /api/v1/billing/topup. Mirrors BillingController::topup — the
+    # approve URL only; no credit count is ever present here.
+    TopupResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [order_id, approve_url]
+          properties:
+            order_id:    { type: string, description: PayPal order id — pass back to POST .../capture }
+            approve_url: { type: string, format: uri, description: Redirect the buyer here to approve the order on PayPal }
+
+    # POST /api/v1/billing/capture. Mirrors BillingController::capture.
+    CaptureResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [credited, balance, status]
+          properties:
+            credited: { type: boolean, description: "false on an idempotent replay, or when PayPal has not yet COMPLETED the capture" }
+            balance:  { type: integer, format: int64, description: Wallet balance AFTER this call (unchanged if not credited) }
+            status:
+              type: string
+              description: >
+                "captured" once this or an earlier call credited the wallet;
+                otherwise PayPal's own capture status verbatim (e.g.
+                "PENDING", "DECLINED") — PayPal answers 2xx for both, so this
+                is how a caller tells a settled capture from one still in
+                flight.
+            pending:
+              type: boolean
+              description: Present (true) only when PayPal's capture has not reached COMPLETED yet — the payment is left uncaptured for the webhook to resolve.
+
+    # POST /api/v1/billing/paypal/webhook. `handled` distinguishes "this event
+    # type applies real ledger logic" (PAYMENT.CAPTURE.COMPLETED/REFUNDED/
+    # REVERSED — see BillingController::handleCaptureRefunded's doc comment
+    # for why REVERSED shares REFUNDED's handling) from "acknowledged but
+    # deliberately not acted on" (an unrelated event type) — both answer 200
+    # either way, since PayPal retries any non-2xx for days.
+    WebhookAckResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [handled]
+          properties:
+            handled: { type: boolean, description: "true if this event type drives real crediting/refund logic (whether or not it was a no-op replay); false for an ignored/unrecognized event type" }
+
+    # GET/POST/PATCH /api/v1/admin/billing/packages[/{id}]. Same shape as the
+    # user-facing BillingPackage — the admin view just isn't filtered to
+    # active=true.
+    AdminPackageResponse:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: '#/components/schemas/BillingPackage' }
+
+    AdminPackageListResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/BillingPackage' }
+
+    # GET /api/v1/admin/billing/payments. Mirrors Domain::to_json(Payment).
+    AdminPaymentListResponse:
+      type: object
+      required: [data, total, limit, offset]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/Payment' }
+        total:  { type: integer }
+        limit:  { type: integer }
+        offset: { type: integer }
+
+    Payment:
+      type: object
+      required:
+        - id
+        - user_id
+        - provider
+        - provider_order_id
+        - amount_cents
+        - currency
+        - credits_expected
+        - rate_snapshot
+        - status
+        - created_at
+        - updated_at
+      properties:
+        id:                  { type: string, format: uuid }
+        user_id:             { type: string, format: uuid }
+        provider:             { type: string }
+        provider_order_id:    { type: string }
+        provider_capture_id:  { type: ['string', 'null'] }
+        amount_cents:         { type: integer, format: int64 }
+        currency:             { type: string }
+        credits_expected:     { type: integer, format: int64 }
+        rate_snapshot:        { type: integer, format: int64 }
+        package_id:           { type: ['string', 'null'], format: uuid }
+        status:               { type: string, enum: [created, approved, captured, failed, refunded] }
+        failure_reason:       { type: ['string', 'null'] }
+        created_at:           { type: string }
+        updated_at:           { type: string }
+
+    # GET/PUT /api/v1/admin/billing/settings. Mirrors Domain::to_json(BillingSettings).
+    BillingSettings:
+      type: object
+      required: [credits_per_unit, min_amount_cents, max_amount_cents, updated_at]
+      properties:
+        credits_per_unit: { type: integer, format: int64, description: Credits granted per 100 cents on a custom-amount top-up }
+        min_amount_cents: { type: integer, format: int64 }
+        max_amount_cents: { type: integer, format: int64 }
+        updated_at:       { type: string }
+
+    BillingSettingsResponse:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: '#/components/schemas/BillingSettings' }
+
+    # POST /api/v1/admin/billing/users/{id}/adjust. Mirrors
+    # AdminBillingController::adjustWallet — deliberately does NOT echo the
+    # ledger row's full shape (no reference/kind/note round-trip needed by a
+    # caller that already knows what it just sent).
+    AdjustResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [balance, credited]
+          properties:
+            balance:  { type: integer, format: int64, description: Wallet balance AFTER this adjustment }
+            credited: { type: boolean, description: "false only if this exact adjustment somehow no-op'd (not expected in normal use — adjust() has no idempotency key)" }
+
+    # GET /api/v1/admin/billing/metrics. Mirrors AdminBillingController::metrics
+    # / BillingMetricsRepository::get. All money in integer cents, all credits
+    # integers — no floating point except conversion.rate.
+    BillingMetricsResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required:
+            - period
+            - revenue_cents
+            - payments_count
+            - avg_payment_cents
+            - conversion
+            - refunds_cents
+            - refunds_count
+            - refunds_skipped_cents
+            - refunds_skipped_count
+            - refunds_skipped
+            - outstanding_credits
+            - outstanding_value_cents
+            - series
+            - top_packages
+            - top_users
+          properties:
+            period:                   { type: string, enum: [day, week, month] }
+            revenue_cents:            { type: integer, format: int64, description: "Sum of amount_cents over captured payments in-window" }
+            payments_count:           { type: integer, format: int64, description: "Count of captured payments in-window" }
+            avg_payment_cents:        { type: integer, format: int64, description: "revenue_cents / payments_count (integer division; 0 if payments_count is 0)" }
+            conversion:
+              type: object
+              required: [created, captured, rate]
+              properties:
+                created:  { type: integer, format: int64, description: Every payment (any status) created in-window }
+                captured: { type: integer, format: int64, description: Of those, how many reached captured }
+                rate:     { type: number, format: double, description: "captured / created as a float ratio; 0 if created is 0" }
+            refunds_cents:            { type: integer, format: int64, description: "Sum of billing_refunds.amount_cents in-window, outcome='applied' only" }
+            refunds_count:            { type: integer, format: int64, description: "Count of billing_refunds rows in-window, outcome='applied' only" }
+            refunds_skipped_cents:    { type: integer, format: int64, description: "Sum of billing_refunds.amount_cents in-window that took no credits back (outcome skipped_*): money that left through PayPal while the wallet kept its credits" }
+            refunds_skipped_count:    { type: integer, format: int64, description: "Count of those skipped_* refund rows in-window" }
+            refunds_skipped:
+              type: array
+              description: "The newest skipped_* refund rows in-window (at most 20), newest first"
+              items:
+                type: object
+                required: [provider_refund_id, payment_id, user_id, email, amount_cents, outcome, created_at]
+                properties:
+                  provider_refund_id: { type: string }
+                  payment_id:         { type: string, format: uuid }
+                  user_id:            { type: string, format: uuid }
+                  email:              { type: string }
+                  amount_cents:       { type: integer, format: int64 }
+                  outcome:            { type: string, enum: [skipped_insufficient, skipped_zero_credits, skipped_not_credited] }
+                  created_at:         { type: string, format: date-time }
+            outstanding_credits:      { type: integer, format: int64, description: "SUM(wallet_balances.credits) — all-time liability, NOT windowed" }
+            outstanding_value_cents:  { type: integer, format: int64, description: "outstanding_credits * 100 / credits_per_unit (integer math, current billing_settings rate)" }
+            series:
+              type: array
+              description: "Calendar-bucketed (hourly for period=day, daily otherwise); every bucket in range is present, zero-filled if no captured payments landed in it"
+              items:
+                type: object
+                required: [bucket_start, revenue_cents, payments_count]
+                properties:
+                  bucket_start:    { type: string, description: ISO-8601 UTC bucket start }
+                  revenue_cents:   { type: integer, format: int64 }
+                  payments_count:  { type: integer, format: int64 }
+            top_packages:
+              type: array
+              description: "Top 5 packages by revenue among captured payments in-window"
+              items:
+                type: object
+                required: [package_id, title, revenue_cents, payments_count]
+                properties:
+                  package_id:      { type: string, format: uuid }
+                  title:           { type: string }
+                  revenue_cents:   { type: integer, format: int64 }
+                  payments_count:  { type: integer, format: int64 }
+            top_users:
+              type: array
+              description: "Top 5 users by top-up credits among captured payments in-window"
+              items:
+                type: object
+                required: [user_id, email, topup_credits, revenue_cents]
+                properties:
+                  user_id:         { type: string, format: uuid }
+                  email:           { type: string, format: email }
+                  topup_credits:   { type: integer, format: int64 }
+                  revenue_cents:   { type: integer, format: int64 }
+paths:
+  /:
+    get:
+      summary: Endpoint discovery — list every registered route
+      tags: [health]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  version: { type: string }
+                  endpoints:
+                    type: array
+                    items:
+                      type: object
+                      required: [method, path, description]
+                      properties:
+                        method: { type: string }
+                        path: { type: string }
+                        description: { type: string }
+  /healthz:
+    get:
+      summary: Liveness probe
+      tags: [health]
+      responses:
+        '200':
+          description: Process is alive
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, timestamp]
+                properties:
+                  status:    { type: string, enum: [alive] }
+                  timestamp: { type: integer, format: int64, description: Epoch seconds }
+  /ready:
+    get:
+      summary: Readiness probe
+      tags: [health]
+      responses:
+        '200': { description: Ready }
+        '503': { description: Draining or dependency unhealthy }
+  /health:
+    get:
+      summary: Detailed component health
+      tags: [health]
+      responses:
+        '200': { description: All components healthy }
+        '503': { description: One or more components unhealthy }
+
+  # ── Auth ───────────────────────────────────────────────────────────────────
+  /api/v1/auth/register:
+    post:
+      summary: Register a new user
+      tags: [auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:      { type: string, format: email }
+                password:   { type: string, minLength: 8, maxLength: 128 }
+                first_name: { type: string }
+                last_name:  { type: string }
+      responses:
+        '201':
+          description: User created — confirmation email queued
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RegisterResponse' }
+        '400': { description: Validation failed }
+        '403':
+          description: "Self sign-up is closed (auth.registration_open = false): error registration_closed. Invited users redeem their link at /api/v1/account/join-from-invite/{token} instead."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409': { description: Email already registered }
+        '422':
+          description: Idempotency-Key conflict — same key, different body (idempotency middleware)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503':
+          description: The default role is missing from the database (misconfigured)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/v1/auth/registration:
+    get:
+      summary: Whether self sign-up is open
+      description: "Auth-public. The sign-in page reads it to show or hide the sign-up link. Mirrors auth.registration_open (REGISTRATION_OPEN)."
+      tags: [auth]
+      responses:
+        '200':
+          description: Registration status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [open]
+                    properties:
+                      open: { type: boolean }
+  /api/v1/auth/login:
+    post:
+      summary: Log in
+      tags: [auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:    { type: string, format: email }
+                password: { type: string }
+      responses:
+        '200':
+          description: Logged in — Set-Cookie access + refresh
+          headers:
+            Set-Cookie:
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MeResponse' }
+        '401':
+          description: Invalid email or password
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: "Too many attempts: the per-IP budget of the auth surface, or too many failed logins for this email address (rate_limit.login_email_*; the right password is refused too until the window frees a slot). Retry-After says when."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '415':
+          description: Body content type is not application/json (content-type middleware — applies to every JSON API endpoint)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503':
+          description: The session could not be minted (session_unavailable)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/v1/auth/logout:
+    post:
+      summary: Log out (clears cookies + revokes refresh token)
+      description: "Auth-public: works with only the refresh cookie (an expired access cookie) and answers 200 even without a session."
+      tags: [auth]
+      responses:
+        '200':
+          description: Logged out
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MessageResponse' }
+  /api/v1/auth/refresh:
+    post:
+      summary: Rotate access + refresh tokens
+      tags: [auth]
+      responses:
+        '200':
+          description: New cookies issued
+          headers:
+            Set-Cookie:
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MeResponse' }
+        '401':
+          description: Refresh token missing / expired / revoked
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503':
+          description: The new session could not be minted (session_unavailable)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/v1/auth/me:
+    get:
+      summary: Get the authenticated user
+      tags: [auth]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Current user
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MeResponse' }
+        '401': { description: Not authenticated }
+        '404':
+          description: The token's user no longer exists (user)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/v1/modules:
+    get:
+      summary: The module switches
+      description: >-
+        Whether each module is switched on. A module that is off answers 404 on its routes; the app reads
+        this once to build its navigation instead of asking one data route per module.
+      tags: [auth]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: One flag per module
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [billing, goals, habits, health, money, notes, freelance, tasks, travel]
+                    properties:
+                      billing: { type: boolean }
+                      goals: { type: boolean }
+                      habits: { type: boolean }
+                      health: { type: boolean }
+                      money: { type: boolean }
+                      notes: { type: boolean }
+                      freelance: { type: boolean }
+                      tasks: { type: boolean }
+                      travel: { type: boolean }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  # ── Account self-service ───────────────────────────────────────────────────
+  /api/v1/account/confirm-resend:
+    post:
+      summary: Resend the email-confirmation link to the current user
+      tags: [account]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200': { description: Confirmation email queued }
+        '401': { description: Not authenticated }
+  /api/v1/account/confirm/{token}:
+    post:
+      summary: Confirm an account from an email link
+      tags: [account]
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Account confirmed }
+        '400': { description: Invalid or expired token }
+        '404': { description: User not found }
+  /api/v1/account/reset-password-request:
+    post:
+      summary: Start a password reset (email-based)
+      tags: [account]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email }
+      responses:
+        '200': { description: "If the email is registered, a reset link is on its way" }
+  /api/v1/account/reset-password/{token}:
+    post:
+      summary: Apply a password reset using an email-link token
+      tags: [account]
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [new_password]
+              properties:
+                new_password: { type: string, minLength: 8, maxLength: 128 }
+      responses:
+        '200': { description: Password updated }
+        '400':
+          description: Invalid or expired token
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/v1/account/change-email-request:
+    post:
+      summary: Start an email-change flow (verifies password, mails a link to new address)
+      tags: [account]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [new_email, password]
+              properties:
+                new_email: { type: string, format: email }
+                password:  { type: string }
+      responses:
+        '200': { description: Confirmation email sent to the new address }
+        '401': { description: Wrong password or not authenticated }
+  /api/v1/account/change-email/{token}:
+    post:
+      summary: Apply a pending email change from token
+      tags: [account]
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Email updated }
+        '400': { description: Invalid or expired token }
+        '409': { description: Email already in use }
+  /api/v1/account/join-from-invite/{token}:
+    post:
+      summary: Set password and confirm account from an invite token
+      tags: [account]
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [new_password]
+              properties:
+                new_password: { type: string, minLength: 8, maxLength: 128 }
+      responses:
+        '200': { description: Account ready — the invitee can now sign in }
+        '400': { description: Invalid or expired invitation token }
+  /api/v1/account/preferences:
+    get:
+      summary: The wallpaper and sound the caller picked
+      tags: [account]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: The choice; a null field means nothing is picked
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Preferences' }
+        '401': { description: Not signed in }
+    put:
+      summary: Pick a wallpaper per device and a sound
+      description: Replaces the whole choice; an absent or null field clears it.
+      tags: [account]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                wallpaper_desktop_id: { type: [string, 'null'], format: uuid }
+                wallpaper_phone_id: { type: [string, 'null'], format: uuid }
+                sound_id: { type: [string, 'null'], format: uuid }
+      responses:
+        '200':
+          description: The stored choice
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Preferences' }
+        '400': { description: 'Not a uuid, or not a ready item of that kind' }
+        '401': { description: Not signed in }
+  /api/v1/account/change-password:
+    post:
+      summary: Change password while logged in (verifies old password)
+      tags: [account]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [old_password, new_password]
+              properties:
+                old_password: { type: string }
+                new_password: { type: string, minLength: 8, maxLength: 128 }
+      responses:
+        '200': { description: "Password updated. Every session of the account ends, access tokens included; the caller gets a fresh session in Set-Cookie." }
+        '401': { description: Wrong current password or not authenticated }
+
+  /api/v1/account/api-keys:
+    get:
+      summary: List your API keys (metadata only; never the secret)
+      tags: [account]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: "Array of API key metadata under data[]"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiKeyListResponse' }
+        '401': { description: Not authenticated }
+    post:
+      summary: Create an API key — the secret is returned ONCE in this response
+      description: "`scope` is `full` (the default: reads and writes the owner's data) or `read` (GET, HEAD and OPTIONS only; any other method with the key, and the GET of a Mi account link step, which completes the link, is answered 403 `key_read_only`) The key's metadata carries its `scope`; `ani` there marks a key of a removed feature, which is answered 403 `key_scope` on every path."
+      tags: [account]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                scope: { type: string, enum: [full, read], default: full }
+      responses:
+        '201':
+          description: "Key created; `key` field holds the one-time secret, `scope` its scope"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiKeyCreated' }
+        '400': { description: Validation failed (an unknown scope) }
+        '401': { description: Not authenticated }
+
+  /api/v1/account/api-keys/{id}:
+    delete:
+      summary: Revoke one of your API keys
+      tags: [account]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Key revoked }
+        '401': { description: Not authenticated }
+        '404': { description: No such key (or not yours) }
+
+  /api/v1/idempotency/seen:
+    get:
+      summary: Which of the caller's Idempotency-Keys the server already applied
+      description: >-
+        A mutating request carrying an Idempotency-Key that was answered 2xx
+        leaves a marker for its key and caller, kept idempotency.ttl_sec (24 h
+        by default). An offline queue asks with its pending keys before it lays
+        them over a screen's answer, so a write in flight is not counted twice.
+        Only the caller's own keys are seen; none while the middleware is off.
+      tags: [account]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: keys, in: query, required: true, schema: { type: string }, description: 'Comma-separated keys, 1 to 100, each up to 200 characters' }
+      responses:
+        '200':
+          description: The keys already applied, in the order asked
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { type: string } }
+        '400': { description: 'No keys, more than 100, or a key over 200 characters (invalid_query)' }
+        '401': { description: Not authenticated }
+
+  # ── Admin (require Permission::ADMINISTER) ────────────────────────────────
+  /api/v1/admin/users:
+    get:
+      summary: List users (admin)
+      tags: [admin]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: limit,  in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      responses:
+        '200':
+          description: User page
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserListResponse' }
+        '403':
+          description: Not an admin
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    post:
+      summary: Create a confirmed user (admin)
+      tags: [admin]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:      { type: string, format: email }
+                password:   { type: string, minLength: 8, maxLength: 128 }
+                first_name: { type: string }
+                last_name:  { type: string }
+                role_id:    { type: integer }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserDetailResponse' }
+        '400': { description: Validation failed }
+        '403': { description: Not an admin }
+        '409': { description: Email already registered }
+  /api/v1/admin/invite:
+    post:
+      summary: Invite a user via email (admin)
+      tags: [admin]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:      { type: string, format: email }
+                first_name: { type: string }
+                last_name:  { type: string }
+                role_id:    { type: integer }
+      responses:
+        '201':
+          description: Invited
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InviteResponse' }
+        '403': { description: Not an admin }
+        '409': { description: Email already registered }
+  /api/v1/admin/users/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: User detail (admin)
+      tags: [admin]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: User row with role
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserDetailResponse' }
+        '403': { description: Not an admin }
+        '404': { description: User not found }
+    patch:
+      summary: Update user — email / role_id / first_name / last_name (admin)
+      tags: [admin]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                email:      { type: string, format: email }
+                role_id:    { type: integer }
+                first_name: { type: string }
+                last_name:  { type: string }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserDetailResponse' }
+        '400': { description: Self role-change refused or validation failed }
+        '403': { description: Not an admin }
+        '404': { description: User not found }
+        '409': { description: Email already taken }
+    delete:
+      summary: Delete user (admin)
+      tags: [admin]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MessageResponse' }
+        '400': { description: Self-delete refused }
+        '403': { description: Not an admin }
+        '404': { description: User not found }
+  /api/v1/admin/roles:
+    get:
+      summary: List roles (admin)
+      tags: [admin]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Roles
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RolesResponse' }
+        '403': { description: Not an admin }
+    post:
+      summary: Create a role (admin)
+      tags: [admin]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, permissions]
+              properties:
+                name:        { type: string, minLength: 1, maxLength: 64 }
+                permissions: { type: integer, description: Bitmask — see Domain::Permission::k* in src/account/model/Role.hpp }
+                is_default:  { type: boolean, default: false }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RoleDetailResponse' }
+        '400': { description: Validation failed }
+        '403': { description: Not an admin }
+        '409': { description: Role name already exists }
+  /api/v1/admin/roles/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    patch:
+      summary: Update role (admin) — partial; pass any of name / permissions / is_default
+      tags: [admin]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                name:        { type: string, minLength: 1, maxLength: 64 }
+                permissions: { type: integer }
+                is_default:  { type: boolean }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RoleDetailResponse' }
+        '400': { description: Empty patch or invalid id }
+        '403': { description: Not an admin }
+        '404': { description: Role not found }
+        '409': { description: Role name already exists }
+    delete:
+      summary: Delete role (admin)
+      tags: [admin]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MessageResponse' }
+        '400': { description: Default role cannot be deleted }
+        '403': { description: Not an admin }
+        '404': { description: Role not found }
+        '409': { description: Role is referenced by users — reassign first }
+
+  /api/v1/admin/audit:
+    get:
+      summary: List the audit trail (admin)
+      description: Requires the audit-read permission bit (Domain::Permission::kAuditRead); full admins hold it.
+      tags: [admin]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: limit,       in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: offset,      in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: action,      in: query, schema: { type: string }, description: "Exact action filter, e.g. user.create" }
+        - { name: actor_id,    in: query, schema: { type: string }, description: Filter by acting principal subject }
+        - { name: target_type, in: query, schema: { type: string }, description: "Filter by target kind, e.g. user / role" }
+        - { name: from,        in: query, schema: { type: string, format: date-time }, description: created_at lower bound }
+        - { name: to,          in: query, schema: { type: string, format: date-time }, description: created_at upper bound }
+      responses:
+        '200':
+          description: Audit page (newest first)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuditListResponse' }
+        '403': { description: Missing the audit-read permission }
+
+  /api/v1/jobs:
+    get:
+      summary: List jobs (admin; newest first, offset-paginated)
+      tags: [jobs]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: type,   in: query, schema: { type: string } }
+        - { name: limit,  in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 20 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      responses:
+        '200':
+          description: "Job page: { data, total, limit, offset }"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JobListResponse' }
+        '401':
+          description: Not authenticated (auth middleware — the route is not in api.public_paths)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403': { description: Not an admin }
+    post:
+      summary: Submit a background job
+      tags: [jobs]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/JobCreate' }
+      responses:
+        '201': { description: Submitted }
+        '400': { description: Validation failed }
+
+  /api/v1/jobs/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      summary: Get job status
+      tags: [jobs]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+        '404': { description: Not found }
+    delete:
+      summary: Cancel a pending/processing job
+      tags: [jobs]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200': { description: Cancelled }
+        '404': { description: Not found or already finished }
+
+  /api/v1/jobs/dlq:
+    get:
+      summary: List dead-letter queue jobs
+      tags: [jobs]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: type,  in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, default: 100 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DlqListResponse' }
+
+  /api/v1/jobs/dlq/{id}/requeue:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      summary: Requeue a DLQ job (resets retry_count, pushes to live queue)
+      tags: [jobs]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200': { description: Requeued }
+        '404': { description: Not found or not in DLQ }
+
+  # ── Billing (user-facing wallet/PayPal top-up; require billing.enabled) ────
+  /api/v1/billing/packages:
+    get:
+      summary: List active top-up packages
+      description: >
+        Also returns the current per-unit rate (credits_per_unit) and the
+        custom-amount bounds (min_amount_cents/max_amount_cents) alongside
+        the package list — see BillingPackageListResponse.
+      tags: [billing]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Active packages (catalogue order) + the current rate/bounds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BillingPackageListResponse' }
+        '401': { description: Not authenticated }
+        '404': { description: Billing module disabled }
+  /api/v1/billing/wallet:
+    get:
+      summary: Get your own wallet balance + ledger history
+      description: >
+        Always the authenticated caller's own wallet — no user-id parameter
+        of any kind is accepted, by design (see BillingController::getWallet).
+      tags: [billing]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: limit,  in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      responses:
+        '200':
+          description: Balance + ledger page, newest first
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WalletResponse' }
+        '401': { description: Not authenticated }
+        '404': { description: Billing module disabled }
+  /api/v1/billing/topup:
+    post:
+      summary: Start a PayPal top-up (package or custom amount)
+      description: >
+        Provide exactly one of package_id or amount_cents. Credits are always
+        computed server-side (package.credits, or amount_cents *
+        billing.credits_per_unit / 100) — any "credits" field in the body is
+        ignored entirely. The resulting amount_cents (a custom amount, OR a
+        package's own price) is bounded by billing.min_amount_cents /
+        billing.max_amount_cents in both cases.
+      tags: [billing]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                package_id:   { type: string, format: uuid, description: "Mutually exclusive with amount_cents" }
+                amount_cents: { type: integer, format: int64, minimum: 1, description: "Mutually exclusive with package_id" }
+      responses:
+        '201':
+          description: PayPal order created — redirect the buyer to data.approve_url
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TopupResponse' }
+        '400': { description: "Neither/both of package_id+amount_cents given, the resulting amount out of [min,max] (amount_out_of_range or package_price_out_of_range), or malformed input" }
+        '401': { description: Not authenticated }
+        '404': { description: "Billing module disabled, or package_id does not name an active package" }
+        '409': { description: provider_order_id already recorded (PayPal order id collision) }
+  /api/v1/billing/capture:
+    post:
+      summary: Capture an approved PayPal order and credit your wallet
+      description: >
+        order_id must belong to the authenticated caller — verified via
+        PaymentRepository::find_owned before any capture is attempted, so one
+        user can never capture (and collect credits for) another user's
+        order. Idempotent: capturing an already-captured order returns
+        credited=false with the unchanged balance instead of calling PayPal
+        again. PayPal answers 2xx even for a PENDING or DECLINED capture —
+        the wallet is only ever credited when PayPal's own capture status is
+        COMPLETED; otherwise the payment is left uncaptured (for the webhook
+        to resolve later) and the response reports credited=false with the
+        real status.
+      tags: [billing]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [order_id]
+              properties:
+                order_id: { type: string, description: PayPal order id, as returned by POST .../topup }
+      responses:
+        '200':
+          description: >
+            Captured, replayed idempotently, or still pending/declined on
+            PayPal's side — see CaptureResponse.status/pending to tell them apart.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CaptureResponse' }
+        '400': { description: order_id missing or not a string }
+        '401': { description: Not authenticated }
+        '404': { description: "Billing module disabled, or no such order for this caller" }
+        '409': { description: "This payment is failed/refunded and cannot be captured (payment_not_capturable), or PayPal reports the order hasn't been approved yet (order_not_approved), or an earlier capture of the order is still pending at PayPal (capture_pending)" }
+  /api/v1/billing/paypal/webhook:
+    post:
+      summary: PayPal webhook — capture/refund notifications
+      description: >
+        PayPal-to-server only, not a browser request: public (no session) and
+        CSRF-exempt (PayPal never presents the session cookie the CSRF check
+        keys off), but every request is verified against PayPal's own
+        verify-webhook-signature API BEFORE the body is trusted, using the
+        paypal-auth-algo / paypal-cert-url / paypal-transmission-id /
+        paypal-transmission-sig / paypal-transmission-time headers PayPal
+        sends. Response codes intentionally do NOT follow the usual REST
+        mapping — PayPal retries any non-2xx delivery for days:
+          * PAYMENT.CAPTURE.COMPLETED credits the wallet (idempotent — a
+            capture already credited via POST .../capture, including one
+            that resolves a PENDING return-flow capture, is a 200 no-op).
+          * PAYMENT.CAPTURE.REFUNDED (merchant refund) and
+            PAYMENT.CAPTURE.REVERSED (PayPal claws back a capture —
+            chargeback/dispute/risk) both DEBIT the wallet via the same
+            Billing::refund_capture logic, keyed on the event's own id as
+            the idempotency marker — see BillingController::
+            handleCaptureRefunded's doc comment for why both event types
+            share one handler.
+          * Any other event type is acknowledged with 200 and NOT acted on.
+        200 is returned for every signature-valid event that was either
+        applied or safely no-op'd; a signature-valid event this handler
+        FAILED to process (a malformed body, or a refund/reversal it
+        couldn't resolve/apply) answers 5xx so PayPal retries instead of the
+        event being silently dropped.
+      tags: [billing]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: PayPal webhook event envelope (id, event_type, resource, ...) — verbatim as PayPal sends it.
+      responses:
+        '200':
+          description: Signature verified — event handled or deliberately acknowledged-not-acted-on (see WebhookAckResponse.data.handled)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WebhookAckResponse' }
+        '401': { description: "Signature verification failed (malformed body, missing paypal-* headers, or PayPal reported the signature invalid) — nothing credited/refunded" }
+        '404': { description: Billing module disabled }
+        '500': { description: "PayPal's own verify-webhook-signature API was unreachable/non-2xx, OR a signature-valid event could not be processed (malformed shape, or a refund/reversal that couldn't be resolved/applied) — retry later; nothing was silently dropped" }
+
+  # ── Billing admin API (require billing.enabled + full admin) ──────────────
+  /api/v1/admin/billing/payments:
+    get:
+      summary: List payments (admin)
+      description: Paged, newest first. Optional ?status= and ?user_id= filters (AND'd together when both are given).
+      tags: [admin, billing]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: status,  in: query, schema: { type: string, enum: [created, approved, captured, failed, refunded] } }
+        - { name: user_id, in: query, schema: { type: string, format: uuid } }
+        - { name: limit,   in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: offset,  in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      responses:
+        '200':
+          description: Payment page
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminPaymentListResponse' }
+        '400': { description: user_id filter is not a valid UUID }
+        '403': { description: Not an admin }
+        '404': { description: Billing module disabled }
+  /api/v1/admin/billing/packages:
+    get:
+      summary: List every top-up package, active and inactive (admin)
+      tags: [admin, billing]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Full package catalogue
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminPackageListResponse' }
+        '403': { description: Not an admin }
+        '404': { description: Billing module disabled }
+    post:
+      summary: Create a top-up package (admin)
+      tags: [admin, billing]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, amount_cents, credits]
+              properties:
+                title:        { type: string, minLength: 1, maxLength: 200 }
+                amount_cents: { type: integer, format: int64, minimum: 1 }
+                credits:      { type: integer, format: int64, minimum: 1 }
+                active:       { type: boolean, default: true }
+                sort:         { type: integer, default: 0 }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminPackageResponse' }
+        '400': { description: Validation failed }
+        '403': { description: Not an admin }
+        '404': { description: Billing module disabled }
+  /api/v1/admin/billing/packages/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      summary: Update a top-up package — partial; any of title/amount_cents/credits/active/sort (admin)
+      tags: [admin, billing]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:        { type: string, minLength: 1, maxLength: 200 }
+                amount_cents: { type: integer, format: int64, minimum: 1 }
+                credits:      { type: integer, format: int64, minimum: 1 }
+                active:       { type: boolean }
+                sort:         { type: integer }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminPackageResponse' }
+        '400': { description: "Empty patch, invalid id, or validation failed" }
+        '403': { description: Not an admin }
+        '404': { description: "Billing module disabled, or no such package" }
+    delete:
+      summary: Delete a top-up package (admin)
+      tags: [admin, billing]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MessageResponse' }
+        '400': { description: Invalid id }
+        '403': { description: Not an admin }
+        '404': { description: "Billing module disabled, or no such package" }
+  /api/v1/admin/billing/settings:
+    get:
+      summary: Read the billing rate/bounds settings (admin)
+      tags: [admin, billing]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Current settings
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BillingSettingsResponse' }
+        '403': { description: Not an admin }
+        '404': { description: Billing module disabled }
+    put:
+      summary: Replace the billing rate/bounds settings (admin)
+      description: >
+        A full replace — all three fields are required. Takes effect for the
+        NEXT top-up computed after this call; an in-flight or already-created
+        payment keeps the rate_snapshot/credits_expected it was created with
+        (see Billing::credit_capture — unaffected by this endpoint).
+      tags: [admin, billing]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [credits_per_unit, min_amount_cents, max_amount_cents]
+              properties:
+                credits_per_unit: { type: integer, format: int64, minimum: 1 }
+                min_amount_cents: { type: integer, format: int64, minimum: 1 }
+                max_amount_cents: { type: integer, format: int64, minimum: 1 }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BillingSettingsResponse' }
+        '400': { description: "Missing/invalid field, or max_amount_cents < min_amount_cents" }
+        '403': { description: Not an admin }
+        '404': { description: Billing module disabled }
+  /api/v1/admin/billing/users/{id}/adjust:
+    post:
+      summary: Manually adjust a user's wallet balance (admin)
+      description: >
+        Routes through Billing::adjust — the only code allowed to write
+        wallet_entries/wallet_balances. note is mandatory (non-empty);
+        created_by on the resulting ledger row is always the authenticated
+        admin's own id, never a client-supplied value. Writes an audit_log row.
+        With notify=true, the target user receives a best-effort
+        wallet-adjustment email (note is reused verbatim as the reason) after
+        the adjustment and its audit row have both committed — email delivery
+        never affects the money path or the response.
+      tags: [admin, billing]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid }, description: Target user id }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [delta_credits, note]
+              properties:
+                delta_credits: { type: integer, format: int64, description: "Signed; positive credits, negative debits. Zero is refused (400)." }
+                note:          { type: string, minLength: 1, maxLength: 2000 }
+                notify:        { type: boolean, default: false, description: "When true, sends the target user a best-effort wallet-adjustment email after the adjustment succeeds. Non-boolean values are silently ignored." }
+      responses:
+        '200':
+          description: Adjusted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdjustResponse' }
+        '400': { description: "Empty/missing note, zero delta_credits, malformed user/admin id, or invalid id path param" }
+        '403': { description: Not an admin }
+        '404': { description: "Billing module disabled, or no such user" }
+        '409': { description: A negative delta_credits would drive the balance below zero }
+  /api/v1/admin/billing/metrics:
+    get:
+      summary: Business metrics — revenue, conversion, refunds, outstanding liability, top lists (admin)
+      description: >
+        revenue/count/avg and conversion are computed over a rolling window
+        (now() - interval); refunds counts only billing_refunds rows with
+        outcome='applied'; outstanding_credits/outstanding_value_cents are an
+        all-time snapshot of wallet_balances, NOT windowed; series is
+        calendar-bucketed (hourly for period=day, daily for week/month) with
+        every bucket present (zero-filled, no gaps).
+      tags: [admin, billing]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: period, in: query, schema: { type: string, enum: [day, week, month], default: week }, description: "day = last 24h (hourly buckets), week = last 7d (daily buckets), month = last 30d (daily buckets)" }
+      responses:
+        '200':
+          description: Metrics snapshot
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BillingMetricsResponse' }
+        '400': { description: "period is not one of day, week, month" }
+        '403': { description: Not an admin }
+        '404': { description: Billing module disabled }
+  /api/v1/wallpapers:
+    get:
+      summary: The ready wallpapers of a device, with their public URLs
+      tags: [now]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: device, in: query, required: true, schema: { type: string, enum: [desktop, phone] } }
+      responses:
+        '200':
+          description: The ready wallpapers, oldest first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Wallpaper' } }
+        '400': { description: device is not desktop or phone }
+        '401': { description: Not authenticated }
+        '503': { description: Storage not configured (storage_not_configured) }
+  /api/v1/admin/wallpapers:
+    get:
+      summary: Every wallpaper, pending ones included, newest first (admin)
+      tags: [admin, now]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: The library
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/AdminWallpaper' } }
+        '403': { description: Not an admin }
+        '503': { description: Storage not configured (storage_not_configured) }
+    post:
+      summary: Start a wallpaper upload; answers presigned PUT URLs for the file and the poster (admin)
+      tags: [admin, now]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WallpaperCreate' }
+      responses:
+        '201':
+          description: A pending row and where to upload
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [id, upload, poster_upload]
+                    properties:
+                      id: { type: string, format: uuid }
+                      upload: { $ref: '#/components/schemas/WallpaperUpload' }
+                      poster_upload:
+                        oneOf:
+                          - { $ref: '#/components/schemas/WallpaperUpload' }
+                          - { type: 'null' }
+        '400': { description: Validation failed }
+        '403': { description: Not an admin }
+        '503': { description: Storage not configured (storage_not_configured) }
+  /api/v1/admin/wallpapers/{id}/ready:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: Mark a wallpaper ready once the file and the poster are in the bucket at the declared sizes (admin)
+      tags: [admin, now]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Ready
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Wallpaper' }
+        '400': { description: The id is not a UUID }
+        '403': { description: Not an admin }
+        '404': { description: No such wallpaper }
+        '409': { description: An object is missing or has another size (upload_incomplete) }
+        '503': { description: 'Storage not configured or not answering (storage_not_configured, storage_error)' }
+  /api/v1/admin/wallpapers/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    delete:
+      summary: Delete a wallpaper and its objects (admin)
+      tags: [admin, now]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '204': { description: Deleted }
+        '400': { description: The id is not a UUID }
+        '403': { description: Not an admin }
+        '404': { description: No such wallpaper }
+        '503': { description: 'Storage not configured or not answering (storage_not_configured, storage_error)' }
+  /api/v1/calendar:
+    get:
+      summary: The caller's Google Calendar link
+      tags: [calendar]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: The status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/CalendarStatus' }
+        '401': { description: Not authenticated }
+    delete:
+      summary: Unlink the caller's calendar
+      description: Revokes the token at Google (best effort) and deletes it. Refused for API keys.
+      tags: [calendar]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '204': { description: Unlinked }
+        '401': { description: 'Not authenticated, or an API key (key_not_allowed)' }
+        '404': { description: Not linked (calendar_not_linked) }
+  /api/v1/calendar/connect:
+    post:
+      summary: Start linking Google Calendar
+      description: >-
+        The Google consent URL with a one-time state (ten minutes, bound to
+        the caller). The browser goes there; Google comes back to the
+        callback. Refused for API keys.
+      tags: [calendar]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Where to send the browser
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: object, required: [url], properties: { url: { type: string } } }
+        '401': { description: 'Not authenticated, or an API key (key_not_allowed)' }
+        '404': { description: Not set up on the server (calendar_not_configured) }
+  /api/v1/calendar/oauth/callback:
+    get:
+      summary: Google's consent comes back here
+      description: >-
+        Public: the one-time state names the user. Exchanges the code, seals
+        the refresh token, and redirects to /account?calendar=ok, denied,
+        expired or error.
+      tags: [calendar]
+      security: []
+      parameters:
+        - { name: state, in: query, schema: { type: string } }
+        - { name: code, in: query, schema: { type: string } }
+        - { name: error, in: query, schema: { type: string } }
+      responses:
+        '302': { description: To /account with the outcome }
+  /api/v1/calendar/events:
+    get:
+      summary: Events of a range of days
+      description: The primary calendar's events overlapping the local days from..to (at most 31), recurrences expanded.
+      tags: [calendar]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+        - { name: tz, in: query, description: The caller's IANA zone (UTC when not one), schema: { type: string } }
+      responses:
+        '200':
+          description: The events, by start
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/CalendarEvent' } }
+        '400': { description: 'invalid_range' }
+        '401': { description: Not authenticated }
+        '404': { description: 'Calendar not set up on the server (calendar_not_configured) or not linked (calendar_not_linked)' }
+        '409': { description: 'Google refused the token (calendar_disconnected): connect again' }
+        '502': { description: Google did not answer (calendar_unavailable) }
+    post:
+      summary: Add an event
+      description: Adds one event to the primary calendar.
+      tags: [calendar]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [start, end]
+              properties:
+                title: { type: string, minLength: 1, maxLength: 300 }
+                start: { type: string, description: RFC 3339 with an offset }
+                end: { type: string, description: 'RFC 3339, after start, a day at most' }
+                description: { type: string, maxLength: 2000 }
+                id:
+                  type: string
+                  pattern: '^[a-v0-9]{5,1024}$'
+                  description: >-
+                    The event's id, chosen by the caller (base32hex as Google takes it). An add sent again with
+                    the same id answers the event the first one made instead of adding a second.
+      responses:
+        '201':
+          description: Added (or, with an id already taken, the event the earlier add made)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/CalendarEvent' }
+        '400': { description: 'invalid_title, invalid_time, invalid_id' }
+        '401': { description: Not authenticated }
+        '404': { description: 'Calendar not set up on the server (calendar_not_configured) or not linked (calendar_not_linked)' }
+        '409': { description: 'Google refused the token (calendar_disconnected): connect again' }
+        '502': { description: 'Google did not answer, or its answer could not be read and the event may exist (calendar_unavailable)' }
+  /api/v1/calendar/events/{id}:
+    get:
+      summary: One event, with its times on the caller's clock
+      tags: [calendar]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: tz, in: query, description: The caller's IANA zone (UTC when not one), schema: { type: string } }
+      responses:
+        '200':
+          description: The event
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    allOf:
+                      - $ref: '#/components/schemas/CalendarEvent'
+                      - type: object
+                        required: [start_local, end_local]
+                        properties:
+                          start_local: { type: string, description: 'RFC 3339 with the zone''s offset at that instant; a date for an all-day event' }
+                          end_local: { type: string }
+        '401': { description: Not authenticated }
+        '404': { description: 'Not in the calendar (calendar_event_not_found), calendar not set up (calendar_not_configured) or not linked (calendar_not_linked)' }
+        '409': { description: 'Google refused the token (calendar_disconnected): connect again' }
+        '502': { description: Google did not answer (calendar_unavailable) }
+    patch:
+      summary: Move or rename an event
+      tags: [calendar]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [start, end]
+              properties:
+                title: { type: string, minLength: 1, maxLength: 300 }
+                start: { type: string, description: RFC 3339 with an offset }
+                end: { type: string, description: 'RFC 3339, after start, a day at most' }
+                description: { type: string, maxLength: 2000 }
+      responses:
+        '200':
+          description: Moved
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [moved]
+                    properties:
+                      moved: { type: boolean, enum: [true] }
+        '400': { description: invalid_time }
+        '401': { description: Not authenticated }
+        '404': { description: 'Not in the calendar (calendar_event_not_found), calendar not set up on the server (calendar_not_configured) or not linked (calendar_not_linked)' }
+        '409': { description: 'Google refused the token (calendar_disconnected): connect again' }
+        '502': { description: Google did not answer (calendar_unavailable) }
+    delete:
+      summary: Remove an event
+      tags: [calendar]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '204': { description: Removed }
+        '401': { description: Not authenticated }
+        '404': { description: 'Calendar not set up on the server (calendar_not_configured) or not linked (calendar_not_linked)' }
+        '409': { description: 'Google refused the token (calendar_disconnected): connect again' }
+        '502': { description: Google did not answer (calendar_unavailable) }
+  /api/v1/calendar/free:
+    get:
+      summary: Free slots of a day
+      description: Between 08:00 and 22:00 local and not before now, around busy events (free events and birthdays do not block).
+      tags: [calendar]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: date, in: query, required: true, schema: { type: string, format: date } }
+        - { name: min, in: query, description: 'Shortest slot in minutes, 5 to 480', schema: { type: integer, default: 30 } }
+        - { name: tz, in: query, description: The caller's IANA zone (UTC when not one), schema: { type: string } }
+      responses:
+        '200':
+          description: The slots
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/CalendarSlot' } }
+        '400': { description: invalid_date }
+        '401': { description: Not authenticated }
+        '404': { description: 'Calendar not set up on the server (calendar_not_configured) or not linked (calendar_not_linked)' }
+        '409': { description: 'Google refused the token (calendar_disconnected): connect again' }
+        '502': { description: Google did not answer (calendar_unavailable) }
+  /api/v1/telegram:
+    get:
+      summary: The owner's Telegram link
+      description: >-
+        Whether the server has the gateway token of the owner's Telegram
+        account and whom it serves. Admin only.
+      tags: [telegram]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: The status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/TelegramStatus' }
+        '401': { description: 'Not authenticated, or an API key (key_not_allowed)' }
+        '403': { description: Not an admin }
+    put:
+      summary: Link the owner's Telegram account to the caller
+      description: >-
+        Reads the account (its id and @username) from the gateway and links it
+        to the caller. One user at most.
+        Admin only; refused for API keys.
+      tags: [telegram]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Linked
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: object }
+        '401': { description: 'Not authenticated, or an API key (key_not_allowed)' }
+        '403': { description: Not an admin }
+        '404': { description: No gateway token on the server (telegram_not_configured) }
+        '409': { description: The account serves another user (telegram_linked_elsewhere) }
+        '502': { description: The gateway did not answer (telegram_unavailable) }
+    delete:
+      summary: Unlink the owner's Telegram account
+      description: Drops the link and the poll's cursors. Admin only; refused for API keys.
+      tags: [telegram]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '204': { description: Unlinked }
+        '401': { description: 'Not authenticated, or an API key (key_not_allowed)' }
+        '403': { description: Not an admin }
+        '404': { description: Not linked to the caller (telegram_not_linked) }
+  /api/v1/telegram/chats:
+    get:
+      summary: Recent Telegram chats
+      description: The linked user's chats, latest first, with their unread counts.
+      tags: [telegram]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+      responses:
+        '200':
+          description: The chats
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/TelegramChat' } }
+        '401': { description: 'Not authenticated, or an API key (key_not_allowed)' }
+        '404': { description: 'Telegram is not set up (telegram_not_configured), not linked to the caller or the caller is no longer an admin (telegram_not_linked), or no such chat (telegram_not_found)' }
+        '429': { description: The gateway is rate limited }
+        '502': { description: 'The gateway refused or did not answer (telegram_unavailable, telegram_<code>)' }
+  /api/v1/telegram/chats/{id}:
+    get:
+      summary: One Telegram chat
+      tags: [telegram]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: The chat
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/TelegramChat' }
+        '401': { description: 'Not authenticated, or an API key (key_not_allowed)' }
+        '404': { description: 'Telegram is not set up (telegram_not_configured), not linked to the caller or the caller is no longer an admin (telegram_not_linked), or no such chat (telegram_not_found)' }
+        '429': { description: The gateway is rate limited }
+        '502': { description: 'The gateway refused or did not answer (telegram_unavailable, telegram_<code>)' }
+  /api/v1/telegram/chats/{id}/messages:
+    get:
+      summary: Messages of a Telegram chat
+      description: >-
+        Newest first. A message in a group has no author: the gateway gives
+        only whether it is the owner's own.
+      tags: [telegram]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 30, default: 20 } }
+        - { name: before, in: query, description: Only messages older than this message id, schema: { type: string } }
+      responses:
+        '200':
+          description: The messages
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/TelegramMessage' } }
+        '400': { description: 'before is not a message id (invalid_before)' }
+        '401': { description: 'Not authenticated, or an API key (key_not_allowed)' }
+        '404': { description: 'Telegram is not set up (telegram_not_configured), not linked to the caller or the caller is no longer an admin (telegram_not_linked), or no such chat (telegram_not_found)' }
+        '429': { description: The gateway is rate limited }
+        '502': { description: 'The gateway refused or did not answer (telegram_unavailable, telegram_<code>)' }
+    post:
+      summary: Send a Telegram message
+      description: >-
+        Sends one message. key, when given, makes a retry send once
+        (Idempotency-Key).
+      tags: [telegram]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: { type: string, minLength: 1, maxLength: 4096 }
+                reply_to: { type: string, description: A message id to reply to }
+                key: { type: string, maxLength: 80 }
+      responses:
+        '200':
+          description: Sent
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: object }
+        '400': { description: 'invalid_text, invalid_reply_to, invalid_body (reply_to or key not text), or a body that is not JSON' }
+        '401': { description: 'Not authenticated, or an API key (key_not_allowed)' }
+        '404': { description: 'Telegram is not set up (telegram_not_configured), not linked to the caller or the caller is no longer an admin (telegram_not_linked), or no such chat (telegram_not_found)' }
+        '429': { description: The gateway is rate limited }
+        '502': { description: 'The gateway refused or did not answer (telegram_unavailable, telegram_<code>)' }
+  /api/v1/telegram/chats/{id}/messages/{mid}:
+    patch:
+      summary: Edit the owner's Telegram message
+      tags: [telegram]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: mid, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: { type: string, minLength: 1, maxLength: 4096 }
+      responses:
+        '200':
+          description: Edited
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: object }
+        '400': { description: invalid_text }
+        '401': { description: 'Not authenticated, or an API key (key_not_allowed)' }
+        '404': { description: 'Telegram is not set up (telegram_not_configured), not linked to the caller or the caller is no longer an admin (telegram_not_linked), or no such chat (telegram_not_found)' }
+        '429': { description: The gateway is rate limited }
+        '502': { description: 'The gateway refused or did not answer (telegram_unavailable, telegram_<code>)' }
+  /api/v1/telegram/chats/{id}/messages/{mid}/reactions:
+    post:
+      summary: Set or remove a reaction on a Telegram message
+      tags: [telegram]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: mid, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [emoji]
+              properties:
+                emoji: { type: string }
+                remove: { type: boolean, default: false }
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: object }
+        '400': { description: 'invalid_emoji, invalid_remove (not true or false)' }
+        '401': { description: 'Not authenticated, or an API key (key_not_allowed)' }
+        '404': { description: 'Telegram is not set up (telegram_not_configured), not linked to the caller or the caller is no longer an admin (telegram_not_linked), or no such chat (telegram_not_found)' }
+        '429': { description: The gateway is rate limited }
+        '502': { description: 'The gateway refused or did not answer (telegram_unavailable, telegram_<code>)' }
+  /api/v1/telegram/chats/{id}/read:
+    post:
+      summary: Mark Telegram messages read
+      tags: [telegram]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [message_ids]
+              properties:
+                message_ids: { type: array, minItems: 1, maxItems: 100, items: { type: string } }
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: object }
+        '400': { description: invalid_message_ids }
+        '401': { description: 'Not authenticated, or an API key (key_not_allowed)' }
+        '404': { description: 'Telegram is not set up (telegram_not_configured), not linked to the caller or the caller is no longer an admin (telegram_not_linked), or no such chat (telegram_not_found)' }
+        '429': { description: The gateway is rate limited }
+        '502': { description: 'The gateway refused or did not answer (telegram_unavailable, telegram_<code>)' }
+  /api/v1/telegram/waiting:
+    get:
+      summary: Private chats waiting for the owner's answer
+      description: Their newest message is incoming and older than a day; refreshed hourly by the poll; quiet chats left out.
+      tags: [telegram]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: The chats, oldest first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { type: object, properties: { chat: { type: string }, title: { type: string }, since: { type: string, format: date-time } } } }
+        '401': { description: 'Not authenticated, or an API key (key_not_allowed)' }
+        '404': { description: 'Telegram is not set up (telegram_not_configured) or not linked to the caller or the caller is no longer an admin (telegram_not_linked)' }
+  /api/v1/telegram/quiet:
+    get:
+      summary: Chats marked quiet
+      tags: [telegram]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: The chats
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { type: object, properties: { chat: { type: string }, title: { type: string } } } }
+        '401': { description: 'Not authenticated, or an API key (key_not_allowed)' }
+        '404': { description: 'Telegram is not set up (telegram_not_configured) or not linked to the caller or the caller is no longer an admin (telegram_not_linked)' }
+  /api/v1/telegram/quiet/{id}:
+    put:
+      summary: Mark a chat quiet
+      description: A quiet chat is left out of the waiting list.
+      tags: [telegram]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { type: object, properties: { title: { type: string, maxLength: 200 } } }
+      responses:
+        '204': { description: Quiet }
+        '401': { description: 'Not authenticated, or an API key (key_not_allowed)' }
+        '404': { description: 'Telegram is not set up (telegram_not_configured) or not linked to the caller or the caller is no longer an admin (telegram_not_linked)' }
+    delete:
+      summary: Remove the quiet mark from a chat
+      tags: [telegram]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '204': { description: Not quiet }
+        '401': { description: 'Not authenticated, or an API key (key_not_allowed)' }
+        '404': { description: 'Telegram is not set up (telegram_not_configured) or not linked to the caller or the caller is no longer an admin (telegram_not_linked)' }
+  /api/v1/telegram/settings:
+    put:
+      summary: The switches of what goes to Saved Messages
+      description: Refused for API keys. At least one switch is given.
+      tags: [telegram]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                review_to_self: { type: boolean, description: The weekly review on Sunday }
+                voice_to_self: { type: boolean, description: 'The morning (08:00) and evening (21:00) line as a voice message' }
+      responses:
+        '200':
+          description: The link
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: object }
+        '400': { description: invalid_settings }
+        '401': { description: 'Not authenticated, or an API key (key_not_allowed)' }
+        '404': { description: 'Telegram is not set up (telegram_not_configured) or not linked to the caller or the caller is no longer an admin (telegram_not_linked)' }
+  /api/v1/telegram/self:
+    post:
+      summary: Send a text to the owner's own Saved Messages
+      description: >-
+        No confirm: the message goes to the owner themselves. With week (ISO,
+        2026-W44) it is the weekly review: sent only with the switch on and
+        once per week (409 review_not_sent).
+      tags: [telegram]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: { type: string, minLength: 1, maxLength: 4096 }
+                week: { type: string, maxLength: 10 }
+      responses:
+        '200':
+          description: Sent
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: object }
+        '400': { description: invalid_text }
+        '409': { description: review_not_sent }
+        '401': { description: 'Not authenticated, or an API key (key_not_allowed)' }
+        '404': { description: 'Telegram is not set up (telegram_not_configured) or not linked to the caller or the caller is no longer an admin (telegram_not_linked)' }
+        '502': { description: The gateway refused or did not answer }
+  /api/v1/telegram/search:
+    get:
+      summary: Search Telegram messages
+      description: In all of the linked user's chats, or in one.
+      tags: [telegram]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string, minLength: 1, maxLength: 200 } }
+        - { name: chat, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 20, default: 10 } }
+      responses:
+        '200':
+          description: The messages found
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/TelegramMessage' } }
+        '400': { description: 'invalid_q, invalid_chat' }
+        '401': { description: 'Not authenticated, or an API key (key_not_allowed)' }
+        '404': { description: 'Telegram is not set up (telegram_not_configured), not linked to the caller or the caller is no longer an admin (telegram_not_linked), or no such chat (telegram_not_found)' }
+        '429': { description: The gateway is rate limited }
+        '502': { description: 'The gateway refused or did not answer (telegram_unavailable, telegram_<code>)' }
+  /api/v1/sounds:
+    get:
+      summary: The ready focus sounds, by title
+      tags: [now]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: The ready sounds
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Sound' } }
+        '401': { description: Not authenticated }
+        '503': { description: Storage not configured (storage_not_configured) }
+  /api/v1/admin/sounds:
+    get:
+      summary: Every focus sound, pending ones included, newest first (admin)
+      tags: [admin, now]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: The library
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/AdminSound' } }
+        '403': { description: Not an admin }
+        '503': { description: Storage not configured (storage_not_configured) }
+    post:
+      summary: Start a sound upload; answers a presigned PUT URL (admin)
+      tags: [admin, now]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SoundCreate' }
+      responses:
+        '201':
+          description: A pending row and where to upload
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [id, upload]
+                    properties:
+                      id: { type: string, format: uuid }
+                      upload: { $ref: '#/components/schemas/WallpaperUpload' }
+        '400': { description: Validation failed }
+        '403': { description: Not an admin }
+        '503': { description: Storage not configured (storage_not_configured) }
+  /api/v1/admin/sounds/{id}/ready:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: Mark a sound ready once its file is in the bucket at the declared size (admin)
+      tags: [admin, now]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Ready
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Sound' }
+        '400': { description: The id is not a UUID }
+        '403': { description: Not an admin }
+        '404': { description: No such sound }
+        '409': { description: 'The file is missing or has another size (upload_incomplete)' }
+        '503': { description: 'Storage not configured or not answering (storage_not_configured, storage_error)' }
+  /api/v1/admin/sounds/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    delete:
+      summary: Delete a sound and its file (admin)
+      tags: [admin, now]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '204': { description: Deleted }
+        '400': { description: The id is not a UUID }
+        '403': { description: Not an admin }
+        '404': { description: No such sound }
+        '503': { description: 'Storage not configured or not answering (storage_not_configured, storage_error)' }
+  /api/v1/files:
+    get:
+      summary: The ready files of a medical record or a travel document, oldest first
+      tags: [files]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: parent_kind, in: query, required: true, schema: { type: string, enum: [medical_record, travel_document] } }
+        - { name: parent_id, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/PrivateFile' } }
+        '400':
+          description: Validation failed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Not found (another owner's file or parent reads the same), or the module of the parent is off
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    post:
+      summary: Start a private upload
+      description: >-
+        Creates a pending row and answers a presigned PUT valid 15 minutes under the private prefix. The
+        browser sends the bytes with exactly the answered headers, then calls /ready. PDF, JPEG, PNG, WebP or
+        HEIC, up to 25 MB, at most 20 files per parent.
+      tags: [files]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PrivateFileInput' }
+      responses:
+        '201':
+          description: The pending file and its upload
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [file, upload]
+                    properties:
+                      file: { $ref: '#/components/schemas/PrivateFile' }
+                      upload: { $ref: '#/components/schemas/PrivateFileUpload' }
+        '400':
+          description: Validation failed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Not found (another owner's file or parent reads the same), or the module of the parent is off
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: The parent holds the most files it can (too_many_files)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503':
+          description: Storage not configured (storage_not_configured)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/v1/files/{id}/ready:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: Mark a file ready once it is in the storage at the declared size
+      description: >-
+        Fails closed: the file turns ready only after an unsigned HEAD at its public URL is refused. If the
+        storage lets anyone read it, the file is deleted and the call answers 503 storage_public.
+      tags: [files]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Ready
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/PrivateFile' }
+        '400':
+          description: Validation failed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Not found (another owner's file or parent reads the same), or the module of the parent is off
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: The object is missing or has another size (upload_incomplete)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503':
+          description: Storage not configured, refusing, or readable without a key (storage_not_configured, storage_unavailable, storage_public)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/v1/files/{id}/download:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: A presigned GET link to the file, valid two minutes
+      description: >-
+        Signed for the owner on every call; the answer carries Cache-Control no-store. The link opens the file
+        inline under its name.
+      tags: [files]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: The link
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/PrivateFileDownload' }
+        '400':
+          description: Validation failed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Not found (another owner's file or parent reads the same), or the module of the parent is off
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: The upload has not finished (not_ready)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503':
+          description: Storage not configured or refusing (storage_not_configured, storage_unavailable)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/v1/files/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    delete:
+      summary: Delete a file
+      description: >-
+        The row goes first and its object key is kept for the files_sweep job in the same transaction; the
+        object is removed right after, or by the sweep when the storage does not answer.
+      tags: [files]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '204': { description: Deleted }
+        '400':
+          description: Validation failed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Not found (another owner's file or parent reads the same), or the module of the parent is off
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }

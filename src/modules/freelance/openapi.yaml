@@ -1,0 +1,451 @@
+# The freelance module's part of docs/openapi.yaml (scripts/assemble-openapi.sh).
+components:
+  schemas:
+    FreelanceAmount:
+      type: object
+      required: [currency, amount]
+      description: A sum in one currency; amounts of two currencies are never added together
+      properties:
+        currency: { type: string, pattern: '^[A-Z]{3}$' }
+        amount: { type: number, description: 'In the currency''s major units, e.g. 1500.50' }
+    FreelanceTotal:
+      type: object
+      required: [currency, income, expense, net, entries]
+      description: 'The totals of one currency in its major units (e.g. 1500.50): income, expense, income minus expense, and the count of entries'
+      properties:
+        currency: { type: string, pattern: '^[A-Z]{3}$' }
+        income: { type: number }
+        expense: { type: number }
+        net: { type: number }
+        entries: { type: integer }
+    FreelanceClient:
+      type: object
+      required: [id, name, contact, note, open_deals, income, created_at, updated_at]
+      description: A client of the freelance freelance
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        contact: { type: string, description: 'An email, a phone or a link, as typed' }
+        note: { type: string }
+        open_deals: { type: integer, description: 'Deals at lead, negotiation or active' }
+        income: { type: array, items: { $ref: '#/components/schemas/FreelanceAmount' }, description: All the incomes of the client, per currency }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    FreelanceClientInput:
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120, description: Required on create }
+        contact: { type: string, maxLength: 300 }
+        note: { type: string, maxLength: 2000 }
+    FreelanceDealStage:
+      type: string
+      enum: [lead, negotiation, active, done, lost]
+    FreelanceDeal:
+      type: object
+      required: [id, client_id, client_name, title, stage, value, currency, start_date, end_date, note, open_tasks, received, created_at, updated_at]
+      description: A piece of work for a client; its next steps are tasks with its deal_id
+      properties:
+        id: { type: string, format: uuid }
+        client_id: { type: string, format: uuid }
+        client_name: { type: string }
+        title: { type: string }
+        stage: { $ref: '#/components/schemas/FreelanceDealStage' }
+        value: { type: [number, 'null'], description: 'The agreed value, in the currency''s major units, e.g. 1500.50' }
+        currency: { type: [string, 'null'], pattern: '^[A-Z]{3}$' }
+        start_date: { type: [string, 'null'], format: date }
+        end_date: { type: [string, 'null'], format: date }
+        note: { type: string }
+        open_tasks: { type: integer, description: Always 0 until an interface between modules exists }
+        received: { type: array, items: { $ref: '#/components/schemas/FreelanceAmount' }, description: The incomes linked to the deal, per currency }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    FreelanceDealInput:
+      type: object
+      properties:
+        client_id: { type: string, format: uuid, description: 'A client of the caller; required on create' }
+        title: { type: string, minLength: 1, maxLength: 200, description: Required on create }
+        stage: { $ref: '#/components/schemas/FreelanceDealStage' }
+        value: { type: [number, 'null'], exclusiveMinimum: 0, description: 'Given together with currency, both or neither; in the currency''s major units, e.g. 1500.50, with no more decimals than the currency has' }
+        currency: { type: [string, 'null'], pattern: '^[A-Z]{3}$' }
+        start_date: { type: [string, 'null'], format: date }
+        end_date: { type: [string, 'null'], format: date, description: On or after start_date }
+        note: { type: string, maxLength: 2000 }
+    FreelanceEntry:
+      type: object
+      required: [id, kind, date, amount, currency, client_id, client_name, deal_id, deal_title, note, created_at, updated_at]
+      description: An income or an expense of the freelance, in its own currency
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [income, expense] }
+        date: { type: string, format: date }
+        amount: { type: number, description: 'Positive, in the currency''s major units, e.g. 1500.50; the kind is the sign' }
+        currency: { type: string, pattern: '^[A-Z]{3}$' }
+        client_id: { type: [string, 'null'], format: uuid }
+        client_name: { type: [string, 'null'] }
+        deal_id: { type: [string, 'null'], format: uuid }
+        deal_title: { type: [string, 'null'] }
+        note: { type: string }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    FreelanceEntryInput:
+      type: object
+      properties:
+        kind: { type: string, enum: [income, expense], description: Required on create }
+        date: { type: string, format: date, description: Required on create }
+        amount: { type: number, exclusiveMinimum: 0, description: 'Required on create; in the currency''s major units, e.g. 1500.50, with no more decimals than the currency has' }
+        currency: { type: string, pattern: '^[A-Z]{3}$', description: Required on create }
+        client_id: { type: [string, 'null'], format: uuid, description: 'A client of the caller; with a deal, the deal''s client (filled when left out)' }
+        deal_id: { type: [string, 'null'], format: uuid, description: A deal of the caller }
+        note: { type: string, maxLength: 500 }
+    FreelanceMonth:
+      type: object
+      required: [month, entries, totals]
+      properties:
+        month: { type: string, pattern: '^\d{4}-\d{2}$' }
+        entries: { type: integer }
+        totals: { type: array, items: { $ref: '#/components/schemas/FreelanceTotal' } }
+    FreelanceClientTotal:
+      type: object
+      required: [client_id, client_name, currency, income, expense, net, entries]
+      description: The totals of one client in one currency, in its major units (e.g. 1500.50); client_id null for entries without a client
+      properties:
+        client_id: { type: [string, 'null'], format: uuid }
+        client_name: { type: [string, 'null'] }
+        currency: { type: string, pattern: '^[A-Z]{3}$' }
+        income: { type: number }
+        expense: { type: number }
+        net: { type: number }
+        entries: { type: integer }
+paths:
+  /api/v1/freelance/clients:
+    get:
+      summary: The caller's clients by name, with open deals and income per currency
+      tags: [freelance]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: The clients
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/FreelanceClient' } }
+        '401': { description: Not authenticated }
+        '404': { description: Freelance module disabled }
+    post:
+      summary: Add a client
+      tags: [freelance]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FreelanceClientInput' }
+      responses:
+        '201':
+          description: The client
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/FreelanceClient' }
+        '400': { description: Validation failed }
+        '401': { description: Not authenticated }
+        '404': { description: Freelance module disabled }
+  /api/v1/freelance/clients/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: One client
+      tags: [freelance]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: The client
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/FreelanceClient' }
+        '401': { description: Not authenticated }
+        '404': { description: 'Freelance module disabled, or not the caller''s client' }
+    patch:
+      summary: Edit a client (the fields given)
+      tags: [freelance]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FreelanceClientInput' }
+      responses:
+        '200':
+          description: The client
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/FreelanceClient' }
+        '400': { description: Validation failed }
+        '401': { description: Not authenticated }
+        '404': { description: 'Freelance module disabled, or not the caller''s client' }
+    delete:
+      summary: Delete a client; its entries stay, unlinked
+      tags: [freelance]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '204': { description: Deleted }
+        '401': { description: Not authenticated }
+        '404': { description: 'Freelance module disabled, or not the caller''s client' }
+        '409': { description: The client still has deals (client_has_deals) }
+  /api/v1/freelance/deals:
+    get:
+      summary: The deals, open stages first (lead, negotiation, active, done, lost)
+      tags: [freelance]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: stage, in: query, schema: { $ref: '#/components/schemas/FreelanceDealStage' } }
+        - { name: client, in: query, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The deals
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/FreelanceDeal' } }
+        '400': { description: Bad query }
+        '401': { description: Not authenticated }
+        '404': { description: Freelance module disabled }
+    post:
+      summary: Add a deal for a client (a lead unless a stage is given)
+      tags: [freelance]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FreelanceDealInput' }
+      responses:
+        '201':
+          description: The deal
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/FreelanceDeal' }
+        '400': { description: Validation failed }
+        '401': { description: Not authenticated }
+        '404': { description: Freelance module disabled }
+  /api/v1/freelance/deals/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: One deal with its open tasks and what it brought in
+      tags: [freelance]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: The deal
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/FreelanceDeal' }
+        '401': { description: Not authenticated }
+        '404': { description: 'Freelance module disabled, or not the caller''s deal' }
+    patch:
+      summary: Edit a deal or move it to another stage; a new client takes the deal's entries with it
+      tags: [freelance]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FreelanceDealInput' }
+      responses:
+        '200':
+          description: The deal
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/FreelanceDeal' }
+        '400': { description: Validation failed }
+        '401': { description: Not authenticated }
+        '404': { description: 'Freelance module disabled, or not the caller''s deal' }
+    delete:
+      summary: Delete a deal; its entries and tasks stay, unlinked
+      tags: [freelance]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '204': { description: Deleted }
+        '401': { description: Not authenticated }
+        '404': { description: 'Freelance module disabled, or not the caller''s deal' }
+  /api/v1/freelance/entries:
+    get:
+      summary: Incomes and expenses of the freelance, the latest day first
+      tags: [freelance]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: kind, in: query, schema: { type: string, enum: [income, expense] } }
+        - { name: month, in: query, schema: { type: string, pattern: '^\d{4}-\d{2}$' }, description: 'One month, as YYYY-MM' }
+        - { name: client, in: query, schema: { type: string, format: uuid } }
+        - { name: deal, in: query, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      responses:
+        '200':
+          description: A page of entries
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, total, limit, offset]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/FreelanceEntry' } }
+                  total: { type: integer }
+                  limit: { type: integer }
+                  offset: { type: integer }
+        '400': { description: Bad query }
+        '401': { description: Not authenticated }
+        '404': { description: Freelance module disabled }
+    post:
+      summary: Add an income or an expense
+      tags: [freelance]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FreelanceEntryInput' }
+      responses:
+        '201':
+          description: The entry
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/FreelanceEntry' }
+        '400': { description: 'Validation failed, or a client other than the deal''s (not_of_client)' }
+        '401': { description: Not authenticated }
+        '404': { description: Freelance module disabled }
+  /api/v1/freelance/entries/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: One income or expense
+      tags: [freelance]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: The entry
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/FreelanceEntry' }
+        '401': { description: Not authenticated }
+        '404': { description: 'Freelance module disabled, or not the caller''s entry' }
+    patch:
+      summary: Edit an income or expense (the fields given)
+      tags: [freelance]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FreelanceEntryInput' }
+      responses:
+        '200':
+          description: The entry
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/FreelanceEntry' }
+        '400': { description: 'Validation failed, or a client other than the deal''s (not_of_client)' }
+        '401': { description: Not authenticated }
+        '404': { description: 'Freelance module disabled, or not the caller''s entry' }
+    delete:
+      summary: Delete an income or expense
+      tags: [freelance]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '204': { description: Deleted }
+        '401': { description: Not authenticated }
+        '404': { description: 'Freelance module disabled, or not the caller''s entry' }
+  /api/v1/freelance/months:
+    get:
+      summary: The months of a year that have entries, with totals per currency
+      description: >-
+        The latest month first. Every total is of one currency: amounts of two currencies are never added
+        together, and nothing is converted.
+      tags: [freelance]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: year, in: query, schema: { type: integer, minimum: 1900, maximum: 2100 }, description: 'Defaults to this year (UTC)' }
+      responses:
+        '200':
+          description: The months and the year's totals
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [year, data, totals]
+                properties:
+                  year: { type: integer }
+                  data: { type: array, items: { $ref: '#/components/schemas/FreelanceMonth' } }
+                  totals: { type: array, items: { $ref: '#/components/schemas/FreelanceTotal' } }
+        '400': { description: Bad query }
+        '401': { description: Not authenticated }
+        '404': { description: Freelance module disabled }
+  /api/v1/freelance/months/{month}:
+    parameters:
+      - { name: month, in: path, required: true, schema: { type: string, pattern: '^\d{4}-\d{2}$' }, description: YYYY-MM }
+    get:
+      summary: 'One month: totals per currency and per client, and its entries'
+      tags: [freelance]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: The month
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [month, totals, by_client, entries]
+                    properties:
+                      month: { type: string, pattern: '^\d{4}-\d{2}$' }
+                      totals: { type: array, items: { $ref: '#/components/schemas/FreelanceTotal' } }
+                      by_client: { type: array, items: { $ref: '#/components/schemas/FreelanceClientTotal' } }
+                      entries: { type: array, items: { $ref: '#/components/schemas/FreelanceEntry' } }
+        '400': { description: Not a month (invalid_month) }
+        '401': { description: Not authenticated }
+        '404': { description: Freelance module disabled }

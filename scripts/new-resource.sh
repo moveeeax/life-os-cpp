@@ -118,7 +118,9 @@ UNIT_TEST_FILE="$ROOT/tests/unit/test_${LOWER}_domain.cpp"
 LINKER="$MODULE_DIR/module.cpp"
 MODULES_CPP="$ROOT/src/app/Modules.cpp"
 ENDPOINTS_HPP="$ROOT/src/api/Endpoints.hpp"
-OPENAPI="$ROOT/docs/openapi.yaml"
+# The module's part of the spec; scripts/assemble-openapi.sh builds docs/openapi.yaml.
+OPENAPI="$MODULE_DIR/openapi.yaml"
+ASSEMBLED="$ROOT/docs/openapi.yaml"
 DEPS="$ROOT/docs/module-deps.txt"
 
 for f in "$DOMAIN_FILE" "$REPO_FILE" "$CTRL_FILE" "$CTRL_CPP"; do
@@ -544,7 +546,13 @@ echo "==> Added 4 routes to $ENDPOINTS_HPP"
 # Every success response references components/schemas/${ENTITY}: a
 # schema-less `{ description: OK }` generates no frontend type and lets the
 # handler's shape drift unseen.
-if ! grep -qE "^    ${ENTITY}:$" "$OPENAPI"; then
+if [[ ! -f "$OPENAPI" ]]; then
+    printf '# The %s module%ss part of docs/openapi.yaml (scripts/assemble-openapi.sh).\ncomponents:\n  schemas:\npaths:\n' "$MODULE" "'" >"$OPENAPI"
+elif ! grep -q '^  schemas:$' "$OPENAPI"; then
+    awk '/^paths:$/ && !done { print "components:"; print "  schemas:"; done=1 } { print }' "$OPENAPI" >"$OPENAPI.tmp" &&
+        mv "$OPENAPI.tmp" "$OPENAPI"
+fi
+if ! grep -qE "^    ${ENTITY}:$" "$ASSEMBLED"; then
     SCHEMA_TMP="$(mktemp)"
     {
         printf '    %s:\n' "$ENTITY"
@@ -574,9 +582,8 @@ if ! grep -qE "^    ${ENTITY}:$" "$OPENAPI"; then
         exit 1
     fi
 fi
-if ! grep -q "^  ${ROUTE}:" "$OPENAPI"; then
+if ! grep -q "^  ${ROUTE}:" "$ASSEMBLED"; then
     cat >>"$OPENAPI" <<EOF
-
   ${ROUTE}:
     get:
       summary: List ${PLURAL} (${SUMMARY_GATE}; offset-paginated)
@@ -660,6 +667,7 @@ if ! grep -q "^  ${ROUTE}:" "$OPENAPI"; then
 EOF
     echo "==> Appended OpenAPI block to $OPENAPI"
 fi
+REPO_ROOT="$ROOT" "$ROOT/scripts/assemble-openapi.sh"
 
 # ── 6b. Include edges of the generated files (docs/module-deps.txt) ───────
 # Appended, never re-sorted; scripts/check-module-deps.sh verifies them.
@@ -786,7 +794,7 @@ cat <<EOF
 Done. Next steps (manual):
   1. Edit src/modules/${MODULE}/model/${ENTITY}.hpp + data/${ENTITY}Repository.hpp
      for your real columns, mirror them in components/schemas/${ENTITY}
-     (docs/openapi.yaml) and in the generated migration (the table ships
+     (src/modules/${MODULE}/openapi.yaml, then scripts/assemble-openapi.sh) and in the generated migration (the table ships
      with the stub {id, name, created_at, updated_at} shape).
   2. Nothing to register: src/**/*.cpp and tests/integration/ are globbed by
      directory, so the .cpp and the new suite compile as-is.

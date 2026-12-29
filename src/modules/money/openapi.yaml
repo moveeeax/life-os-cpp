@@ -1,0 +1,2076 @@
+# The money module's part of docs/openapi.yaml (scripts/assemble-openapi.sh).
+components:
+  schemas:
+    MoneySummary:
+      type: object
+      required: [currency, date, total, partial, rate_date, accounts, not_converted, change, days]
+      properties:
+        currency: { type: string, description: The currency everything is converted to }
+        date: { type: string, format: date }
+        total: { type: number }
+        partial: { type: boolean, description: 'Some money has no rate on the date and is listed in not_converted' }
+        rate_date: { type: string, format: date, description: The oldest quote day used for the total }
+        accounts:
+          type: array
+          items:
+            type: object
+            required: [id, name, kind, currency, balance, rate, rate_date, value]
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string }
+              kind: { type: string }
+              currency: { type: string }
+              balance: { type: number, description: In the account currency }
+              rate: { type: number, description: 'Units of the account currency per 1 unit of the target' }
+              rate_date: { type: string, format: date }
+              value: { type: number, description: In the target currency }
+        not_converted:
+          type: array
+          items:
+            type: object
+            required: [currency, amount]
+            properties:
+              currency: { type: string }
+              amount: { type: number }
+        change:
+          type: object
+          required: [from, total, ledger, rates, partial]
+          properties:
+            from: { type: string, format: date }
+            total: { type: number }
+            ledger: { type: number, description: 'What income and spending did, at the end rates' }
+            rates: { type: number, description: 'What the rates did to the balances of the first day' }
+            partial: { type: boolean, description: 'Money without a quote on the first or the last day is left out of the change' }
+        days:
+          type: array
+          items:
+            type: object
+            required: [date, total, partial]
+            properties:
+              date: { type: string, format: date }
+              total: { type: number }
+              partial: { type: boolean }
+
+    MoneyParseLine:
+      type: object
+      required: [type, date, time, account_id, amount, merchant, name, category_id, receipt_amount, receipt_currency, fx_note, confidence, note]
+      properties:
+        type: { type: string, enum: [income, expense] }
+        date: { type: string, format: date }
+        time: { type: [string, 'null'] }
+        account_id: { type: [string, 'null'], format: uuid, description: Null when the text named no account of the user }
+        amount: { type: number }
+        merchant: { type: string }
+        name: { type: string }
+        category_id: { type: [string, 'null'], format: uuid }
+        receipt_amount: { type: [number, 'null'] }
+        receipt_currency: { type: [string, 'null'] }
+        fx_note: { type: string }
+        confidence: { type: number, minimum: 0, maximum: 1 }
+        note: { type: string }
+    MoneyParseJob:
+      type: object
+      required: [id, kind, status, text, hint_date, result, error, model, prompt_tokens, completion_tokens, accepted_at, created_at, finished_at]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [text, receipt] }
+        status: { type: string, enum: [queued, running, done, failed] }
+        text: { type: string }
+        hint_date: { type: string, format: date }
+        result: { type: [array, 'null'], items: { $ref: '#/components/schemas/MoneyParseLine' } }
+        error: { type: [string, 'null'], description: "code and message when failed; codes: not_configured, money_disabled, provider_refused, provider_error_<status>, provider_unavailable, invalid_answer, internal_error, queue_unavailable" }
+        model: { type: [string, 'null'] }
+        prompt_tokens: { type: [integer, 'null'] }
+        completion_tokens: { type: [integer, 'null'] }
+        accepted_at: { type: [string, 'null'], format: date-time }
+        created_at: { type: string, format: date-time }
+        finished_at: { type: [string, 'null'], format: date-time }
+        apply: { type: boolean, description: The worker posts the lines itself when the job ends (text jobs only) }
+        account_id: { type: [string, 'null'], format: uuid, description: The account the request asked the lines to be posted on }
+        applied: { $ref: '#/components/schemas/ParseApplied' }
+    MoneyAdvisorReportSummary:
+      type: object
+      required: [id, period, period_start, period_end, status, error, model, created_at, finished_at]
+      properties:
+        id: { type: string, format: uuid }
+        period: { type: string, enum: [week, month, quarter] }
+        period_start: { type: string, format: date }
+        period_end: { type: string, format: date }
+        status: { type: string, enum: [queued, running, done, failed] }
+        error: { type: [string, 'null'] }
+        model: { type: [string, 'null'] }
+        created_at: { type: string, format: date-time }
+        finished_at: { type: [string, 'null'], format: date-time }
+    MoneyAdvisorReport:
+      allOf:
+        - { $ref: '#/components/schemas/MoneyAdvisorReportSummary' }
+        - type: object
+          required: [facts, content, prompt_tokens, completion_tokens]
+          properties:
+            facts: { type: [object, 'null'], description: The numbers the review was built on (the period report, balances, the note) }
+            content: { type: [string, 'null'], description: The review as markdown }
+            prompt_tokens: { type: [integer, 'null'] }
+            completion_tokens: { type: [integer, 'null'] }
+    MoneyTransactionType:
+      type: string
+      enum: [income, expense, fx_adjustment]
+    MoneyCurrency:
+      type: object
+      required: [code, name, role, decimals, minor_unit, archived]
+      properties:
+        code: { type: string, pattern: '^[A-Z]{3}$' }
+        name: { type: string }
+        role: { type: [string, 'null'], enum: [primary, local, null] }
+        decimals: { type: integer, minimum: 0, maximum: 8, description: Decimals of the smallest unit; every amount in this currency is a whole number of it }
+        minor_unit: { type: string, description: 'The smallest unit: kopeck for RUB, satoshi for BTC, dong for VND' }
+        archived: { type: boolean }
+    MoneyCurrencyInput:
+      type: object
+      description: >-
+        A code in the built-in table (ISO 4217 minor units plus BTC) takes decimals and minor_unit from it;
+        decimals that differ answer 400. Any other code must give decimals and may name its minor_unit.
+      required: [code]
+      properties:
+        code: { type: string, pattern: '^[A-Z]{3}$' }
+        name: { type: string, maxLength: 60 }
+        role: { type: [string, 'null'], enum: [primary, local, null] }
+        decimals: { type: integer, minimum: 0, maximum: 8 }
+        minor_unit: { type: string, maxLength: 30 }
+        archived: { type: boolean, default: false }
+    MoneyCurrencyPatch:
+      type: object
+      description: The decimals and minor_unit of a code in the built-in table do not change; fewer decimals than an account, a budget or a receipt in the currency keeps are refused (409 decimals_in_use).
+      properties:
+        name: { type: string, maxLength: 60 }
+        role: { type: [string, 'null'], enum: [primary, local, null] }
+        decimals: { type: integer, minimum: 0, maximum: 8 }
+        minor_unit: { type: string, maxLength: 30 }
+        archived: { type: boolean }
+    MoneyAccount:
+      type: object
+      required: [id, name, bank, kind, currency, last4, opening_balance, opening_date, archived, position, balance, last_activity, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        bank: { type: string }
+        kind: { type: string, enum: [card, cash, deposit, other] }
+        currency: { type: string }
+        last4: { type: string }
+        opening_balance: { type: number }
+        opening_date: { type: [string, 'null'], format: date }
+        archived: { type: boolean }
+        position: { type: integer }
+        balance: { type: number, description: "Computed: opening + income − expense ± adjustments + transfers in − transfers out, posted rows only" }
+        last_activity: { type: [string, 'null'], format: date }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    MoneyAccountInput:
+      type: object
+      required: [name, currency]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        bank: { type: string, maxLength: 60 }
+        kind: { type: string, enum: [card, cash, deposit, other], default: card }
+        currency: { type: string, pattern: '^[A-Z]{3}$', description: One of the user's currencies }
+        last4: { type: string, pattern: '^[0-9]{0,4}$' }
+        opening_balance: { type: number, default: 0 }
+        opening_date: { type: [string, 'null'], format: date }
+        position: { type: integer, minimum: 0, default: 0 }
+    MoneyAccountPatch:
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        bank: { type: string, maxLength: 60 }
+        kind: { type: string, enum: [card, cash, deposit, other] }
+        last4: { type: string, pattern: '^[0-9]{0,4}$' }
+        opening_balance: { type: number }
+        opening_date: { type: [string, 'null'], format: date }
+        archived: { type: boolean }
+        position: { type: integer, minimum: 0 }
+    MoneyCategory:
+      type: object
+      required: [id, name, kind, flexibility, budget_max, budget_currency, archived, position, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        kind: { type: string, enum: [expense, income] }
+        flexibility: { type: string, enum: [fixed, variable] }
+        budget_max: { type: [number, 'null'] }
+        budget_currency: { type: [string, 'null'] }
+        archived: { type: boolean }
+        position: { type: integer }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    MoneyCategoryInput:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 60 }
+        kind: { type: string, enum: [expense, income], default: expense }
+        flexibility: { type: string, enum: [fixed, variable], default: variable }
+        budget_max: { type: [number, 'null'], exclusiveMinimum: 0, description: With budget_currency, or neither }
+        budget_currency: { type: [string, 'null'], pattern: '^[A-Z]{3}$' }
+        position: { type: integer, minimum: 0, default: 0 }
+    MoneyCategoryPatch:
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 60 }
+        kind: { type: string, enum: [expense, income] }
+        flexibility: { type: string, enum: [fixed, variable] }
+        budget_max: { type: [number, 'null'], exclusiveMinimum: 0 }
+        budget_currency: { type: [string, 'null'], pattern: '^[A-Z]{3}$' }
+        archived: { type: boolean }
+        position: { type: integer, minimum: 0 }
+    MoneyAdjustment:
+      type: object
+      required: [id, date, amount, note, status]
+      properties:
+        id: { type: string, format: uuid }
+        date: { type: string, format: date }
+        amount: { type: number, description: Plus when the bank took more, minus when it returned }
+        note: { type: string }
+        status: { type: string, enum: [posted, pending], description: A pending adjustment waits in the inbox and is not in the posted row's final_amount }
+    MoneyTransaction:
+      type: object
+      required: [id, type, date, time, account_id, currency, amount, category_id, merchant, merchant_key, name, receipt_amount, receipt_currency, fx_note, adjusts_id, trip, note, source, status, external_id, final_amount, adjustments, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        type: { $ref: '#/components/schemas/MoneyTransactionType' }
+        date: { type: string, format: date }
+        time: { type: [string, 'null'], description: "HH:MM" }
+        account_id: { type: string, format: uuid }
+        currency: { type: string, description: The account's currency }
+        amount: { type: number, description: In the account's currency; positive, except an adjustment which carries its sign }
+        category_id: { type: [string, 'null'], format: uuid }
+        merchant: { type: string }
+        merchant_key: { type: string }
+        name: { type: string }
+        receipt_amount: { type: [number, 'null'] }
+        receipt_currency: { type: [string, 'null'] }
+        fx_note: { type: string }
+        adjusts_id: { type: [string, 'null'], format: uuid }
+        trip: { type: string }
+        note: { type: string }
+        source: { type: string, enum: [manual, text, receipt, api, import] }
+        status: { type: string, enum: [posted, pending] }
+        external_id: { type: [string, 'null'] }
+        final_amount: { type: number, description: 'amount plus its adjustments: the posted ones for a posted row, all of them for a pending row' }
+        adjustments: { type: array, items: { $ref: '#/components/schemas/MoneyAdjustment' } }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    MoneyInboxRow:
+      allOf:
+        - { $ref: '#/components/schemas/MoneyTransaction' }
+        - type: object
+          required: [possible_duplicate]
+          properties:
+            possible_duplicate: { type: boolean, description: A posted row of the same account, type and amount within a day }
+    MoneyTransactionInput:
+      type: object
+      required: [date, account_id, amount, name]
+      description: An income or expense needs a category of its kind; an fx_adjustment needs adjusts_id on the same account and may be negative
+      properties:
+        type: { $ref: '#/components/schemas/MoneyTransactionType' }
+        date: { type: string, format: date }
+        time: { type: [string, 'null'], pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$' }
+        account_id: { type: string, format: uuid }
+        amount: { type: number }
+        category_id: { type: [string, 'null'], format: uuid }
+        merchant: { type: string, maxLength: 200 }
+        name: { type: string, minLength: 1, maxLength: 200 }
+        receipt_amount: { type: [number, 'null'], exclusiveMinimum: 0 }
+        receipt_currency: { type: [string, 'null'], pattern: '^[A-Z]{3}$' }
+        fx_note: { type: string, maxLength: 200 }
+        adjusts_id: { type: [string, 'null'], format: uuid }
+        trip: { type: string, maxLength: 60 }
+        note: { type: string, maxLength: 2000 }
+        source: { type: string, enum: [manual, text, receipt, api, import], default: manual }
+        status: { type: string, enum: [posted, pending], default: posted }
+        external_id: { type: [string, 'null'], maxLength: 120 }
+    MoneyTransactionPatch:
+      type: object
+      description: type, adjusts_id, status and source do not change; an adjustment accepts amount and note only
+      properties:
+        date: { type: string, format: date }
+        time: { type: [string, 'null'] }
+        account_id: { type: string, format: uuid }
+        amount: { type: number }
+        category_id: { type: string, format: uuid }
+        merchant: { type: string, maxLength: 200 }
+        name: { type: string, minLength: 1, maxLength: 200 }
+        receipt_amount: { type: [number, 'null'], exclusiveMinimum: 0 }
+        receipt_currency: { type: [string, 'null'], pattern: '^[A-Z]{3}$' }
+        fx_note: { type: string, maxLength: 200 }
+        trip: { type: string, maxLength: 60 }
+        note: { type: string, maxLength: 2000 }
+    MoneyTransfer:
+      type: object
+      required: [id, date, from_account_id, to_account_id, from_currency, to_currency, amount_sent, amount_received, fee, cost_rate, name, note, external_id, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        date: { type: string, format: date }
+        from_account_id: { type: string, format: uuid }
+        to_account_id: { type: string, format: uuid }
+        from_currency: { type: string }
+        to_currency: { type: string }
+        amount_sent: { type: number }
+        amount_received: { type: [number, 'null'], description: Null when both accounts share a currency }
+        fee: { type: [number, 'null'], description: In the source currency }
+        cost_rate: { type: [number, 'null'], description: amount_sent / amount_received }
+        name: { type: string }
+        note: { type: string }
+        external_id: { type: [string, 'null'] }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    MoneyTransferInput:
+      type: object
+      required: [date, from_account_id, to_account_id, amount_sent]
+      properties:
+        date: { type: string, format: date }
+        from_account_id: { type: string, format: uuid }
+        to_account_id: { type: string, format: uuid }
+        amount_sent: { type: number, exclusiveMinimum: 0 }
+        amount_received: { type: [number, 'null'], exclusiveMinimum: 0, description: Required across currencies, forbidden within one }
+        fee: { type: [number, 'null'], minimum: 0 }
+        name: { type: string, maxLength: 200 }
+        note: { type: string, maxLength: 2000 }
+        external_id: { type: [string, 'null'], maxLength: 120 }
+    MoneyTransferPatch:
+      type: object
+      properties:
+        date: { type: string, format: date }
+        amount_sent: { type: number, exclusiveMinimum: 0 }
+        amount_received: { type: [number, 'null'], exclusiveMinimum: 0 }
+        fee: { type: [number, 'null'], minimum: 0 }
+        name: { type: string, maxLength: 200 }
+        note: { type: string, maxLength: 2000 }
+    MoneyMerchant:
+      type: object
+      required: [merchant_key, display_name, category_id, account_id, times, last_seen]
+      properties:
+        merchant_key: { type: string }
+        display_name: { type: string }
+        category_id: { type: [string, 'null'], format: uuid }
+        account_id: { type: [string, 'null'], format: uuid }
+        times: { type: integer }
+        last_seen: { type: string, format: date }
+    MoneyRate:
+      type: object
+      required: [quote, per_usd, rate_date, source]
+      properties:
+        quote: { type: string }
+        per_usd: { type: number, description: Units of the quote per 1 USD }
+        rate_date: { type: string, format: date, description: The day the quote is from, on or before the day asked }
+        source: { type: string }
+    MoneyConversion:
+      type: object
+      required: [amount, from, to, rate_date, rates]
+      properties:
+        amount: { type: number }
+        from: { type: string }
+        to: { type: string }
+        rate_date: { type: string, format: date }
+        rates: { type: object, additionalProperties: { $ref: '#/components/schemas/MoneyRate' } }
+    MoneyCategoryTotal:
+      type: object
+      required: [category_id, spent, budget, budget_share]
+      properties:
+        category_id: { type: string }
+        spent: { type: number }
+        budget: { type: [number, 'null'], description: Only when the budget is in this currency }
+        budget_share: { type: [number, 'null'] }
+    MoneyCurrencyBlock:
+      type: object
+      required: [currency, income, expense, net, fixed_expense, fixed_share, avg_daily, projection, prev_expense, median3_expense, categories]
+      properties:
+        currency: { type: string }
+        income: { type: number }
+        expense: { type: number, description: Expenses plus signed adjustments }
+        net: { type: number }
+        fixed_expense: { type: number }
+        fixed_share: { type: number }
+        avg_daily: { type: number, description: expense over the days elapsed, today included }
+        projection: { type: number, description: expense + avg_daily × days after today in the period }
+        prev_expense: { type: [number, 'null'] }
+        median3_expense: { type: [number, 'null'], description: Median of the three periods before }
+        categories: { type: array, items: { $ref: '#/components/schemas/MoneyCategoryTotal' } }
+    MoneyRecurring:
+      type: object
+      required: [merchant_key, currency, amount, times, last_date, next_expected]
+      properties:
+        merchant_key: { type: string }
+        currency: { type: string }
+        amount: { type: number }
+        times: { type: integer }
+        last_date: { type: string, format: date }
+        next_expected: { type: string, format: date }
+    MoneyAsIf:
+      type: object
+      required: [currency, blocks, income, expense, net, partial, unconverted, rates, source]
+      description: Informational only; every number carries the rate's date
+      properties:
+        currency: { type: string }
+        blocks: { type: array, items: { type: object } }
+        income: { type: number }
+        expense: { type: number }
+        net: { type: number }
+        partial: { type: boolean, description: True when a currency had no rate on or before the day }
+        unconverted: { type: integer, description: Currency blocks without a rate on or before the day }
+        rates: { type: object }
+        source: { type: string }
+    MoneyMonthTotals:
+      type: object
+      required: [month, from, to, as_if]
+      properties:
+        month: { type: string, description: 'YYYY-MM' }
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        as_if:
+          description: The month's totals converted into the as_if currency, as in the period report; null with no as_if currency
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [currency, income, expense, partial]
+              properties:
+                currency: { type: string }
+                income: { type: number }
+                expense: { type: number }
+                partial: { type: boolean, description: Some currency had no rate }
+    MoneyReport:
+      type: object
+      required: [period, blocks, recurring, new_merchants]
+      properties:
+        period:
+          type: object
+          required: [kind, from, to]
+          properties:
+            kind: { type: string, enum: [week, month, quarter, custom] }
+            from: { type: string, format: date }
+            to: { type: string, format: date }
+        blocks: { type: array, items: { $ref: '#/components/schemas/MoneyCurrencyBlock' } }
+        recurring: { type: array, items: { $ref: '#/components/schemas/MoneyRecurring' } }
+        new_merchants: { type: array, items: { type: string } }
+        as_if: { $ref: '#/components/schemas/MoneyAsIf' }
+    MoneyBalanceGroup:
+      type: object
+      required: [currency, total, accounts]
+      properties:
+        currency: { type: string }
+        total: { type: number }
+        accounts: { type: array, items: { $ref: '#/components/schemas/MoneyAccount' } }
+    MoneySettings:
+      type: object
+      required: [view_currency, advisor_enabled, advisor_weekday, advisor_currencies, advisor_note, updated_at]
+      properties:
+        view_currency: { type: [string, 'null'] }
+        advisor_enabled: { type: boolean }
+        advisor_weekday: { type: integer, minimum: 1, maximum: 7, description: 1 = Monday }
+        advisor_currencies: { type: array, items: { type: string } }
+        advisor_note: { type: string }
+        updated_at: { type: [string, 'null'], format: date-time }
+        llm_available: { type: boolean, description: GET only; whether the parse is configured }
+    MoneySettingsInput:
+      type: object
+      properties:
+        view_currency: { type: [string, 'null'], pattern: '^[A-Z]{3}$' }
+        advisor_enabled: { type: boolean, default: false }
+        advisor_weekday: { type: integer, minimum: 1, maximum: 7, default: 1 }
+        advisor_currencies: { type: array, maxItems: 20, items: { type: string, pattern: '^[A-Z]{3}$' } }
+        advisor_note: { type: string, maxLength: 2000 }
+paths:
+  /api/v1/money/currencies:
+    get:
+      summary: The user's currencies (seeded with the owner's ten on first read)
+      tags: [money]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: archived, in: query, schema: { type: string, enum: ['true'] }, description: Include archived rows }
+      responses:
+        '200':
+          description: The list
+          content:
+            application/json:
+              schema: { type: object, required: [data], properties: { data: { type: array, items: { $ref: '#/components/schemas/MoneyCurrency' } } } }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Money module disabled
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    post:
+      summary: Add or replace a currency by code
+      tags: [money]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MoneyCurrencyInput' }
+      responses:
+        '200':
+          description: The currency
+          content:
+            application/json:
+              schema: { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/MoneyCurrency' } } }
+        '400':
+          description: Validation failed, or a rule of the model (code invariant)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Money module disabled
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: The code exists and fewer decimals are asked while an account, a budget or a receipt keeps it (decimals_in_use); nothing changed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/v1/money/currencies/{code}:
+    parameters:
+      - { name: code, in: path, required: true, schema: { type: string, pattern: '^[A-Z]{3}$' } }
+    patch:
+      summary: Change a currency
+      tags: [money]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MoneyCurrencyPatch' }
+      responses:
+        '200':
+          description: The currency
+          content:
+            application/json:
+              schema: { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/MoneyCurrency' } } }
+        '400':
+          description: Validation failed, or a rule of the model (code invariant)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Money module disabled, or the row is not the caller's
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: Fewer decimals than an account, a budget or a receipt in this currency keeps (decimals_in_use); nothing changed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/v1/money/accounts:
+    get:
+      summary: Accounts with their computed balances
+      tags: [money]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: archived, in: query, schema: { type: string, enum: ['true'] }, description: Include archived rows }
+      responses:
+        '200':
+          description: The list
+          content:
+            application/json:
+              schema: { type: object, required: [data], properties: { data: { type: array, items: { $ref: '#/components/schemas/MoneyAccount' } } } }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Money module disabled
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    post:
+      summary: Create an account
+      tags: [money]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MoneyAccountInput' }
+      responses:
+        '201':
+          description: The account
+          content:
+            application/json:
+              schema: { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/MoneyAccount' } } }
+        '400':
+          description: Validation failed, or a rule of the model (code invariant)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Money module disabled
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/v1/money/accounts/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: One account with its balance
+      tags: [money]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: The account
+          content:
+            application/json:
+              schema: { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/MoneyAccount' } } }
+        '400':
+          description: id is not a UUID
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Money module disabled, or the row is not the caller's
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    patch:
+      summary: Change an account; its currency never changes
+      tags: [money]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MoneyAccountPatch' }
+      responses:
+        '200':
+          description: The account
+          content:
+            application/json:
+              schema: { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/MoneyAccount' } } }
+        '400':
+          description: Validation failed, or a rule of the model (code invariant)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Money module disabled, or the row is not the caller's
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    delete:
+      summary: Delete an unused account, or archive one with rows
+      tags: [money]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Deleted or archived (outcome)
+          content:
+            application/json:
+              schema: { type: object, required: [message, outcome], properties: { message: { type: string }, outcome: { type: string, enum: [deleted, archived] } } }
+        '400':
+          description: id is not a UUID
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Money module disabled, or the row is not the caller's
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: A row referring to the account arrived during the delete (in_use); nothing changed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/v1/money/categories:
+    get:
+      summary: Categories with their budgets
+      tags: [money]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: archived, in: query, schema: { type: string, enum: ['true'] }, description: Include archived rows }
+      responses:
+        '200':
+          description: The list
+          content:
+            application/json:
+              schema: { type: object, required: [data], properties: { data: { type: array, items: { $ref: '#/components/schemas/MoneyCategory' } } } }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Money module disabled
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    post:
+      summary: Create a category
+      tags: [money]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MoneyCategoryInput' }
+      responses:
+        '201':
+          description: The category
+          content:
+            application/json:
+              schema: { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/MoneyCategory' } } }
+        '400':
+          description: Validation failed, or a rule of the model (code invariant)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Money module disabled
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/v1/money/categories/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: One category
+      tags: [money]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: The category
+          content:
+            application/json:
+              schema: { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/MoneyCategory' } } }
+        '400':
+          description: id is not a UUID
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Money module disabled, or the row is not the caller's
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    patch:
+      summary: Change a category or its budget (amount and currency together)
+      tags: [money]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MoneyCategoryPatch' }
+      responses:
+        '200':
+          description: The category
+          content:
+            application/json:
+              schema: { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/MoneyCategory' } } }
+        '400':
+          description: Validation failed, or a rule of the model (code invariant)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Money module disabled, or the row is not the caller's
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    delete:
+      summary: Delete an unused category, or archive one with rows
+      tags: [money]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Deleted or archived (outcome)
+          content:
+            application/json:
+              schema: { type: object, required: [message, outcome], properties: { message: { type: string }, outcome: { type: string, enum: [deleted, archived] } } }
+        '400':
+          description: id is not a UUID
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Money module disabled, or the row is not the caller's
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: A row referring to the category arrived during the delete (in_use); nothing changed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/v1/money/transactions:
+    get:
+      summary: The ledger, newest first
+      tags: [money]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - { name: account, in: query, schema: { type: string, format: uuid } }
+        - { name: category, in: query, schema: { type: string, format: uuid } }
+        - { name: currency, in: query, schema: { type: string, pattern: '^[A-Z]{3}$' } }
+        - { name: type, in: query, schema: { $ref: '#/components/schemas/MoneyTransactionType' } }
+        - { name: status, in: query, schema: { type: string, enum: [posted, pending] } }
+        - { name: trip, in: query, schema: { type: string } }
+        - { name: q, in: query, schema: { type: string }, description: Over name and merchant }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      responses:
+        '200':
+          description: A page
+          content:
+            application/json:
+              schema: { type: object, required: [data, total, limit, offset], properties: { data: { type: array, items: { $ref: '#/components/schemas/MoneyTransaction' } }, total: { type: integer }, limit: { type: integer }, offset: { type: integer } } }
+        '400':
+          description: A bad filter
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Money module disabled
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    post:
+      summary: Add an income, an expense or an fx_adjustment
+      tags: [money]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MoneyTransactionInput' }
+      responses:
+        '201':
+          description: The row
+          content:
+            application/json:
+              schema: { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/MoneyTransaction' } } }
+        '400':
+          description: Validation failed, or a rule of the model (code invariant)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: A row with this external_id already exists (duplicate)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Money module disabled
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/v1/money/transactions/batch:
+    post:
+      summary: Add up to 100 rows in one database transaction (all or nothing)
+      tags: [money]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [transactions], properties: { transactions: { type: array, minItems: 1, maxItems: 100, items: { $ref: '#/components/schemas/MoneyTransactionInput' } } } }
+      responses:
+        '201':
+          description: The rows
+          content:
+            application/json:
+              schema: { type: object, required: [data, count], properties: { data: { type: array, items: { $ref: '#/components/schemas/MoneyTransaction' } }, count: { type: integer } } }
+        '400':
+          description: Validation failed, or a rule of the model (code invariant)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: A row with this external_id already exists (duplicate)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Money module disabled
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/v1/money/transactions/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: One row with its adjustments and final amount
+      tags: [money]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: The row
+          content:
+            application/json:
+              schema: { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/MoneyTransaction' } } }
+        '400':
+          description: id is not a UUID
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Money module disabled, or the row is not the caller's
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    patch:
+      summary: Change a row; an adjustment changes amount and note only
+      tags: [money]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MoneyTransactionPatch' }
+      responses:
+        '200':
+          description: The row
+          content:
+            application/json:
+              schema: { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/MoneyTransaction' } } }
+        '400':
+          description: Validation failed, or a rule of the model (code invariant)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Money module disabled, or the row is not the caller's
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    delete:
+      summary: Delete a row and, with it, its adjustments
+      tags: [money]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '204':
+          description: Deleted
+        '400':
+          description: id is not a UUID
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Money module disabled, or the row is not the caller's
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/v1/money/transactions/{id}/confirm:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: Post a pending row; the merchant memory learns from it
+      tags: [money]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: The row
+          content:
+            application/json:
+              schema: { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/MoneyTransaction' } } }
+        '400':
+          description: id is not a UUID
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Money module disabled, or the row is not the caller's
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/v1/money/inbox:
+    get:
+      summary: Pending rows with the possible_duplicate flag
+      tags: [money]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: The rows
+          content:
+            application/json:
+              schema: { type: object, required: [data, count], properties: { data: { type: array, items: { $ref: '#/components/schemas/MoneyInboxRow' } }, count: { type: integer } } }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Money module disabled
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/v1/money/transfers:
+    get:
+      summary: Transfers and exchanges, newest first
+      tags: [money]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - { name: account, in: query, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      responses:
+        '200':
+          description: The rows
+          content:
+            application/json:
+              schema: { type: object, required: [data, count, total], properties: { data: { type: array, items: { $ref: '#/components/schemas/MoneyTransfer' } }, count: { type: integer, description: Rows in this page }, total: { type: integer, description: Rows matching the filter, for paging } } }
+        '400':
+          description: A bad filter
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Money module disabled
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    post:
+      summary: Add a transfer or an exchange (one row, sent and received)
+      tags: [money]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MoneyTransferInput' }
+      responses:
+        '201':
+          description: The transfer
+          content:
+            application/json:
+              schema: { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/MoneyTransfer' } } }
+        '400':
+          description: Validation failed, or a rule of the model (code invariant)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: A row with this external_id already exists (duplicate)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Money module disabled
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/v1/money/transfers/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: One transfer
+      tags: [money]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: The transfer
+          content:
+            application/json:
+              schema: { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/MoneyTransfer' } } }
+        '400':
+          description: id is not a UUID
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Money module disabled, or the row is not the caller's
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    patch:
+      summary: Change a transfer's amounts, fee, date, name or note
+      tags: [money]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MoneyTransferPatch' }
+      responses:
+        '200':
+          description: The transfer
+          content:
+            application/json:
+              schema: { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/MoneyTransfer' } } }
+        '400':
+          description: Validation failed, or a rule of the model (code invariant)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Money module disabled, or the row is not the caller's
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    delete:
+      summary: Delete a transfer
+      tags: [money]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '204':
+          description: Deleted
+        '400':
+          description: id is not a UUID
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Money module disabled, or the row is not the caller's
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/v1/money/merchants:
+    get:
+      summary: Merchant suggestions, most used first, with the remembered category
+      tags: [money]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 300, default: 20 } }
+      responses:
+        '200':
+          description: The rows
+          content:
+            application/json:
+              schema: { type: object, required: [data, count], properties: { data: { type: array, items: { $ref: '#/components/schemas/MoneyMerchant' } }, count: { type: integer } } }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Money module disabled
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    patch:
+      summary: Move a merchant to another category from now on
+      description: >-
+        The key travels in the body because it holds spaces, `&`, `'` and any script.
+        A display name works too: "Big  C!" and "big c" name the same merchant.
+        Past rows keep their category; the next suggestion for the merchant uses the new one.
+      tags: [money]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [merchant_key, category_id]
+              properties:
+                merchant_key: { type: string, minLength: 1, maxLength: 200 }
+                category_id: { type: [string, 'null'], format: uuid }
+      responses:
+        '200':
+          description: The merchant
+          content:
+            application/json:
+              schema: { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/MoneyMerchant' } } }
+        '400':
+          description: Validation failed, or a rule of the model (code invariant)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Money module disabled, or the row is not the caller's
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/v1/money/rates:
+    get:
+      summary: A quote against the US dollar on the day or the nearest earlier one
+      tags: [money]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: date, in: query, schema: { type: string, format: date }, description: 'The local day; today in tz by default' }
+        - { name: quote, in: query, required: true, schema: { type: string, pattern: '^[A-Z]{3}$' } }
+        - { name: tz, in: query, schema: { type: string, default: UTC }, description: 'IANA zone of the caller: the default day is today there' }
+      responses:
+        '200':
+          description: The rate
+          content:
+            application/json:
+              schema: { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/MoneyRate' } } }
+        '400':
+          description: A bad query
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Money module disabled, or no rate on or before the day (no_rate)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/v1/money/rates/convert:
+    get:
+      summary: An informational conversion with the rate and its date; nothing is stored
+      tags: [money]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: amount, in: query, required: true, schema: { type: number } }
+        - { name: from, in: query, required: true, schema: { type: string, pattern: '^[A-Z]{3}$' } }
+        - { name: to, in: query, required: true, schema: { type: string, pattern: '^[A-Z]{3}$' } }
+        - { name: date, in: query, schema: { type: string, format: date }, description: 'The local day; today in tz by default' }
+        - { name: tz, in: query, schema: { type: string, default: UTC }, description: 'IANA zone of the caller: the default day is today there' }
+      responses:
+        '200':
+          description: The number
+          content:
+            application/json:
+              schema: { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/MoneyConversion' } } }
+        '400':
+          description: A bad query
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Money module disabled, or no rate (no_rate)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/v1/money/rates/refresh:
+    post:
+      summary: Enqueue today's rates fetch, or one money_rates job per day of a range that has no rates yet
+      description: >-
+        Without a body, today's snapshot. With {from, to} (to defaults to today), a backfill: one job per
+        day between the two that has no stored rates. The source has snapshots from 2024-03-02.
+      tags: [money]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { type: object, required: [from], properties: { from: { type: string, format: date }, to: { type: string, format: date } } }
+      responses:
+        '202':
+          description: Queued
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    oneOf:
+                      - { type: object, required: [job_id, status], properties: { job_id: { type: string }, status: { type: string, enum: [queued] } } }
+                      - { type: object, required: [queued, from, to], properties: { queued: { type: integer }, from: { type: string, format: date }, to: { type: string, format: date } } }
+                      - { type: object, required: [status, waiting], description: Today's rates while a rates job still waits; nothing new is queued, properties: { status: { type: string, enum: [already_queued] }, waiting: { type: integer } } }
+        '400':
+          description: Bad dates, or a range outside 2024-03-02..today (invalid_range)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Money module disabled
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: A range with missing days while an earlier backfill still waits in the queue (backfill_running)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503':
+          description: The job queue is not available (queue_unavailable)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/v1/money/reports/period:
+    get:
+      summary: A period's numbers per currency, never summed across; as_if adds a converted block with its rates
+      tags: [money]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: kind, in: query, schema: { type: string, enum: [week, month, quarter, custom], default: month } }
+        - { name: date, in: query, schema: { type: string, format: date }, description: 'A day of the period (week, month, quarter); defaults to today in tz, else UTC' }
+        - { name: from, in: query, schema: { type: string, format: date }, description: Custom period start }
+        - { name: to, in: query, schema: { type: string, format: date }, description: Custom period end }
+        - { name: as_if, in: query, schema: { type: string, pattern: '^[A-Z]{3}$' }, description: Defaults to the settings' view_currency }
+        - { name: tz, in: query, schema: { type: string, default: UTC }, description: 'IANA zone of the caller: the default day is today there; a name that is not a zone answers 400 invalid_query' }
+      responses:
+        '200':
+          description: The report
+          content:
+            application/json:
+              schema: { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/MoneyReport' } } }
+        '400':
+          description: A bad period or currency
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Money module disabled
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/v1/money/reports/months:
+    get:
+      summary: The months of a year with their "as if" totals, one call for the month strip
+      description: Every month of a past year, this year's months up to the running one (in tz), none of a coming year. Each month's as_if block holds the totals that the period report gives for that month; it is null when there is no as_if currency.
+      tags: [money]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: year, in: query, schema: { type: string, pattern: '^[0-9]{4}$' }, description: 'The year; this year in tz by default' }
+        - { name: as_if, in: query, schema: { type: string, pattern: '^[A-Z]{3}$' }, description: Defaults to the settings' view_currency }
+        - { name: tz, in: query, schema: { type: string, default: UTC }, description: 'IANA zone of the caller: this year and this month are counted there; a name that is not a zone answers 400 invalid_query' }
+      responses:
+        '200':
+          description: The months, January first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/MoneyMonthTotals' }
+        '400':
+          description: A bad year, currency or zone
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Money module disabled
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/v1/money/reports/balances:
+    get:
+      summary: Accounts and balances grouped by currency
+      tags: [money]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: archived, in: query, schema: { type: string, enum: ['true'] }, description: Include archived rows }
+      responses:
+        '200':
+          description: The groups
+          content:
+            application/json:
+              schema: { type: object, required: [data], properties: { data: { type: array, items: { $ref: '#/components/schemas/MoneyBalanceGroup' } } } }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Money module disabled
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/v1/money/parse:
+    post:
+      summary: Send a bank mail, an SMS or a list of purchases to the LLM parse job
+      description: >-
+        With apply the worker posts the lines itself when the job ends, so a client can queue the request offline
+        and make no further call: each line goes on account_id, else the account the parse named, else the one open
+        account of its currency, and is posted when it has a category; any other line is created pending in the
+        inbox. GET /api/v1/money/parse/{id} then holds the created ids in `applied`. The job keeps the request's
+        Idempotency-Key: a retry with the same key answers with the same job and creates nothing more.
+      tags: [money]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: tz, in: query, schema: { type: string, default: UTC }, description: 'IANA zone of the caller: hint_date defaults to today there; a name that is not a zone answers 400 invalid_query' }
+        - { name: Idempotency-Key, in: header, required: false, schema: { type: string, maxLength: 200 }, description: 'Kept on the job: a retry with the same key gets the same job back' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [text], properties: { text: { type: string, minLength: 1, maxLength: 8000 }, hint_date: { type: string, format: date, description: The date of a line without one; defaults to today in tz (UTC without it) }, apply: { type: boolean, default: false, description: The worker posts the lines itself when the job ends }, account_id: { type: [string, 'null'], format: uuid, description: 'With apply, the account the lines are posted on; one that is not an open account of the caller is passed over' } } }
+      responses:
+        '202':
+          description: Queued
+          content:
+            application/json:
+              schema: { type: object, required: [data], properties: { data: { type: object, required: [id, status], properties: { id: { type: string, format: uuid }, status: { type: string, enum: [queued, running, done, failed], description: 'queued for a new job; a retry with the same Idempotency-Key answers with its job as it is now' } } } } }
+        '400':
+          description: Validation failed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Money module disabled
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Three parses of this user are still open (too_many_parses)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503':
+          description: not_configured, storage_unavailable or queue_unavailable
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/v1/money/parse/receipt:
+    post:
+      summary: Send a receipt photo (a jpeg, png or webp data URL, at most 4 MB decoded) to the LLM parse job
+      tags: [money]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: tz, in: query, schema: { type: string, default: UTC }, description: 'IANA zone of the caller: hint_date defaults to today there; a name that is not a zone answers 400 invalid_query' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [image], properties: { image: { type: string, description: 'data:image/jpeg;base64,...' }, hint_date: { type: string, format: date, description: The date of a line without one; defaults to today in tz, else UTC } } }
+      responses:
+        '202':
+          description: Queued
+          content:
+            application/json:
+              schema: { type: object, required: [data], properties: { data: { type: object, required: [id, status], properties: { id: { type: string, format: uuid }, status: { type: string, enum: [queued] } } } } }
+        '400':
+          description: Validation failed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Money module disabled
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Three parses of this user are still open (too_many_parses)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503':
+          description: not_configured, storage_unavailable or queue_unavailable
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/v1/money/parse/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: A parse job and its proposed lines (never the photo)
+      tags: [money]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: The job
+          content:
+            application/json:
+              schema: { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/MoneyParseJob' } } }
+        '400':
+          description: id is not a UUID
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Money module disabled, or the job is not the caller's (parse_job)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/v1/money/parse/{id}/accept:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: The edited lines of a finished parse into the inbox as pending rows (once)
+      tags: [money]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [lines], properties: { lines: { type: array, minItems: 1, maxItems: 100, items: { $ref: '#/components/schemas/MoneyTransactionInput' } } } }
+      responses:
+        '201':
+          description: The pending rows
+          content:
+            application/json:
+              schema: { type: object, required: [data, count], properties: { data: { type: array, items: { $ref: '#/components/schemas/MoneyTransaction' } }, count: { type: integer } } }
+        '400':
+          description: Validation failed (each line needs an account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Money module disabled, or the job is not the caller's (parse_job)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: The job is not finished or its lines were accepted already (already_accepted)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/v1/money/advisor/reports:
+    get:
+      summary: The advisor's reviews, newest period first (without their facts)
+      tags: [money]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          description: The reviews
+          content:
+            application/json:
+              schema: { type: object, required: [data, count], properties: { data: { type: array, items: { $ref: '#/components/schemas/MoneyAdvisorReportSummary' } }, count: { type: integer } } }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Money module disabled
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/v1/money/advisor/reports/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: One review with the facts it was built on
+      tags: [money]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: The review
+          content:
+            application/json:
+              schema: { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/MoneyAdvisorReport' } } }
+        '400':
+          description: id is not a UUID
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Money module disabled, or the review is not the caller's
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/v1/money/advisor/run:
+    post:
+      summary: Ask for a review of the week, month or quarter containing a day (once per period; a failed one is queued again)
+      tags: [money]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: tz, in: query, schema: { type: string, default: UTC }, description: 'IANA zone of the caller: the default day is today there' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { period: { type: string, enum: [week, month, quarter], default: week }, date: { type: string, format: date, description: 'A day of the period; today in tz by default' } } }
+      responses:
+        '202':
+          description: Queued
+          content:
+            application/json:
+              schema: { type: object, required: [data, queued], properties: { data: { $ref: '#/components/schemas/MoneyAdvisorReport' }, queued: { type: boolean } } }
+        '200':
+          description: Already there, not queued again
+          content:
+            application/json:
+              schema: { type: object, required: [data, queued], properties: { data: { $ref: '#/components/schemas/MoneyAdvisorReport' }, queued: { type: boolean } } }
+        '400':
+          description: Validation failed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Money module disabled
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503':
+          description: not_configured or queue_unavailable
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/v1/money/settings:
+    get:
+      summary: The view currency and the advisor settings
+      tags: [money]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: The settings
+          content:
+            application/json:
+              schema: { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/MoneySettings' } } }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Money module disabled
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    put:
+      summary: Replace the settings
+      tags: [money]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MoneySettingsInput' }
+      responses:
+        '200':
+          description: The settings
+          content:
+            application/json:
+              schema: { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/MoneySettings' } } }
+        '400':
+          description: Validation failed, or a rule of the model (code invariant)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Money module disabled
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/v1/money/summary:
+    get:
+      summary: All accounts in one currency at the day's rates, with the total of each day
+      tags: [money]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: currency, in: query, schema: { type: string, default: USD }, description: 'ISO code of the target currency' }
+        - { name: days, in: query, schema: { type: integer, enum: [30, 90, 365], default: 90 } }
+        - { name: date, in: query, schema: { type: string, format: date }, description: 'The last day; today in tz by default' }
+        - { name: tz, in: query, schema: { type: string, default: UTC }, description: 'IANA zone of the caller: the default day is today there' }
+      responses:
+        '200':
+          description: The summary
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/MoneySummary' }
+        '400': { description: 'Bad currency, days or date' }
+        '401': { description: Not authenticated }
+        '404': { description: Money module disabled }
+        '422': { description: 'No rate for the target currency on the date (no_rate)' }

@@ -260,6 +260,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0  # check-openapi-breaking.sh diffs against the merge base with origin/master
+      - name: Check docs/openapi.yaml is assembled from its sources
+        run: ./scripts/assemble-openapi.sh --check
       - name: Check OpenAPI drift
         run: ./scripts/check-openapi-drift.sh
       - name: Check tests/e2e/openapi.gen.json is regenerated from docs/openapi.yaml

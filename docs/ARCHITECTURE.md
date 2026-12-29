@@ -225,12 +225,19 @@ the default instance of a regular class and `get()` returns it.
 
 ## 6. Frontend boundary
 
+A module's pages, hooks, logic and routes live in `frontend/src/modules/<name>/`.
+It imports the shared kit (`components/`, `hooks/`, `lib/`, `shell/kit`), its own
+folder and `bridges/`, the list of links between modules. `pages/`, `routes/`
+and `shell/` compose the app. `modules/isolation.test.ts` checks the rule.
+
 The backend speaks JSON under `/api/*` and renders no HTML. The only
 server-side templates are the email bodies in `templates/email/`.
 
 - The frontend is a Vite + React + TypeScript SPA in `frontend/`, shipped as
   its own nginx image.
-- `docs/openapi.yaml` is the contract. `npm run gen:api` generates
+- `docs/openapi.yaml` is the contract, assembled by
+  `scripts/assemble-openapi.sh` from `docs/openapi/base.yaml` and each
+  module's `openapi.yaml`. `npm run gen:api` generates
   `schema.gen.ts` from it with openapi-typescript, and the hand-written fetch
   wrapper in `frontend/src/lib/api/client.ts` uses those types.
 - Sessions are HttpOnly cookies (`__Host-access`, `__Host-refresh`) set by the
