@@ -67,9 +67,9 @@ configure is ~15 s and `make test-local NAME='Foo*'` works immediately — no
 `/app/build/vcpkg_installed`). The GHCR package is public; if you publish a
 private copy, `docker login ghcr.io` before opening. Docker-in-docker
 is included, so `make up` and the full `make test` also run inside — but the
-recommended inner loop stays `test-local`. The image is linux/amd64 only: on
-Apple Silicon it runs under emulation (works, but compiles are several times
-slower — prefer an x86_64 host or a codespace). Build parallelism is bounded by
+recommended inner loop stays `test-local`. The image is linux/arm64 only: on an
+x86_64 host it runs under emulation (works, but compiles are several times
+slower — prefer an arm64 host). Build parallelism is bounded by
 RAM (`JOBS` in the Makefile): heavy test TUs peak ~1.5-2 GiB each, and an
 unbounded `-j` OOM-kills cc1plus on an 8 GiB VM.
 

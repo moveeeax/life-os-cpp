@@ -5,7 +5,7 @@ This umbrella assumes the cluster already provides (install fails without them):
   - CloudNativePG operator   — Postgres "pg" is a CNPG Cluster CR
   - cert-manager + ClusterIssuer "{{ .Values.ingress.clusterIssuer }}"  — per-host TLS
   - an ingress controller for ingressClassName "{{ .Values.ingress.className }}"
-  - amd64 nodes              — app/worker images (nodeSelector kubernetes.io/arch)
+  - arm64 nodes              — app/worker images (nodeSelector kubernetes.io/arch)
   For zero-operator LOCAL dev use `make up` (Docker Compose), not this chart.
 
   SPA      https://{{ include "cpp-env.host" (list "app" .) }}

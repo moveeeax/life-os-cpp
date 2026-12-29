@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   bench:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 45
     # workflow_dispatch from a non-master branch must not pollute the master
     # trend — the chart and alerts are only meaningful for master history.

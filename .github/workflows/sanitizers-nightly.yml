@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   sanitizers:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     # AddressSanitizer + UndefinedBehaviorSanitizer over the unit AND
     # integration/api buckets. Unit builds and runs first — the fast
     # memory/UB signal survives even if the heavier integration leg dies.
@@ -212,7 +212,7 @@ jobs:
             --profile test logs test-postgres test-redis || true
 
   tsan:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     # ThreadSanitizer over the unit AND integration/api buckets. The codebase
     # leans on inline singletons + atomics (docs/ARCHITECTURE.md §5) — exactly where races
     # hide, and the integration bucket is where the connection pools, the job
@@ -396,7 +396,7 @@ jobs:
             --profile test logs test-postgres test-redis || true
 
   clang-tidy-full:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     # Structural and API-usage lint. Uses the builder image for
     # compile_commands.json so the analysis sees the real include paths
     # vcpkg resolved. Best-effort: warnings don't gate yet, the .clang-tidy

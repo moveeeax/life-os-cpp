@@ -27,7 +27,7 @@ permissions:
 
 jobs:
   build-and-test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     # End-to-end: builds the Docker builder stage (which compiles everything
     # with sanitizers and links the test binary), then runs the full gtest
     # suite against ephemeral Postgres + Redis containers via the `test`
@@ -192,7 +192,7 @@ jobs:
             --profile test logs test-runner || true
 
   lint-format:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     # Pure text lint — doesn't need Docker, runs fast, gates style issues
     # before the heavier build job finishes.
     steps:
@@ -213,23 +213,24 @@ jobs:
           fi
           clang-format --dry-run --Werror "${files[@]}"
 
-      - name: Shellcheck (scripts)
-        uses: ludeeus/action-shellcheck@00cae500b08a931fb5698e11e79bfbd38e612a38  # 2.0.0
-        with:
-          scandir: ./scripts
-          severity: warning
-
-      - name: Shellcheck (docker)
-        # docker/*.sh (Postgres replica setup) lives outside ./scripts. Second
-        # invocation keeps the scandir scoping (the action only accepts one
-        # scandir).
-        uses: ludeeus/action-shellcheck@00cae500b08a931fb5698e11e79bfbd38e612a38  # 2.0.0
-        with:
-          scandir: ./docker
-          severity: warning
+      - name: Shellcheck (scripts, docker)
+        # The release tarball, not ludeeus/action-shellcheck: that action
+        # downloads an x86_64 binary whatever the runner is. Pinned by version
+        # and sha256. docker/*.sh (Postgres replica setup) lives outside
+        # ./scripts.
+        env:
+          SHELLCHECK_VERSION: v0.12.0
+          SHELLCHECK_SHA256: ce1d8583a588c1065afc6808ee2d80746d463228323281e625300b3c5df35491
+        run: |
+          curl -fsSL -o /tmp/shellcheck.tar.xz "https://github.com/koalaman/shellcheck/releases/download/${SHELLCHECK_VERSION}/shellcheck-${SHELLCHECK_VERSION}.linux.aarch64.tar.xz"
+          echo "${SHELLCHECK_SHA256}  /tmp/shellcheck.tar.xz" | sha256sum -c -
+          tar -xJf /tmp/shellcheck.tar.xz -C /tmp
+          mapfile -t files < <(find scripts docker -type f -name '*.sh' | sort)
+          [ ${#files[@]} -gt 0 ] || { echo "no shell scripts found"; exit 1; }
+          "/tmp/shellcheck-${SHELLCHECK_VERSION}/shellcheck" --severity=warning "${files[@]}"
 
   secret-scan:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     # Catch credentials before they land. We learned the hard way that a
     # local helm/values.yaml with stage passwords can slip into git.
     steps:
@@ -251,7 +252,7 @@ jobs:
               --redact --verbose --exit-code 1
 
   openapi-drift:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     # Pure-shell check — verifies (method, path) tuples in
     # Api::get_endpoints() match docs/openapi.yaml. Runs in seconds, gates
     # the heavier build job from going green if the spec is stale.
@@ -265,14 +266,14 @@ jobs:
         run: ./scripts/check-openapi-gen-fresh.sh
       - name: Install oasdiff
         # Pinned by version AND sha256, same discipline as the helm/yq
-        # installs below. The checksum is the linux_amd64 line of the
+        # installs below. The checksum is the linux_arm64 line of the
         # release's checksums.txt.
         env:
           OASDIFF_VERSION: 1.33.0
-          OASDIFF_SHA256: 43a4e328e2d13ba1552d760aa68d2485c75c5621f309f6ff64ae895188345247
+          OASDIFF_SHA256: 4ae3c362d6074d919aada2dea82d0ee84366591600384455d0bdc658ddf8f7ae
         run: |
           set -euo pipefail
-          curl -fsSL -o /tmp/oasdiff.tgz "https://github.com/oasdiff/oasdiff/releases/download/v${OASDIFF_VERSION}/oasdiff_${OASDIFF_VERSION}_linux_amd64.tar.gz"
+          curl -fsSL -o /tmp/oasdiff.tgz "https://github.com/oasdiff/oasdiff/releases/download/v${OASDIFF_VERSION}/oasdiff_${OASDIFF_VERSION}_linux_arm64.tar.gz"
           echo "${OASDIFF_SHA256}  /tmp/oasdiff.tgz" | sha256sum -c -
           tar -xzf /tmp/oasdiff.tgz -C /tmp oasdiff
           sudo install -m 0755 /tmp/oasdiff /usr/local/bin/oasdiff
@@ -297,7 +298,7 @@ jobs:
         run: ./scripts/lint-openapi.sh
 
   gate-selftest:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     # Proves the nine gate scripts BITE: per gate, copy the subtree it reads,
     # plant a known breakage (counted mutators; a no-op mutation is itself a
     # failure), and require the gate to fail AND name what it found — after
@@ -397,31 +398,31 @@ jobs:
         # executed whatever helm's main branch served that minute.
         env:
           HELM_VERSION: v3.22.0
-          HELM_SHA256: 1e4ab49e429626cf6c6958d914248b78c9730803c2751b87627e171dc800e7bb
+          HELM_SHA256: f14e804dfee240f55525b667488fe9adca349e63e00c9af634c0beb1421ac310
           YQ_VERSION: v4.44.6
-          YQ_SHA256: 0c2b24e645b57d8e7c0566d18643a6d4f5580feeea3878127354a46f2a1e4598
+          YQ_SHA256: 9477ac3cc447b6c083986129e35af8122eb2b938fe55c9c3e40436fb966e5813
         run: |
           set -euo pipefail
-          curl -fsSL -o /tmp/helm.tgz "https://get.helm.sh/helm-${HELM_VERSION}-linux-amd64.tar.gz"
+          curl -fsSL -o /tmp/helm.tgz "https://get.helm.sh/helm-${HELM_VERSION}-linux-arm64.tar.gz"
           echo "${HELM_SHA256}  /tmp/helm.tgz" | sha256sum -c -
-          tar -xzf /tmp/helm.tgz -C /tmp linux-amd64/helm
-          sudo install -m 0755 /tmp/linux-amd64/helm /usr/local/bin/helm
-          curl -fsSL -o /tmp/yq "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/yq_linux_amd64"
+          tar -xzf /tmp/helm.tgz -C /tmp linux-arm64/helm
+          sudo install -m 0755 /tmp/linux-arm64/helm /usr/local/bin/helm
+          curl -fsSL -o /tmp/yq "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/yq_linux_arm64"
           echo "${YQ_SHA256}  /tmp/yq" | sha256sum -c -
           sudo install -m 0755 /tmp/yq /usr/local/bin/yq
           helm version --short
           yq --version
       - name: Install oasdiff
         if: steps.scope.outputs.relevant == 'true'
-        # Pinned by version AND sha256 (the linux_amd64 line of the
+        # Pinned by version AND sha256 (the linux_arm64 line of the
         # release's checksums.txt); without it the two oasdiff selftest
         # cases print SELFTEST SKIP instead of proving the gate bites.
         env:
           OASDIFF_VERSION: 1.33.0
-          OASDIFF_SHA256: 43a4e328e2d13ba1552d760aa68d2485c75c5621f309f6ff64ae895188345247
+          OASDIFF_SHA256: 4ae3c362d6074d919aada2dea82d0ee84366591600384455d0bdc658ddf8f7ae
         run: |
           set -euo pipefail
-          curl -fsSL -o /tmp/oasdiff.tgz "https://github.com/oasdiff/oasdiff/releases/download/v${OASDIFF_VERSION}/oasdiff_${OASDIFF_VERSION}_linux_amd64.tar.gz"
+          curl -fsSL -o /tmp/oasdiff.tgz "https://github.com/oasdiff/oasdiff/releases/download/v${OASDIFF_VERSION}/oasdiff_${OASDIFF_VERSION}_linux_arm64.tar.gz"
           echo "${OASDIFF_SHA256}  /tmp/oasdiff.tgz" | sha256sum -c -
           tar -xzf /tmp/oasdiff.tgz -C /tmp oasdiff
           sudo install -m 0755 /tmp/oasdiff /usr/local/bin/oasdiff
@@ -431,7 +432,7 @@ jobs:
         run: ./scripts/check-selftest.sh
 
   runtime-smoke:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     # The release images (runtime / worker-runtime) were never built — let
     # alone started — anywhere in CI: only test-runner and builder are. That is
     # how an image without ca-certificates shipped and every SMTP STARTTLS
@@ -671,7 +672,7 @@ jobs:
           printf '%s\n' "$out" | grep -q 'C++ API Worker Starting'
 
   helm-charts:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     # Render the cpp-env umbrella with CI values and assert deploy-path
     # invariants (ingress<->service port match, MAIL_VIA_JOBS injected,
     # baseDomain expanded, no null ports), then render the real prod releases
@@ -686,16 +687,16 @@ jobs:
         # executed whatever helm's main branch served that minute.
         env:
           HELM_VERSION: v3.22.0
-          HELM_SHA256: 1e4ab49e429626cf6c6958d914248b78c9730803c2751b87627e171dc800e7bb
+          HELM_SHA256: f14e804dfee240f55525b667488fe9adca349e63e00c9af634c0beb1421ac310
           YQ_VERSION: v4.44.6
-          YQ_SHA256: 0c2b24e645b57d8e7c0566d18643a6d4f5580feeea3878127354a46f2a1e4598
+          YQ_SHA256: 9477ac3cc447b6c083986129e35af8122eb2b938fe55c9c3e40436fb966e5813
         run: |
           set -euo pipefail
-          curl -fsSL -o /tmp/helm.tgz "https://get.helm.sh/helm-${HELM_VERSION}-linux-amd64.tar.gz"
+          curl -fsSL -o /tmp/helm.tgz "https://get.helm.sh/helm-${HELM_VERSION}-linux-arm64.tar.gz"
           echo "${HELM_SHA256}  /tmp/helm.tgz" | sha256sum -c -
-          tar -xzf /tmp/helm.tgz -C /tmp linux-amd64/helm
-          sudo install -m 0755 /tmp/linux-amd64/helm /usr/local/bin/helm
-          curl -fsSL -o /tmp/yq "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/yq_linux_amd64"
+          tar -xzf /tmp/helm.tgz -C /tmp linux-arm64/helm
+          sudo install -m 0755 /tmp/linux-arm64/helm /usr/local/bin/helm
+          curl -fsSL -o /tmp/yq "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/yq_linux_arm64"
           echo "${YQ_SHA256}  /tmp/yq" | sha256sum -c -
           sudo install -m 0755 /tmp/yq /usr/local/bin/yq
           helm version --short
@@ -704,7 +705,7 @@ jobs:
         run: ./scripts/check-helm-render.sh
 
   frontend:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     # Frontend gate — typecheck + lint + production build. Regenerates
     # schema.gen.ts from docs/openapi.yaml and fails if the committed copy
     # is stale (see the "schema.gen.ts up to date" step).
@@ -829,7 +830,7 @@ jobs:
         run: npm run build
 
   clang-tidy:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     # Structural and API-usage lint. Uses the builder image for
     # compile_commands.json so the analysis sees the real include paths
     # vcpkg resolved. Best-effort: warnings don't gate yet, the .clang-tidy

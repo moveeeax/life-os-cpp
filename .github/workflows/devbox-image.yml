@@ -1,7 +1,7 @@
 # Publishes the arm64 dev box for DevPod workspaces in Kubernetes
 # (.devcontainer/k8s, docs/DEVPOD.md): the `devbox` stage of docker/Dockerfile,
 # i.e. the builder (toolchain + prebuilt vcpkg world) plus gdb and the client
-# tools. builder-cache.yml publishes the amd64 builder for local dev
+# tools. builder-cache.yml publishes the builder for local dev
 # containers; the cluster nodes are arm64, so this one is its own tag.
 # Built natively on an arm64 runner, never under QEMU (release.yml explains why).
 name: devbox-image
@@ -55,7 +55,7 @@ jobs:
           platforms: linux/arm64
           push: true
           tags: ghcr.io/${{ github.repository }}/devbox:arm64
-          # ENABLE_WERROR=ON as in CI, release.yml and arm64-cache.yml, so the
+          # ENABLE_WERROR=ON as in CI, and release.yml, so the
           # builder layers hit the same cache keys.
           build-args: |
             ENABLE_WERROR=ON
