@@ -12,7 +12,7 @@
 namespace Modules {
 
 const Account::Module& habits() {
-    static const Account::Module module{"habits.habits",
+    static const Account::Module module{"habits",
                                         &Core::habits_enabled,
                                         nullptr,
                                         nullptr,
