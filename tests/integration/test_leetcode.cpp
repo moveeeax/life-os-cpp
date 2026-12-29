@@ -17,8 +17,6 @@
 #include "modules/habits/domain/Habits.hpp"
 #include "modules/leetcode/data/ProfileRepository.hpp"
 #include "modules/leetcode/domain/Sync.hpp"
-#include "modules/metrics/data/Series.hpp"
-#include "modules/metrics/domain/Catalog.hpp"
 #include "platform/database/Database.hpp"
 #include "platform/net/Http.hpp"
 #include "test_helpers.hpp"
@@ -139,31 +137,4 @@ TEST_F(LeetCodeSync, FailedPullKeepsTheDay) {
     ASSERT_TRUE(p.has_value());
     EXPECT_FALSE((*p)["last_error"].is_null());
     EXPECT_TRUE((*p)["total"].is_null()) << "no snapshot from a failed pull";
-}
-
-TEST_F(LeetCodeSync, SolvedIsTheDayGrowth) {
-    profiles.set(kAnna, "moveeeax", "UTC");
-    snapshot("2026-10-25", 800);
-    snapshot("2026-10-26", 803);
-    snapshot("2026-10-28", 807);
-    const auto ref = Metrics::parse("leetcode:solved");
-    ASSERT_TRUE(ref.has_value());
-    Repositories::Metrics::Access a;
-    a.leetcode = true;
-    const auto s =
-        Repositories::Metrics::read(kAnna, *ref, Habits::day_of("2026-10-26"), Habits::day_of("2026-10-28"), "UTC", a);
-    ASSERT_EQ(s.why, Repositories::Metrics::Why::Ok);
-    EXPECT_EQ(s.values.at(Habits::day_of("2026-10-26")), 3.0);
-    EXPECT_EQ(s.values.count(Habits::day_of("2026-10-27")), 0u) << "no snapshot, no value";
-    EXPECT_EQ(s.values.at(Habits::day_of("2026-10-28")), 4.0) << "over the last snapshot before it";
-}
-
-TEST_F(LeetCodeSync, NotLinkedWithoutProfile) {
-    const auto ref = Metrics::parse("leetcode:solved");
-    ASSERT_TRUE(ref.has_value());
-    Repositories::Metrics::Access a = Repositories::Metrics::access_of(kAnna, 0xFFFFFFFFu);
-    EXPECT_FALSE(a.leetcode);
-    const auto s =
-        Repositories::Metrics::read(kAnna, *ref, Habits::day_of("2026-10-26"), Habits::day_of("2026-10-28"), "UTC", a);
-    EXPECT_EQ(s.why, Repositories::Metrics::Why::NotLinked);
 }

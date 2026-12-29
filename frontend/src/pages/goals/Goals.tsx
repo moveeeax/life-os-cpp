@@ -1,15 +1,12 @@
 import { useState, type FormEvent } from 'react';
 
 import { useErrorToast } from '@/hooks/useErrorToast';
-import { MetricPicker } from '@/components/MetricPicker';
 import { Modal } from '@/components/Modal';
-import { useMetrics } from '@/hooks/useMetrics';
 import { useDeleteGoal, useGoal, useGoals, useSaveGoal } from '@/hooks/useGoals';
 import { formatValue, KIND_LABEL, paceWord, weeklyPace, type Goal, type Tone } from '@/lib/goals';
 import { parseAmount } from '@/lib/amounts';
 import { formatDay, todayLocal } from '@/lib/dates';
 import { goalBody, goalForm, goalPatch, type GoalFormValues } from '@/lib/goals/bodies';
-import { entryOf } from '@/lib/metrics';
 import { AREAS, areaOf } from '@/lib/tasks';
 import { cn } from '@/lib/utils';
 
@@ -188,7 +185,6 @@ export function GoalForm({ goal, onClose }: { goal?: Goal; onClose: () => void }
     (k: keyof GoalFormValues) =>
     (e: { target: { value: string } }): void =>
       setF((s) => ({ ...s, [k]: e.target.value }));
-  const metrics = useMetrics(f.kind === 'number');
   const save = useSaveGoal(goal?.id ?? null, onClose);
   const kind = f.kind;
   // A number goal may start or end below zero; a count is a whole number of times.
@@ -202,12 +198,6 @@ export function GoalForm({ goal, onClose }: { goal?: Goal; onClose: () => void }
     dueOk &&
     (kind !== 'number' || (fromValue !== null && toValue !== null && fromValue !== toValue)) &&
     (kind !== 'count' || (countValue !== null && Number.isInteger(countValue) && countValue >= 1));
-  const pickSource = (source: string | null) =>
-    setF((s) => {
-      // The unit follows the series unless one was typed.
-      const unit = entryOf(metrics.data, source)?.unit;
-      return { ...s, source, unit: s.unit.trim() === '' && unit ? unit : s.unit };
-    });
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!ok) return;
@@ -281,18 +271,20 @@ export function GoalForm({ goal, onClose }: { goal?: Goal; onClose: () => void }
         </div>
         {kind === 'number' && (
           <>
-            <div className="sm:col-span-2">
-              <label htmlFor="goal-source" className={labelClass}>
-                Numbers from
+            {goal?.source && (
+              <label className="flex items-start gap-2 sm:col-span-2">
+                <input
+                  type="checkbox"
+                  checked={f.source === null}
+                  onChange={(e) =>
+                    setF((s) => ({ ...s, source: e.target.checked ? null : goal.source }))
+                  }
+                />
+                <span className="k-sub">
+                  Drop the data source (it is not read for now, and dropping it cannot be undone)
+                </span>
               </label>
-              <MetricPicker
-                id="goal-source"
-                value={f.source ?? null}
-                onChange={pickSource}
-                manual="Manual check-ins"
-                className={inputClass}
-              />
-            </div>
+            )}
             <div>
               <label htmlFor="goal-unit" className={labelClass}>
                 Unit

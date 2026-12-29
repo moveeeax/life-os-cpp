@@ -3,40 +3,11 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Goal } from '@/lib/goals';
-import type { MetricEntry } from '@/lib/metrics';
 
-/** Editing a goal: the PATCH carries only what changed, and Manual is source null. */
+/** Editing a goal: the PATCH carries only what changed; a stored source can only be dropped. */
 
 const { mutate, saveIds } = vi.hoisted(() => ({ mutate: vi.fn(), saveIds: [] as unknown[] }));
 
-const catalog: MetricEntry[] = [
-  {
-    id: 'fitness:weight',
-    module: 'fitness',
-    label: 'Weight',
-    label_ru: 'Взвешивание',
-    unit: 'kg',
-    reduce: 'last',
-    presence: true,
-    available: true,
-    why: null,
-  },
-  {
-    id: 'tape:waist',
-    module: 'tape',
-    label: 'Waist',
-    label_ru: 'Талия',
-    unit: 'cm',
-    reduce: 'last',
-    presence: true,
-    available: true,
-    why: null,
-  },
-];
-
-vi.mock('@/hooks/useMetrics', () => ({
-  useMetrics: () => ({ data: catalog, isPending: false }),
-}));
 vi.mock('@/hooks/useGoals', () => ({
   useSaveGoal: (id: string | null) => {
     saveIds.push(id);
@@ -79,9 +50,6 @@ describe('GoalForm as an edit', () => {
     const onClose = vi.fn();
     render(<GoalForm goal={goal} onClose={onClose} />);
     expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('Weight 75');
-    expect((screen.getByLabelText('Numbers from') as HTMLSelectElement).value).toBe(
-      'fitness:weight',
-    );
     expect((screen.getByLabelText('Kind') as HTMLSelectElement).disabled).toBe(true);
     expect(saveIds).toContain('g1');
     type('Title', 'Weight 74');
@@ -91,9 +59,9 @@ describe('GoalForm as an edit', () => {
     expect(mutate.mock.calls[0][0]).toEqual({ title: 'Weight 74', target_value: 74 });
   });
 
-  it('sends source null when switched to manual check-ins', () => {
+  it('sends source null when the stored source is dropped', () => {
     render(<GoalForm goal={goal} onClose={() => {}} />);
-    type('Numbers from', '');
+    fireEvent.click(screen.getByRole('checkbox', { name: /Drop the data source/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(mutate.mock.calls[0][0]).toEqual({ source: null });
   });
@@ -108,12 +76,12 @@ describe('GoalForm as an edit', () => {
 });
 
 describe('GoalForm for a new number goal', () => {
-  it('takes the unit of the picked series and sends its id', () => {
+  it('offers no source and sends none', () => {
     render(<GoalForm onClose={() => {}} />);
+    expect(screen.queryByRole('checkbox', { name: /Drop the data source/ })).toBeNull();
     type('Title', 'Waist 80');
     type('By', '2099-06-30');
-    type('Numbers from', 'tape:waist');
-    expect((screen.getByLabelText('Unit') as HTMLInputElement).value).toBe('cm');
+    type('Unit', 'cm');
     type('Now', '88');
     type('Target', '80');
     fireEvent.click(screen.getByRole('button', { name: 'Create' }));
@@ -122,7 +90,7 @@ describe('GoalForm for a new number goal', () => {
       unit: 'cm',
       start_value: 88,
       target_value: 80,
-      source: 'tape:waist',
     });
+    expect(mutate.mock.calls[0][0]).not.toHaveProperty('source');
   });
 });

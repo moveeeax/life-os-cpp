@@ -302,21 +302,20 @@ outage can never affect the money path.
 | Env | JSON key | Type | Default | Notes |
 |---|---|---|---|---|
 | `TRAVEL_ENABLED` | `travel.enabled` | bool | `false` | Master switch for the travel module (`Core::travel_enabled()`): border crossings, day counters for tax residency, Schengen and visa limits, trips with a day plan, packing tasks and linked spends. Routes stay registered, handlers 404 while off. Every confirmed user has it for their own data. |
-| `TRAVEL_DOCUMENTS_WARN_DAYS` | `travel.documents_warn_days` | int | `180` | Days ahead the `documents` part of `/api/v1/today` (the Documents widget on Now) lists a document: one valid until at most this many days after the day shows, the soonest first, holder and kind without the number. Only each holder's latest passport and latest insurance count, and they keep showing once run out; a visa or another document that has run out is quiet. Below `0` the part is never shown. Read by the API pod. |
 
 ## Habits module
 
 | Env | JSON key | Type | Default | Notes |
 |---|---|---|---|---|
-| `HABITS_ENABLED` | `habits.enabled` | bool | `false` | Master switch for the habits module (`Core::habits_enabled()`): habits every day or N times a week, ticked by hand or from Mi Fitness (sleep, steps, active kcal, a weigh-in on the scales) and Training sessions, their streaks, and the habits part of `/api/v1/today`. Routes stay registered, handlers 404 while off. Every confirmed user has it for their own data. |
+| `HABITS_ENABLED` | `habits.enabled` | bool | `false` | Master switch for the habits module (`Core::habits_enabled()`): habits every day or N times a week, ticked by hand, and their streaks. Routes stay registered, handlers 404 while off. Every confirmed user has it for their own data. |
 
 ## Notes module
 
 | Env | JSON key | Type | Default | Notes |
 |---|---|---|---|---|
 | `NOTES_ENABLED` | `notes.enabled` | bool | `false` | Master switch for the notes module (`Core::notes_enabled()`): private Markdown notes with the fields of a tarassov.me blog post, linked to a project, course or task. Routes stay registered, handlers 404 while off. Every confirmed user has it for their own data. |
-| `PRACTICE_ENABLED` | `practice.enabled` | bool | `false` | Master switch for the practice module (`Core::practice_enabled()`): the freelance practice's clients, deals with stages, incomes and expenses, and a month view with totals per currency. Routes stay registered, handlers 404 while off. Every confirmed user has it for their own data. |
-| `MEDICAL_ENABLED` | `medical.enabled` | bool | `false` | Master switch for the medical module (`Core::medical_enabled()`): the family medical archive (people, doctors and clinics, visits, records, medications) under `/api/v1/medical`, and the files of its records under `/api/v1/files`. Routes stay registered, handlers 404 while off. The files need `S3_*` and a key with rights on `<prefix>private/*` (docs/RUNBOOK.md, private files); without them the file routes answer 503 and the rest works. |
+| `FREELANCE_ENABLED` | `freelance.enabled` | bool | `false` | Master switch for the freelance module (`Core::freelance_enabled()`): the freelance freelance's clients, deals with stages, incomes and expenses, and a month view with totals per currency. Routes stay registered, handlers 404 while off. Every confirmed user has it for their own data. |
+| `MEDICAL_ENABLED` | `medical.enabled` | bool | `false` | Master switch for the medical module (`Core::medical_enabled()`): the family medical archive (people, doctors and clinics, visits, records, medications) under `/api/v1/health/medical`, and the files of its records under `/api/v1/files`. Routes stay registered, handlers 404 while off. The files need `S3_*` and a key with rights on `<prefix>private/*` (docs/RUNBOOK.md, private files); without them the file routes answer 503 and the rest works. |
 
 ## GitHub module
 
@@ -336,16 +335,6 @@ three is empty).
 | `GITHUB_CLIENT_SECRET` | `github.client_secret` | string | empty | The app's client secret, shown once by GitHub. Used when a link is made (the code exchange) and undone (the revoke call at GitHub), never by the sync, so a rotation has no gap for the users. |
 | `GITHUB_REDIRECT_URL` | `github.redirect_url` | string | `https://life-os.tarassov.me/api/v1/github/oauth/callback` | Where GitHub sends the browser back with the code. Must equal the app's Authorization callback URL character for character, or the consent fails with `redirect_uri_mismatch`. The path is public (`api.public_paths`): the one-time state names the user, who must be the one signed in. The chart sets it from `github.redirectUrl`. |
 | `GITHUB_TOKEN_KEY` | `github.token_key` | string | empty | 32 random bytes, base64url without padding (`openssl rand -base64 32 \| tr '+/' '-_' \| tr -d '='`), that seal the users' GitHub tokens in `github_links` (platform/utils/Seal.hpp). A key of its own, not `CALENDAR_TOKEN_KEY` or `MI_FITNESS_TOKEN_KEY`. No re-keying path: a new key drops every link and each user connects again (docs/RUNBOOK.md "Rotation"). |
-
-## Now module
-
-| Env | JSON key | Type | Default | Notes |
-|---|---|---|---|---|
-| `NOW_ENABLED` | `now.enabled` | bool | `false` | Master switch for the now module (`Core::now_enabled()`): `GET /api/v1/today` (the day's digest for the Now screen), the focus of the day, and the wallpaper library. Routes stay registered, handlers 404 while off. |
-| `ANI_VOICE_API_KEY` | `now.ani_voice.api_key` | string | empty | OpenAI API key for talking with Ani on Now: `POST /api/v1/now/voice-session` mints a short-lived Realtime client secret with it (30 per user and hour); the key itself never reaches the browser. Empty: the route answers 503 `not_configured`. In prod it comes from the Secret `life-os-ani-voice`. |
-| `ANI_VOICE_MODEL` | `now.ani_voice.model` | string | `gpt-realtime-mini` | The Realtime model of those sessions. |
-| `ANI_VOICE_TTS_MODEL` | `now.ani_voice.tts_model` | string | `gpt-4o-mini-tts` | The text-to-speech model of `GET /api/v1/now/voice-line`, in `ANI_VOICE_VOICE`. |
-| `ANI_VOICE_VOICE` | `now.ani_voice.voice` | string | `marin` | Ani's voice in those sessions (a Realtime voice name). |
 
 ## Telegram and Google Calendar
 
@@ -393,10 +382,10 @@ three is empty).
 | Env | JSON key | Type | Default | Notes |
 |---|---|---|---|---|
 | `WORKER_ID` | `worker.id` | string | `worker-1` | Names the Redis processing list of this instance. Helm: the pod name (`metadata.name`) unless `worker.id` is set, so replicas never share a list |
-| `WORKER_TYPES` | `worker.types` | csv | all registered handler types | Queues the worker pulls from. Unset → every type with a registered handler. The fourteen handlers this binary registers: `account_email`, `email.send`, `webhook.deliver`, `fitness_sync`, `leetcode_sync`, `github_sync`, `food_parse`, `money_parse`, `money_rates`, `money_advisor`, `tasks_parse`, `unified_parse`, `now_media_sweep`, `files_sweep`. Production sets the list in the worker chart's `worker.types`. When you DO set it, a type left out piles up undrained: the compose stack lists the fourteen, `config.json` ships `default` (no handler of that name; the startup guard warns). |
+| `WORKER_TYPES` | `worker.types` | csv | all registered handler types | Queues the worker pulls from. Unset → every type with a registered handler. The thirteen handlers this binary registers: `account_email`, `email.send`, `webhook.deliver`, `fitness_sync`, `leetcode_sync`, `github_sync`, `food_parse`, `money_parse`, `money_rates`, `money_advisor`, `tasks_parse`, `media_sweep`, `files_sweep`. Production sets the list in the worker chart's `worker.types`. When you DO set it, a type left out piles up undrained: the compose stack lists the thirteen, `config.json` ships `default` (no handler of that name; the startup guard warns). |
 | `WORKER_STRICT_TYPES` | `worker.strict_types` | bool | `false` | A `WORKER_TYPES` entry without a registered handler logs a warning; `true` upgrades it to a refusal to start |
 | `WORKER_CONCURRENCY` | `worker.concurrency` | int | `2` | |
-| `WORKER_PRIORITY_TYPES` | `worker.priority_types` | csv | empty | Types that also get one worker thread of their own (`<WORKER_ID>-p`) beside the `WORKER_CONCURRENCY` shared ones, so a job a user waits for on screen never waits behind a long job of another type. Prod's main worker sets `food_parse,money_parse,tasks_parse,unified_parse` (its single shared thread also runs `fitness_sync`, up to 30 minutes per data type). |
+| `WORKER_PRIORITY_TYPES` | `worker.priority_types` | csv | empty | Types that also get one worker thread of their own (`<WORKER_ID>-p`) beside the `WORKER_CONCURRENCY` shared ones, so a job a user waits for on screen never waits behind a long job of another type. Prod's main worker sets `food_parse,money_parse,tasks_parse` (its single shared thread also runs `fitness_sync`, up to 30 minutes per data type). |
 | `WORKER_HEALTH_PORT` | `worker.health_port` | int | `9091` | |
 | `WORKER_BRPOP_TIMEOUT` | `worker.brpop_timeout` | int | `5` | |
 

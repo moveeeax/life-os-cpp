@@ -2,10 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 
 import { useDeleteEntity, useSaveEntity } from '@/hooks/crud';
 import { useApiMutation } from '@/hooks/useApiMutation';
-import { HABITS_PROBE } from '@/hooks/moduleProbes';
-import { useModuleOn } from '@/hooks/useModuleProbe';
 import { api } from '@/lib/api/client';
-import { NOW_DIGEST, qk } from '@/lib/api/queryKeys';
+import { qk } from '@/lib/api/queryKeys';
 import type {
   Habit,
   HabitCheck,
@@ -22,11 +20,8 @@ export function habitsZone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 }
 
-/**
- * A habit write moves the section, Now's digest (the Habits plate) and the metrics
- * catalog (each manual habit is a series there).
- */
-export const HABIT_WRITES = [qk.habits.all(), ...NOW_DIGEST, qk.metrics.all()] as const;
+/** A habit write moves the section. */
+export const HABIT_WRITES = [qk.habits.all()] as const;
 
 export function useHabits(archived = false) {
   return useQuery({
@@ -136,9 +131,4 @@ export function useSaveMood(onSuccess?: () => void) {
     },
     { invalidate: [qk.habits.all()], onSuccess },
   );
-}
-
-/** Whether the habits module answers (it is 404 while switched off); true until known. */
-export function useHabitsEnabled(signedIn: boolean): boolean {
-  return useModuleOn('habits', HABITS_PROBE, signedIn) ?? true;
 }

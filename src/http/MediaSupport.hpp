@@ -1,7 +1,7 @@
 /**
  * @file MediaSupport.hpp
  * @brief The media-upload flow the Sounds and Wallpapers controllers share:
- *        the module and store guard, the upload descriptor, the size check of
+ *        the store guard, the upload descriptor, the size check of
  *        an uploaded object, and the delete that takes the row out of the
  *        players before the objects go. Each controller keeps its own
  *        validation and public row.
@@ -22,20 +22,14 @@
 #include "http/HandlerSupport.hpp"
 #include "platform/storage/ObjectStore.hpp"
 #include "platform/utils/ErrorResponse.hpp"
-#include "platform/utils/Modules.hpp"
 
 namespace Api::Media {
 
 using Callback = std::function<void(const drogon::HttpResponsePtr&)>;
 
-/// The Now module switch, then the store; nullptr (answered) when either is
-/// missing. @p what names the media in the 503 ("sound", "wallpaper"). It runs
-/// before the auth guards, so a missing store answers 503 before a 401.
+/// The store; nullptr (answered) when it is not configured. @p what names the media in the 503 ("sound", "wallpaper").
+/// It runs before the auth guards, so a missing store answers 503 before a 401.
 inline Storage::ObjectStore* store_or_answer(const Callback& callback, const std::string& what) {
-    if (!Core::now_enabled()) {
-        callback(ErrorResponse::not_found("now"));
-        return nullptr;
-    }
     Storage::ObjectStore* store = Storage::object_store();
     if (store == nullptr) {
         callback(ErrorResponse::service_unavailable("storage_not_configured",

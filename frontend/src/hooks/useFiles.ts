@@ -6,7 +6,7 @@ import { api, apiErrorMessage } from '@/lib/api/client';
 import { qk } from '@/lib/api/queryKeys';
 import type { ResponseOf } from '@/lib/api/types';
 import { checkFile, storageMessage, type ParentKind, type PrivateFile } from '@/lib/files';
-import { putWithProgress } from '@/lib/now/upload';
+import { putWithProgress } from '@/lib/media/upload';
 
 const BASE = '/api/v1/files';
 

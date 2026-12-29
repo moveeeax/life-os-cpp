@@ -256,15 +256,6 @@
       "token": "${ANI_TELEGRAM_TOKEN:-}"
     }
   },
-  "now": {
-    "enabled": "${NOW_ENABLED:-false}",
-    "ani_voice": {
-      "api_key": "${ANI_VOICE_API_KEY:-}",
-      "model": "${ANI_VOICE_MODEL:-gpt-realtime-mini}",
-      "tts_model": "${ANI_VOICE_TTS_MODEL:-gpt-4o-mini-tts}",
-      "voice": "${ANI_VOICE_VOICE:-marin}"
-    }
-  },
   "storage": {
     "s3": {
       "endpoint": "${S3_ENDPOINT:-}",
@@ -278,8 +269,7 @@
     }
   },
   "travel": {
-    "enabled": "${TRAVEL_ENABLED:-false}",
-    "documents_warn_days": "${TRAVEL_DOCUMENTS_WARN_DAYS:-180}"
+    "enabled": "${TRAVEL_ENABLED:-false}"
   },
   "habits": {
     "enabled": "${HABITS_ENABLED:-false}"
@@ -287,8 +277,8 @@
   "notes": {
     "enabled": "${NOTES_ENABLED:-false}"
   },
-  "practice": {
-    "enabled": "${PRACTICE_ENABLED:-false}"
+  "freelance": {
+    "enabled": "${FREELANCE_ENABLED:-false}"
   },
   "medical": {
     "enabled": "${MEDICAL_ENABLED:-false}"

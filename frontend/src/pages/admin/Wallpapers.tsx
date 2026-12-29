@@ -9,11 +9,11 @@ import {
   useCreateWallpaper,
   useDeleteWallpaper,
   useWallpaperReady,
-} from '@/hooks/useNow';
+} from '@/hooks/useMedia';
 import { apiErrorMessage } from '@/lib/api/client';
-import type { AdminWallpaper } from '@/lib/now';
-import { LIMITS, checkFile, putWithProgress } from '@/lib/now/upload';
-import { posterFrom } from '@/lib/now/poster';
+import type { AdminWallpaper } from '@/lib/media/types';
+import { LIMITS, checkFile, putWithProgress } from '@/lib/media/upload';
+import { posterFrom } from '@/lib/media/poster';
 
 const MB = 1024 * 1024;
 
@@ -121,7 +121,8 @@ export function WallpapersSection() {
           Wallpapers
         </h2>
         <p className="text-sm text-muted-foreground">
-          Shared by every user. A random one shows behind every screen; phones get images only.
+          Shared by every user. Each user picks one on their account page, or gets a random one;
+          phones get images only.
         </p>
       </div>
 

@@ -1,6 +1,6 @@
 /**
  * @file FitnessGoalsController.hpp
- * @brief /api/v1/fitness/goals: the caller's own fitness goals, for now the
+ * @brief /api/v1/health/metrics/goals: the caller's own fitness goals, for now the
  *        daily steps goal (8000 when unset).
  *
  * The routes sit under the fitness module like the measurements by hand: the
@@ -25,8 +25,8 @@ using namespace drogon;
 class FitnessGoalsController : public HttpController<FitnessGoalsController> {
 public:
     METHOD_LIST_BEGIN
-    ADD_METHOD_TO(FitnessGoalsController::get, "/api/v1/fitness/goals", Get);
-    ADD_METHOD_TO(FitnessGoalsController::put, "/api/v1/fitness/goals", Put);
+    ADD_METHOD_TO(FitnessGoalsController::get, "/api/v1/health/metrics/goals", Get);
+    ADD_METHOD_TO(FitnessGoalsController::put, "/api/v1/health/metrics/goals", Put);
     METHOD_LIST_END
 
     using Callback = std::function<void(const HttpResponsePtr&)>;

@@ -567,8 +567,7 @@ export interface paths {
                                 medical: boolean;
                                 money: boolean;
                                 notes: boolean;
-                                now: boolean;
-                                practice: boolean;
+                                freelance: boolean;
                                 tasks: boolean;
                                 travel: boolean;
                                 workout: boolean;
@@ -920,6 +919,101 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The wallpaper and sound the caller picked */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The choice; a null field means nothing is picked */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["Preferences"];
+                        };
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /**
+         * Pick a wallpaper per device and a sound
+         * @description Replaces the whole choice; an absent or null field clears it.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        wallpaper_desktop_id?: string | null;
+                        /** Format: uuid */
+                        wallpaper_phone_id?: string | null;
+                        /** Format: uuid */
+                        sound_id?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description The stored choice */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["Preferences"];
+                        };
+                    };
+                };
+                /** @description Not a uuid */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2017,7 +2111,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/fitness/sync": {
+    "/api/v1/health/metrics/sync": {
         parameters: {
             query?: never;
             header?: never;
@@ -2098,7 +2192,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/fitness/sync/{id}": {
+    "/api/v1/health/metrics/sync/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -2156,7 +2250,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/fitness/daily-activity": {
+    "/api/v1/health/metrics/daily-activity": {
         parameters: {
             query?: never;
             header?: never;
@@ -2218,7 +2312,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/fitness/sleep": {
+    "/api/v1/health/metrics/sleep": {
         parameters: {
             query?: never;
             header?: never;
@@ -2280,7 +2374,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/fitness/heart-rate": {
+    "/api/v1/health/metrics/heart-rate": {
         parameters: {
             query?: never;
             header?: never;
@@ -2343,7 +2437,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/fitness/stress": {
+    "/api/v1/health/metrics/stress": {
         parameters: {
             query?: never;
             header?: never;
@@ -2405,7 +2499,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/fitness/spo2": {
+    "/api/v1/health/metrics/spo2": {
         parameters: {
             query?: never;
             header?: never;
@@ -2467,7 +2561,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/fitness/body": {
+    "/api/v1/health/metrics/body": {
         parameters: {
             query?: never;
             header?: never;
@@ -2529,7 +2623,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/fitness/measurements": {
+    "/api/v1/health/metrics/measurements": {
         parameters: {
             query?: never;
             header?: never;
@@ -2660,7 +2754,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/fitness/measurements/{id}": {
+    "/api/v1/health/metrics/measurements/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -2775,7 +2869,7 @@ export interface paths {
         };
         trace?: never;
     };
-    "/api/v1/fitness/goals": {
+    "/api/v1/health/metrics/goals": {
         parameters: {
             query?: never;
             header?: never;
@@ -2910,7 +3004,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/fitness/workouts": {
+    "/api/v1/health/metrics/workouts": {
         parameters: {
             query?: never;
             header?: never;
@@ -2972,7 +3066,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/fitness/summary": {
+    "/api/v1/health/metrics/summary": {
         parameters: {
             query?: never;
             header?: never;
@@ -3034,7 +3128,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/fitness/abnormal-heart-beat": {
+    "/api/v1/health/metrics/abnormal-heart-beat": {
         parameters: {
             query?: never;
             header?: never;
@@ -3096,7 +3190,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/fitness/coverage": {
+    "/api/v1/health/metrics/coverage": {
         parameters: {
             query?: never;
             header?: never;
@@ -3146,7 +3240,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/fitness/export": {
+    "/api/v1/health/metrics/export": {
         parameters: {
             query?: never;
             header?: never;
@@ -3209,7 +3303,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/fitness/account": {
+    "/api/v1/health/metrics/account": {
         parameters: {
             query?: never;
             header?: never;
@@ -3414,7 +3508,7 @@ export interface paths {
         };
         trace?: never;
     };
-    "/api/v1/fitness/account/link": {
+    "/api/v1/health/metrics/account/link": {
         parameters: {
             query?: never;
             header?: never;
@@ -3427,7 +3521,7 @@ export interface paths {
          * Start linking a Mi account by QR sign-in
          * @description Asks Xiaomi for a QR sign-in of the Mi Fitness service. The user scans the
          *     QR in a Xiaomi app or opens confirm_url on the phone; the page then polls
-         *     GET /api/v1/fitness/account/link/{link_id}. At most 5 starts per user per
+         *     GET /api/v1/health/metrics/account/link/{link_id}. At most 5 starts per user per
          *     10 minutes.
          */
         post: {
@@ -3503,7 +3597,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/fitness/account/link/{link_id}": {
+    "/api/v1/health/metrics/account/link/{link_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -3578,7 +3672,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/fitness/account/detect-region": {
+    "/api/v1/health/metrics/account/detect-region": {
         parameters: {
             query?: never;
             header?: never;
@@ -3664,7 +3758,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/fitness/probe": {
+    "/api/v1/health/metrics/probe": {
         parameters: {
             query?: never;
             header?: never;
@@ -4626,7 +4720,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/workout/exercises": {
+    "/api/v1/health/workout/exercises": {
         parameters: {
             query?: never;
             header?: never;
@@ -4770,7 +4864,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/workout/exercises/{id}": {
+    "/api/v1/health/workout/exercises/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -4902,7 +4996,7 @@ export interface paths {
         };
         trace?: never;
     };
-    "/api/v1/workout/routines": {
+    "/api/v1/health/workout/routines": {
         parameters: {
             query?: never;
             header?: never;
@@ -4965,7 +5059,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/workout/routines/{id}": {
+    "/api/v1/health/workout/routines/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -5163,7 +5257,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/workout/sessions": {
+    "/api/v1/health/workout/sessions": {
         parameters: {
             query?: never;
             header?: never;
@@ -5301,7 +5395,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/workout/sessions/active": {
+    "/api/v1/health/workout/sessions/active": {
         parameters: {
             query?: never;
             header?: never;
@@ -5364,7 +5458,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/workout/sessions/{id}": {
+    "/api/v1/health/workout/sessions/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -5562,7 +5656,7 @@ export interface paths {
         };
         trace?: never;
     };
-    "/api/v1/workout/sessions/{id}/exercises": {
+    "/api/v1/health/workout/sessions/{id}/exercises": {
         parameters: {
             query?: never;
             header?: never;
@@ -5644,7 +5738,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/workout/sessions/{id}/exercises/{eid}": {
+    "/api/v1/health/workout/sessions/{id}/exercises/{eid}": {
         parameters: {
             query?: never;
             header?: never;
@@ -5724,7 +5818,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/workout/sessions/{id}/heart-rate": {
+    "/api/v1/health/workout/sessions/{id}/heart-rate": {
         parameters: {
             query?: never;
             header?: never;
@@ -5800,7 +5894,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/workout/sets/{id}": {
+    "/api/v1/health/workout/sets/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -5940,7 +6034,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/workout/readiness": {
+    "/api/v1/health/workout/readiness": {
         parameters: {
             query?: never;
             header?: never;
@@ -6003,7 +6097,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/workout/reconcile": {
+    "/api/v1/health/workout/reconcile": {
         parameters: {
             query?: never;
             header?: never;
@@ -6087,7 +6181,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/food/goals": {
+    "/api/v1/health/nutrition/goals": {
         parameters: {
             query?: never;
             header?: never;
@@ -6216,7 +6310,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/food/items": {
+    "/api/v1/health/nutrition/items": {
         parameters: {
             query?: never;
             header?: never;
@@ -6354,7 +6448,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/food/items/from-off": {
+    "/api/v1/health/nutrition/items/from-off": {
         parameters: {
             query?: never;
             header?: never;
@@ -6450,7 +6544,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/food/items/{id}": {
+    "/api/v1/health/nutrition/items/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -6592,7 +6686,7 @@ export interface paths {
         };
         trace?: never;
     };
-    "/api/v1/food/recent": {
+    "/api/v1/health/nutrition/recent": {
         parameters: {
             query?: never;
             header?: never;
@@ -6655,7 +6749,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/food/off/search": {
+    "/api/v1/health/nutrition/off/search": {
         parameters: {
             query?: never;
             header?: never;
@@ -6745,7 +6839,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/food/day": {
+    "/api/v1/health/nutrition/day": {
         parameters: {
             query?: never;
             header?: never;
@@ -6824,7 +6918,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/food/week": {
+    "/api/v1/health/nutrition/week": {
         parameters: {
             query?: never;
             header?: never;
@@ -6902,7 +6996,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/food/entries": {
+    "/api/v1/health/nutrition/entries": {
         parameters: {
             query?: never;
             header?: never;
@@ -6978,7 +7072,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/food/entries/batch": {
+    "/api/v1/health/nutrition/entries/batch": {
         parameters: {
             query?: never;
             header?: never;
@@ -7059,7 +7153,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/food/entries/{id}": {
+    "/api/v1/health/nutrition/entries/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -7199,7 +7293,7 @@ export interface paths {
         };
         trace?: never;
     };
-    "/api/v1/food/parse": {
+    "/api/v1/health/nutrition/parse": {
         parameters: {
             query?: never;
             header?: never;
@@ -7211,8 +7305,8 @@ export interface paths {
         /**
          * Send a text description to the LLM parse job
          * @description Creates a food_parse_jobs row and puts a food_parse job on the queue; poll
-         *     GET /api/v1/food/parse/{id}. Nothing reaches the diary until the lines are
-         *     confirmed with POST /api/v1/food/entries/batch. 503 not_configured while the
+         *     GET /api/v1/health/nutrition/parse/{id}. Nothing reaches the diary until the lines are
+         *     confirmed with POST /api/v1/health/nutrition/entries/batch. 503 not_configured while the
          *     worker's FOOD_LLM_* settings are absent (GET goals reports llm_available).
          */
         post: {
@@ -7311,7 +7405,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/food/parse/{id}": {
+    "/api/v1/health/nutrition/parse/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -7389,7 +7483,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/food/water": {
+    "/api/v1/health/nutrition/water": {
         parameters: {
             query?: never;
             header?: never;
@@ -7516,7 +7610,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/food/water/goal": {
+    "/api/v1/health/nutrition/water/goal": {
         parameters: {
             query?: never;
             header?: never;
@@ -7589,7 +7683,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/food/plan": {
+    "/api/v1/health/nutrition/plan": {
         parameters: {
             query?: never;
             header?: never;
@@ -7764,7 +7858,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/food/plan/template": {
+    "/api/v1/health/nutrition/plan/template": {
         parameters: {
             query?: never;
             header?: never;
@@ -11290,7 +11384,7 @@ export interface paths {
                     from?: string;
                     /** @description The last day of the note's date, inclusive; not before from */
                     to?: string;
-                    /** @description Only the notes about this deal of the practice */
+                    /** @description Only the notes about this deal of the freelance */
                     deal?: string;
                     limit?: number;
                     offset?: number;
@@ -11546,7 +11640,7 @@ export interface paths {
         };
         trace?: never;
     };
-    "/api/v1/practice/clients": {
+    "/api/v1/freelance/clients": {
         parameters: {
             query?: never;
             header?: never;
@@ -11570,7 +11664,7 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            data: components["schemas"]["PracticeClient"][];
+                            data: components["schemas"]["FreelanceClient"][];
                         };
                     };
                 };
@@ -11581,7 +11675,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Practice module disabled */
+                /** @description Freelance module disabled */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -11601,7 +11695,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["PracticeClientInput"];
+                    "application/json": components["schemas"]["FreelanceClientInput"];
                 };
             };
             responses: {
@@ -11612,7 +11706,7 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            data: components["schemas"]["PracticeClient"];
+                            data: components["schemas"]["FreelanceClient"];
                         };
                     };
                 };
@@ -11630,7 +11724,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Practice module disabled */
+                /** @description Freelance module disabled */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -11645,7 +11739,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/practice/clients/{id}": {
+    "/api/v1/freelance/clients/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -11673,7 +11767,7 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            data: components["schemas"]["PracticeClient"];
+                            data: components["schemas"]["FreelanceClient"];
                         };
                     };
                 };
@@ -11684,7 +11778,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Practice module disabled, or not the caller's client */
+                /** @description Freelance module disabled, or not the caller's client */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -11721,7 +11815,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Practice module disabled, or not the caller's client */
+                /** @description Freelance module disabled, or not the caller's client */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -11751,7 +11845,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["PracticeClientInput"];
+                    "application/json": components["schemas"]["FreelanceClientInput"];
                 };
             };
             responses: {
@@ -11762,7 +11856,7 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            data: components["schemas"]["PracticeClient"];
+                            data: components["schemas"]["FreelanceClient"];
                         };
                     };
                 };
@@ -11780,7 +11874,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Practice module disabled, or not the caller's client */
+                /** @description Freelance module disabled, or not the caller's client */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -11791,7 +11885,7 @@ export interface paths {
         };
         trace?: never;
     };
-    "/api/v1/practice/deals": {
+    "/api/v1/freelance/deals": {
         parameters: {
             query?: never;
             header?: never;
@@ -11802,7 +11896,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    stage?: components["schemas"]["PracticeDealStage"];
+                    stage?: components["schemas"]["FreelanceDealStage"];
                     client?: string;
                 };
                 header?: never;
@@ -11818,7 +11912,7 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            data: components["schemas"]["PracticeDeal"][];
+                            data: components["schemas"]["FreelanceDeal"][];
                         };
                     };
                 };
@@ -11836,7 +11930,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Practice module disabled */
+                /** @description Freelance module disabled */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -11856,7 +11950,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["PracticeDealInput"];
+                    "application/json": components["schemas"]["FreelanceDealInput"];
                 };
             };
             responses: {
@@ -11867,7 +11961,7 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            data: components["schemas"]["PracticeDeal"];
+                            data: components["schemas"]["FreelanceDeal"];
                         };
                     };
                 };
@@ -11885,7 +11979,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Practice module disabled */
+                /** @description Freelance module disabled */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -11900,7 +11994,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/practice/deals/{id}": {
+    "/api/v1/freelance/deals/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -11928,7 +12022,7 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            data: components["schemas"]["PracticeDeal"];
+                            data: components["schemas"]["FreelanceDeal"];
                         };
                     };
                 };
@@ -11939,7 +12033,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Practice module disabled, or not the caller's deal */
+                /** @description Freelance module disabled, or not the caller's deal */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -11976,7 +12070,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Practice module disabled, or not the caller's deal */
+                /** @description Freelance module disabled, or not the caller's deal */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -11999,7 +12093,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["PracticeDealInput"];
+                    "application/json": components["schemas"]["FreelanceDealInput"];
                 };
             };
             responses: {
@@ -12010,7 +12104,7 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            data: components["schemas"]["PracticeDeal"];
+                            data: components["schemas"]["FreelanceDeal"];
                         };
                     };
                 };
@@ -12028,7 +12122,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Practice module disabled, or not the caller's deal */
+                /** @description Freelance module disabled, or not the caller's deal */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -12039,14 +12133,14 @@ export interface paths {
         };
         trace?: never;
     };
-    "/api/v1/practice/entries": {
+    "/api/v1/freelance/entries": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Incomes and expenses of the practice, the latest day first */
+        /** Incomes and expenses of the freelance, the latest day first */
         get: {
             parameters: {
                 query?: {
@@ -12071,7 +12165,7 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            data: components["schemas"]["PracticeEntry"][];
+                            data: components["schemas"]["FreelanceEntry"][];
                             total: number;
                             limit: number;
                             offset: number;
@@ -12092,7 +12186,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Practice module disabled */
+                /** @description Freelance module disabled */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -12112,7 +12206,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["PracticeEntryInput"];
+                    "application/json": components["schemas"]["FreelanceEntryInput"];
                 };
             };
             responses: {
@@ -12123,7 +12217,7 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            data: components["schemas"]["PracticeEntry"];
+                            data: components["schemas"]["FreelanceEntry"];
                         };
                     };
                 };
@@ -12141,7 +12235,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Practice module disabled */
+                /** @description Freelance module disabled */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -12156,7 +12250,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/practice/entries/{id}": {
+    "/api/v1/freelance/entries/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -12184,7 +12278,7 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            data: components["schemas"]["PracticeEntry"];
+                            data: components["schemas"]["FreelanceEntry"];
                         };
                     };
                 };
@@ -12195,7 +12289,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Practice module disabled, or not the caller's entry */
+                /** @description Freelance module disabled, or not the caller's entry */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -12232,7 +12326,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Practice module disabled, or not the caller's entry */
+                /** @description Freelance module disabled, or not the caller's entry */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -12255,7 +12349,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["PracticeEntryInput"];
+                    "application/json": components["schemas"]["FreelanceEntryInput"];
                 };
             };
             responses: {
@@ -12266,7 +12360,7 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            data: components["schemas"]["PracticeEntry"];
+                            data: components["schemas"]["FreelanceEntry"];
                         };
                     };
                 };
@@ -12284,7 +12378,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Practice module disabled, or not the caller's entry */
+                /** @description Freelance module disabled, or not the caller's entry */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -12295,7 +12389,7 @@ export interface paths {
         };
         trace?: never;
     };
-    "/api/v1/practice/months": {
+    "/api/v1/freelance/months": {
         parameters: {
             query?: never;
             header?: never;
@@ -12326,8 +12420,8 @@ export interface paths {
                     content: {
                         "application/json": {
                             year: number;
-                            data: components["schemas"]["PracticeMonth"][];
-                            totals: components["schemas"]["PracticeTotal"][];
+                            data: components["schemas"]["FreelanceMonth"][];
+                            totals: components["schemas"]["FreelanceTotal"][];
                         };
                     };
                 };
@@ -12345,7 +12439,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Practice module disabled */
+                /** @description Freelance module disabled */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -12362,7 +12456,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/practice/months/{month}": {
+    "/api/v1/freelance/months/{month}": {
         parameters: {
             query?: never;
             header?: never;
@@ -12394,9 +12488,9 @@ export interface paths {
                         "application/json": {
                             data: {
                                 month: string;
-                                totals: components["schemas"]["PracticeTotal"][];
-                                by_client: components["schemas"]["PracticeClientTotal"][];
-                                entries: components["schemas"]["PracticeEntry"][];
+                                totals: components["schemas"]["FreelanceTotal"][];
+                                by_client: components["schemas"]["FreelanceClientTotal"][];
+                                entries: components["schemas"]["FreelanceEntry"][];
                             };
                         };
                     };
@@ -12415,7 +12509,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Practice module disabled */
+                /** @description Freelance module disabled */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -12718,7 +12812,7 @@ export interface paths {
                     trip?: string;
                     /** @description The tasks of one project or course */
                     project?: string;
-                    /** @description The tasks of one deal of the practice (its next steps) */
+                    /** @description The tasks of one deal of the freelance (its next steps) */
                     deal?: string;
                     limit?: number;
                     offset?: number;
@@ -13429,218 +13523,6 @@ export interface paths {
                 };
             };
         };
-        trace?: never;
-    };
-    "/api/v1/parse": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * One phrase to the rows of every kind it holds, in one job and one model call
-         * @description The unified parse: food eaten, money spent or received, things to do and water drunk, read from one phrase ("кофе 1200 и творог 200 г, завтра позвонить маме" gives one spend, one food line and one task). The rows come back per kind in the format of each module's own parse, and each kind is filed as a finished job of its module, so the module's accept route takes them. With apply the worker creates the rows itself when the job ends: spends as POST /api/v1/money/parse with apply does, open tasks, diary entries on date and meal, the water of date. The kinds are those of the module parses that are on and set up. One phrase holds one of the caller's three places for open unified parses, separate from the module parses' own three. The job keeps the request's Idempotency-Key: a retry with the same key answers with the same job and creates nothing more.
-         */
-        post: {
-            parameters: {
-                query?: {
-                    /** @description IANA zone of the caller when the body has no tz */
-                    tz?: string;
-                };
-                header?: {
-                    /** @description Kept on the job: a retry with the same key gets the same job back */
-                    "Idempotency-Key"?: string;
-                };
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        text: string;
-                        /** @description The meal of the food rows; defaults by the hour in tz when the request arrives (breakfast 4-11, lunch 11-16, dinner 16-22, else snack; snack without tz) */
-                        meal?: components["schemas"]["FoodMeal"];
-                        /**
-                         * Format: date
-                         * @description The day of the rows; defaults to today in tz
-                         */
-                        date?: string;
-                        /** @description IANA zone of the caller; a name that is not a zone answers 400 */
-                        tz?: string;
-                        /**
-                         * @description The worker creates the rows itself when the job ends
-                         * @default false
-                         */
-                        apply?: boolean;
-                        /**
-                         * Format: uuid
-                         * @description With apply, the account the spends are posted on; one that is not an open account of the caller is passed over
-                         */
-                        account_id?: string | null;
-                    };
-                };
-            };
-            responses: {
-                /** @description Queued */
-                202: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** Format: uuid */
-                                id: string;
-                                /**
-                                 * @description queued for a new job; a retry with the same Idempotency-Key answers with its job as it is now
-                                 * @enum {string}
-                                 */
-                                status: "queued" | "running" | "done" | "failed";
-                            };
-                        };
-                    };
-                };
-                /** @description Validation failed */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-                /** @description Not authenticated */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-                /** @description The principal is not a user account (no_user_account) */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-                /** @description The food, money and tasks modules are all off */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-                /** @description Three unified parses of the caller are still open (too_many_parses) */
-                429: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-                /** @description No module parse is set up (not_configured), or the queue or storage is down */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/parse/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        /** A unified parse job and its rows per kind */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description The job */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: components["schemas"]["UnifiedParseJob"];
-                        };
-                    };
-                };
-                /** @description id is not a UUID */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-                /** @description Not authenticated */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-                /** @description The principal is not a user account (no_user_account) */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-                /** @description The modules are all off, or the job is not the caller's (parse_job) */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
         trace?: never;
     };
     "/api/v1/tasks/parse": {
@@ -14909,13 +14791,6 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Now module disabled */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
                 /** @description Storage not configured (storage_not_configured) */
                 503: {
                     headers: {
@@ -14963,13 +14838,6 @@ export interface paths {
                 };
                 /** @description Not an admin */
                 403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Now module disabled */
-                404: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -15024,13 +14892,6 @@ export interface paths {
                 };
                 /** @description Not an admin */
                 403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Now module disabled */
-                404: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -15099,7 +14960,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Now module disabled, or no such wallpaper */
+                /** @description No such wallpaper */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -15173,7 +15034,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Now module disabled, or no such wallpaper */
+                /** @description No such wallpaper */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -15189,682 +15050,6 @@ export interface paths {
                 };
             };
         };
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/today": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The day's digest for the Now screen, the focus and the note of the day */
-        get: {
-            parameters: {
-                query?: {
-                    /** @description The local day; today in UTC by default */
-                    date?: string;
-                    /** @description IANA zone of the caller */
-                    tz?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description The digest */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: components["schemas"]["Today"];
-                        };
-                    };
-                };
-                /** @description Bad date or tz */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not authenticated */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description The principal is not a user account (no_user_account) */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Now module disabled */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/today/focus": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Set or replace the focus of a day; a replaced focus is not done */
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["FocusInput"];
-                };
-            };
-            responses: {
-                /** @description The focus */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: components["schemas"]["Focus"];
-                        };
-                    };
-                };
-                /** @description Validation failed */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not authenticated */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Now module disabled */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description The task or goal is not the caller's (focus_ref_not_found) */
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        post?: never;
-        /** Clear the focus of a day */
-        delete: {
-            parameters: {
-                query: {
-                    date: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Cleared */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Bad date */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not authenticated */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Now module disabled, or the day has no focus */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/today/note": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Set or replace the note of a day */
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** Format: date */
-                        date: string;
-                        text: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description The note */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** Format: date */
-                                date: string;
-                                text: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Validation failed */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not authenticated */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Now module disabled */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        post?: never;
-        /** Clear the note of a day */
-        delete: {
-            parameters: {
-                query: {
-                    date: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Cleared */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Bad date */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not authenticated */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Now module disabled */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/now/settings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The weather city, the corner layout and the quick links of Now */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description The settings, defaults when none were saved */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: components["schemas"]["NowSettings"];
-                        };
-                    };
-                };
-                /** @description Not authenticated */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Now module disabled */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        /** Set the weather city (geocoded), the corner layout and or the quick links */
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["NowSettingsInput"];
-                };
-            };
-            responses: {
-                /** @description The settings */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: components["schemas"]["NowSettings"];
-                        };
-                    };
-                };
-                /** @description Validation failed (a chip twice, an unknown chip or corner) */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not authenticated */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Now module disabled */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description The geocoder knows no such city (city_not_found) */
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description The geocoder is not answering (geocoder_unavailable) */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/now/weather": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The weather of the settings city now and today's range, cached for an hour */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description The weather, or null without a city */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: components["schemas"]["NowWeather"] | null;
-                            cached?: boolean;
-                        };
-                    };
-                };
-                /** @description Not authenticated */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Now module disabled */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description The weather service is not answering and nothing is cached (weather_unavailable) */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/now/day": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * The day ribbon on Now
-         * @description One call for the ribbon: the calendar's events and free slots of the local day (when Google Calendar is linked), focus sessions, workouts and tasks with a time on that day.
-         */
-        get: {
-            parameters: {
-                query: {
-                    date: string;
-                    /** @description The caller's IANA zone; UTC when absent, 400 invalid_query when it names no zone */
-                    tz?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description The day */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: components["schemas"]["NowDay"];
-                        };
-                    };
-                };
-                /** @description invalid_date, invalid_query (tz names no zone) */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not authenticated */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Now is off (now) */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/now/focus-sessions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Record a finished focus session
-         * @description The page's timer stays the timer; this keeps what was done for the ribbon.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** Format: date-time */
-                        started_at: string;
-                        /**
-                         * Format: date-time
-                         * @description After started_at, 4 hours at most, within the last 2 days
-                         */
-                        ended_at: string;
-                        /** @description Time in focus without pauses; the span when left out */
-                        minutes?: number;
-                        /** @description Kept to its first 200 characters; null is no label */
-                        label?: string | null;
-                    };
-                };
-            };
-            responses: {
-                /** @description Recorded */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** Format: uuid */
-                                id?: string;
-                            };
-                        };
-                    };
-                };
-                /** @description invalid_time, invalid_minutes, invalid_label (not text) */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not authenticated */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Now is off (now) */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/now/focus-stats": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Focus by the caller's clock */
-        get: {
-            parameters: {
-                query?: {
-                    /** @description The caller's IANA zone; UTC when absent, 400 invalid_query when it names no zone */
-                    tz?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description This week, the last seven days, the hours of the day over 28 days */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: components["schemas"]["FocusStats"];
-                        };
-                    };
-                };
-                /** @description invalid_query (tz names no zone) */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not authenticated */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Now module disabled */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -18276,7 +17461,7 @@ export interface paths {
         };
         /**
          * The caller's LeetCode profile
-         * @description The public username whose solved counts are pulled every hour into the metrics catalog (leetcode:solved, leetcode:easy, leetcode:medium, leetcode:hard: a day's value is its growth over the last pull of an earlier day, so the day of linking has none), so a habit can take them as its source. data is null without a profile.
+         * @description The public username whose solved counts are pulled every hour. data is null without a profile.
          */
         get: {
             parameters: {
@@ -18394,226 +17579,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/now/voice-session": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * A short-lived OpenAI Realtime client secret for talking with Ani on Now
-         * @description The browser opens a WebRTC call to OpenAI with the secret; the model and the voice are fixed by the server's config. At most 30 sessions per user and hour. Refused for API keys.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description The secret */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: components["schemas"]["NowVoiceSession"];
-                        };
-                    };
-                };
-                /** @description Not authenticated, or an API key (key_not_allowed) */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Now module disabled */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Too many sessions this hour */
-                429: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description No API key configured (not_configured), OpenAI did not issue a secret (upstream_unavailable), or the server is busy (busy) */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/now/voice-line": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * A short line read aloud in Ani's voice
-         * @description Her answer to a tap on her on Now, when it holds the day's data (the focus, protein left, steps): OpenAI text to speech (ANI_VOICE_TTS_MODEL) in the voice of her Realtime sessions, made on each call; the browser keeps it for a day. At most 240 per user and hour. Refused for API keys.
-         */
-        get: {
-            parameters: {
-                query: {
-                    /** @description What she says, 1 to 200 characters, no control characters */
-                    text: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description The spoken line */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "audio/mpeg": string;
-                    };
-                };
-                /** @description No text, a text over 200 characters or with control characters (invalid_query) */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not authenticated, or an API key (key_not_allowed) */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Now module disabled */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description More than 240 lines in an hour */
-                429: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description No voice key (not_configured), OpenAI is not answering (upstream_unavailable), or the server is busy */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/today/focus/done": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Tick or untick the focus; a task focus closes or reopens the task */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** Format: date */
-                        date: string;
-                        done: boolean;
-                    };
-                };
-            };
-            responses: {
-                /** @description The focus */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: components["schemas"]["Focus"];
-                        };
-                    };
-                };
-                /** @description Validation failed */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not authenticated */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Now module disabled, or the day has no focus */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description The task or goal of the focus is gone (focus_ref_not_found) */
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/sounds": {
         parameters: {
             query?: never;
@@ -18644,13 +17609,6 @@ export interface paths {
                 };
                 /** @description Not authenticated */
                 401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Now module disabled */
-                404: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -18708,13 +17666,6 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Now module disabled */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
                 /** @description Storage not configured (storage_not_configured) */
                 503: {
                     headers: {
@@ -18763,13 +17714,6 @@ export interface paths {
                 };
                 /** @description Not an admin */
                 403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Now module disabled */
-                404: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -18838,7 +17782,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Now module disabled, or no such sound */
+                /** @description No such sound */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -18912,7 +17856,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Now module disabled, or no such sound */
+                /** @description No such sound */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -20143,7 +19087,7 @@ export interface paths {
         };
         trace?: never;
     };
-    "/api/v1/medical/people": {
+    "/api/v1/health/medical/people": {
         parameters: {
             query?: never;
             header?: never;
@@ -20270,7 +19214,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/medical/people/{id}": {
+    "/api/v1/health/medical/people/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -20417,7 +19361,7 @@ export interface paths {
         };
         trace?: never;
     };
-    "/api/v1/medical/providers": {
+    "/api/v1/health/medical/providers": {
         parameters: {
             query?: never;
             header?: never;
@@ -20544,7 +19488,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/medical/providers/{id}": {
+    "/api/v1/health/medical/providers/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -20682,7 +19626,7 @@ export interface paths {
         };
         trace?: never;
     };
-    "/api/v1/medical/visits": {
+    "/api/v1/health/medical/visits": {
         parameters: {
             query?: never;
             header?: never;
@@ -20821,7 +19765,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/medical/visits/{id}": {
+    "/api/v1/health/medical/visits/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -21019,7 +19963,7 @@ export interface paths {
         };
         trace?: never;
     };
-    "/api/v1/medical/visits/{id}/task": {
+    "/api/v1/health/medical/visits/{id}/task": {
         parameters: {
             query?: never;
             header?: never;
@@ -21128,7 +20072,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/medical/records": {
+    "/api/v1/health/medical/records": {
         parameters: {
             query?: never;
             header?: never;
@@ -21268,7 +20212,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/medical/records/{id}": {
+    "/api/v1/health/medical/records/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -21466,7 +20410,7 @@ export interface paths {
         };
         trace?: never;
     };
-    "/api/v1/medical/medications": {
+    "/api/v1/health/medical/medications": {
         parameters: {
             query?: never;
             header?: never;
@@ -21609,7 +20553,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/medical/medications/{id}": {
+    "/api/v1/health/medical/medications/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -21807,7 +20751,7 @@ export interface paths {
         };
         trace?: never;
     };
-    "/api/v1/medical/medications/{id}/task": {
+    "/api/v1/health/medical/medications/{id}/task": {
         parameters: {
             query?: never;
             header?: never;
@@ -23668,7 +22612,7 @@ export interface paths {
         };
         /**
          * Each active habit over a range of days with its streak
-         * @description A day is done by a manual tick or by its source meeting the goal; the auto values come from the source series of the metrics catalog on read, each distinct source read once. The streak and the best count from today in tz over the stored ticks and the last 365 days of data.
+         * @description A day is done by a tick. The streak and the best count from today in tz over the stored ticks of the last 365 days.
          */
         get: {
             parameters: {
@@ -24326,153 +23270,18 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/metrics": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * The catalog of daily series, expanded for the caller
-         * @description Every series a number goal or a habit can read, one value per local day. Parametrised entries are expanded: money by each currency of the caller's accounts and each expense category, practice by each currency of the accounts and of the practice entries, habits:<id> by each active habit ticked by hand. An entry the caller cannot read is listed with available false and the reason.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description The entries in catalog order */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: components["schemas"]["MetricEntry"][];
-                        };
-                    };
-                };
-                /** @description Not authenticated */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description The principal is not a user account (no_user_account) */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Goals and habits modules both disabled */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/metrics/series": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * One series of the catalog by local day
-         * @description The days of from..to that have a value. A timestamptz row lands on its day in tz, a dated row (food, tape, mood, money, practice, daily activity) on its date. A series the caller cannot read answers with no days and the reason in why. The five habit sources of before the catalog (sleep, steps, active_kcal, workout, weight) are accepted as source and answered under their catalog ids.
-         */
-        get: {
-            parameters: {
-                query: {
-                    /** @description A catalog id, e.g. fitness:weight or money:expense:KZT */
-                    source: string;
-                    from: string;
-                    /** @description At most 399 days after from */
-                    to: string;
-                    /** @description IANA zone of the caller: the day boundary of timestamptz rows */
-                    tz?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description The series */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @description The catalog id of the series */
-                            source: string;
-                            unit: string;
-                            why: components["schemas"]["MetricWhy"];
-                            data: components["schemas"]["MetricPoint"][];
-                        };
-                    };
-                };
-                /** @description invalid_query: not a catalog id, not calendar days, to before from, more than 400 days, or not an IANA zone */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not authenticated */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description The principal is not a user account (no_user_account) */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Goals and habits modules both disabled */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Preferences: {
+            /** Format: uuid */
+            wallpaper_desktop_id: string | null;
+            /** Format: uuid */
+            wallpaper_phone_id: string | null;
+            /** Format: uuid */
+            sound_id: string | null;
+        };
         /** @enum {string} */
         GoalKind: "number" | "steps" | "count" | "binary";
         /** @description Computed at the date asked for. number adds current, current_date, expected, gap (positive when ahead), per_week, stale; steps adds done, total; count adds done, target, expected, reached; binary adds result and has no progress. */
@@ -24518,7 +23327,7 @@ export interface components {
             target_count: number | null;
             /** @enum {string|null} */
             result: "pass" | "fail" | null;
-            /** @description A number goal only: the id of the metrics catalog series it follows (GET /api/v1/metrics), null when fed by check-ins alone. A series that adds up by day (reduce sum or count: steps, income, tasks done) counts as its running total from start_date on top of start_value; any other series counts its day value */
+            /** @description A number goal only: a metric source stored before 2.0.0, null when there is none. Sources are not read for now, progress comes from check-ins */
             source: string | null;
             /**
              * @description Why the source cannot be read for the caller; null when it can or there is none. An unreadable source leaves the check-ins alone driving the progress.
@@ -24555,7 +23364,7 @@ export interface components {
             start_value?: number;
             target_value?: number;
             target_count?: number;
-            /** @description A number goal only: an id of the metrics catalog (GET /api/v1/metrics); stored canonical; 400 not_yours when it names a currency, category or habit not the caller's */
+            /** @description A number goal only: null, no new source is taken */
             source?: string | null;
         };
         GoalPatch: {
@@ -24572,7 +23381,7 @@ export interface components {
             target_count?: number;
             /** @enum {string} */
             result?: "pass" | "fail";
-            /** @description A number goal only: an id of the metrics catalog, or null to go back to check-ins alone */
+            /** @description A number goal only: null drops a stored source, the stored value is accepted unchanged */
             source?: string | null;
         };
         GoalCheckin: {
@@ -24671,32 +23480,6 @@ export interface components {
                 [key: string]: string;
             };
         };
-        Focus: {
-            /** Format: date */
-            date: string;
-            /** @enum {string} */
-            kind: "task" | "goal" | "text";
-            /** Format: uuid */
-            ref_id: string | null;
-            /** @description The typed text, or the title of the task or goal when it was chosen */
-            text: string;
-            done: boolean;
-            /** @description The task or goal is gone */
-            missing: boolean;
-        };
-        FocusInput: {
-            /** Format: date */
-            date: string;
-            /** @enum {string} */
-            kind: "task" | "goal" | "text";
-            /**
-             * Format: uuid
-             * @description Required for task and goal, refused for text
-             */
-            ref_id?: string;
-            /** @description Required for text; ignored for task and goal (the title is copied) */
-            text?: string;
-        };
         Habit: {
             /** Format: uuid */
             id: string;
@@ -24704,10 +23487,10 @@ export interface components {
             /** @enum {string} */
             schedule: "daily" | "weekly";
             per_week: number | null;
-            /** @description In the unit of the source series (GET /api/v1/metrics: hours for fitness:sleep, the currency for money); shown only for manual. Null on a presence source: any value of the day counts */
+            /** @description The number a day is compared with; used with a stored source */
             goal: number | null;
             unit: string;
-            /** @description What ticks the day besides a manual tick: manual, or a catalog id of GET /api/v1/metrics (fitness:steps, food:kcal, workout:sessions, money:expense:KZT, habits:<habit uuid>...), compared to the goal by direction. The names of 1.33 come back as their catalog ids */
+            /** @description manual, or a metric source stored before 2.0.0. Sources are not read for now, such a habit is ticked by hand and shows no_data */
             source: string;
             /**
              * @description How the source value of a day compares to the goal
@@ -24728,11 +23511,11 @@ export interface components {
             schedule: "daily" | "weekly";
             /** @description Required for weekly; not allowed for daily */
             per_week?: number | null;
-            /** @description In the unit of the source series. Required (400 missing on goal) for a source that is not presence (sums and averages: fitness:steps, food:kcal, fitness:sleep in hours at most 24...); optional for a presence source (a weigh-in, a session, a mood): without it any value of the day counts. Dropped for the old name workout */
+            /** @description Used with a stored source */
             goal?: number | null;
             unit?: string;
             /**
-             * @description manual or a catalog id of GET /api/v1/metrics; the names of 1.33 (sleep, steps, active_kcal, workout, weight) are taken and stored as fitness:sleep, fitness:steps, fitness:active_kcal, workout:sessions, fitness:weight. 400 on source: invalid (names nothing), not_yours (a currency, a category or a habit that is not the caller's), self (the habit itself), not_manual (a habit with a source of its own). A series the caller cannot read now is taken and shows no_data
+             * @description manual, or on update the value already stored. No new source is taken (400 invalid)
              * @default manual
              */
             source: string;
@@ -24751,7 +23534,7 @@ export interface components {
             done: boolean;
             /** @description Ticked by hand */
             manual: boolean;
-            /** @description The value of the tick, else the source value of the day in the unit of its series (sleep hours, steps, kcal, sessions, kg of the latest weigh-in) */
+            /** @description The value of the tick */
             value: number | null;
         };
         HabitDays: components["schemas"]["Habit"] & {
@@ -24761,7 +23544,7 @@ export interface components {
             best: number;
             /** @description Weekly only: done days in the week of to */
             week_done: number | null;
-            /** @description The caller cannot read the source series (its module off, no fitness read permission, no Mi account, a habit or a currency no longer theirs) */
+            /** @description True for a habit with a stored source, which is not read */
             no_data: boolean;
         };
         HabitCheck: {
@@ -24769,40 +23552,6 @@ export interface components {
             habit_id: string;
             /** Format: date */
             date: string;
-            value: number | null;
-        };
-        /**
-         * @description Why the series has no data for the caller: its module is off, the fitness read permission is missing, no Mi account is linked, or the id names a currency, category or habit that is not the caller's. Null when it is available.
-         * @enum {string|null}
-         */
-        MetricWhy: "module_off" | "no_permission" | "not_linked" | "not_yours" | null;
-        MetricEntry: {
-            /** @description The catalog id with its parameters: fitness:steps, money:expense:KZT, money:expense:KZT:<category uuid>, habits:<habit uuid> */
-            id: string;
-            /**
-             * @description The section the series comes from
-             * @enum {string}
-             */
-            module: "fitness" | "food" | "habits" | "tape" | "workout" | "tasks" | "money" | "practice" | "leetcode";
-            label: string;
-            /** @description The label in Russian: Шаги, "Расходы, KZT"; a habit's own name for habits:<uuid> */
-            label_ru: string;
-            /** @description kg, h, min, kcal, g, cm, bpm, %; the currency for money and practice; the habit's own unit; empty for a count without one */
-            unit: string;
-            /**
-             * @description How the rows of a day become its value
-             * @enum {string}
-             */
-            reduce: "sum" | "last" | "avg" | "min" | "max" | "count";
-            /** @description A day with a value counts by itself (a weigh-in, a mood, a session): a habit on it needs no goal */
-            presence: boolean;
-            available: boolean;
-            why: components["schemas"]["MetricWhy"];
-        };
-        MetricPoint: {
-            /** Format: date */
-            date: string;
-            /** @description The value of the local day; null for a day with a record but no number (a tick without a value) */
             value: number | null;
         };
         /** @enum {string} */
@@ -24856,172 +23605,6 @@ export interface components {
             arm_cm?: number | null;
             thigh_cm?: number | null;
             note?: string;
-        };
-        /** @description A section key is absent when its module is off, the caller has nothing there, or it failed (then it is in errors) */
-        Today: {
-            /** @description The running trip (or else the next one) and the day counters near their threshold (within 14 days) */
-            travel?: {
-                next_trip: {
-                    /** Format: uuid */
-                    id: string;
-                    name: string;
-                    /** Format: date */
-                    start_date: string;
-                    /** @description Days until the start; zero or negative while the trip runs */
-                    days_to: number;
-                } | null;
-                near: {
-                    rule: string;
-                    /** @description Days left, or days until an over threshold is met */
-                    left: number;
-                }[];
-            };
-            /** @description Travel documents valid until at most TRAVEL_DOCUMENTS_WARN_DAYS (default 180) after the day, the soonest first, then by holder; the number is left out. Only each holder's latest passport and latest insurance count, and they stay listed once run out; a visa or another document that has run out is not listed. Absent when none or when the travel module is off */
-            documents?: {
-                /** Format: uuid */
-                id: string;
-                holder: string;
-                /** @enum {string} */
-                kind: "passport" | "visa" | "insurance" | "other";
-                /** Format: date */
-                valid_until: string;
-                /** @description Days from the day to valid_until; negative once it has run out */
-                days_left: number;
-            }[];
-            /** @description The Habits plate: habits done today of the active ones (a weekly habit counts when done today or its week is met), the open daily habits, the weekly ones this week */
-            habits?: {
-                done: number;
-                total: number;
-                /** @description Names of the daily habits still open today */
-                left: string[];
-                week: {
-                    name: string;
-                    done: number;
-                    per_week: number;
-                }[];
-            };
-            tasks?: {
-                late_count: number;
-                first_late: {
-                    /** Format: uuid */
-                    id: string;
-                    title: string;
-                    /** Format: date */
-                    due: string;
-                } | null;
-                today: {
-                    /** Format: uuid */
-                    id: string;
-                    title: string;
-                    /** @enum {string} */
-                    status: "open" | "in_progress" | "done";
-                }[];
-                inbox_count: number;
-                /** @description Up to 5 late tasks, oldest first */
-                late?: {
-                    /** Format: uuid */
-                    id: string;
-                    title: string;
-                    /** Format: date */
-                    due: string;
-                }[];
-            };
-            goals?: {
-                /** Format: uuid */
-                id: string;
-                title: string;
-                /** @enum {string} */
-                kind: "number" | "steps" | "count" | "binary";
-                /** Format: date */
-                due: string;
-                /** @enum {string} */
-                pace: "on_track" | "behind";
-                /** @description 0..1; null for a pass / fail goal */
-                progress: number | null;
-                days_left: number | null;
-                unit: string;
-                detail: components["schemas"]["GoalProgress"];
-            }[];
-            food?: {
-                eaten: {
-                    kcal: number;
-                    protein_g: number;
-                    fat_g: number;
-                    carbs_g: number;
-                };
-                target: {
-                    kcal: number;
-                    protein_g: number;
-                    fat_g: number | null;
-                    carbs_g: number | null;
-                } | null;
-            };
-            money?: {
-                currencies: {
-                    currency: string;
-                    /** @description Spent on the date in this currency */
-                    today: number;
-                    /** @description The month projected to its end */
-                    projection: number | null;
-                    /** @description Median spend of the three months before */
-                    median3: number | null;
-                }[];
-                net_worth: {
-                    /** @enum {string} */
-                    currency: "USD";
-                    /** @description All accounts in USD at the day's rates */
-                    total: number;
-                    partial: boolean;
-                    /**
-                     * Format: date
-                     * @description The oldest rate day used
-                     */
-                    rate_date: string;
-                    change_30d: number;
-                    change_partial: boolean;
-                } | null;
-                /** @description Up to 5 posted spends of the date, newest first, each in its own currency */
-                spends_today: {
-                    /** Format: uuid */
-                    id: string;
-                    name: string;
-                    amount: number;
-                    currency: string;
-                }[];
-            };
-            health?: {
-                steps: number | null;
-                active_kcal: number | null;
-                resting_bpm: number | null;
-                sleep: {
-                    /** @description Minutes asleep */
-                    minutes: number;
-                    /** Format: date-time */
-                    start: string | null;
-                    /** Format: date-time */
-                    end: string;
-                    stages: {
-                        /** @enum {string} */
-                        stage: "deep" | "light" | "rem" | "awake";
-                        minutes: number;
-                    }[];
-                } | null;
-                sleep_minutes: number | null;
-                weight_kg: number | null;
-                /** @description Against the latest weighing at least 6 days older */
-                weight_change_7d: number | null;
-            };
-            /** @description The repositories needing attention (the line of the Sunday review); absent when none, when GitHub is not linked or when the module is off */
-            github?: {
-                /** @description Not archived and with an attention item */
-                attention: number;
-                /** @description The full names of the first two by last push */
-                top: string[];
-            };
-            focus: components["schemas"]["Focus"] | null;
-            /** @description The note of the day (PUT /api/v1/today/note); null when there is none */
-            note: string | null;
-            errors: string[];
         };
         Sound: {
             /** Format: uuid */
@@ -25140,7 +23723,7 @@ export interface components {
             project_kind: "project" | "course" | null;
             /**
              * Format: uuid
-             * @description The deal of the practice the note is about
+             * @description The deal of the freelance the note is about
              */
             deal_id: string | null;
             /** @description The title of that deal */
@@ -25180,7 +23763,7 @@ export interface components {
             date?: string | null;
             /**
              * Format: uuid
-             * @description A deal of the caller's practice (400 not_yours otherwise, or while practice is off); null unlinks
+             * @description A deal of the caller's freelance (400 not_yours otherwise, or while freelance is off); null unlinks
              */
             deal_id?: string | null;
         };
@@ -25190,21 +23773,21 @@ export interface components {
             count: number;
         };
         /** @description A sum in one currency; amounts of two currencies are never added together */
-        PracticeAmount: {
+        FreelanceAmount: {
             currency: string;
             /** @description In the currency's major units, e.g. 1500.50 */
             amount: number;
         };
         /** @description The totals of one currency in its major units (e.g. 1500.50): income, expense, income minus expense, and the count of entries */
-        PracticeTotal: {
+        FreelanceTotal: {
             currency: string;
             income: number;
             expense: number;
             net: number;
             entries: number;
         };
-        /** @description A client of the freelance practice */
-        PracticeClient: {
+        /** @description A client of the freelance freelance */
+        FreelanceClient: {
             /** Format: uuid */
             id: string;
             name: string;
@@ -25214,29 +23797,29 @@ export interface components {
             /** @description Deals at lead, negotiation or active */
             open_deals: number;
             /** @description All the incomes of the client */
-            income: components["schemas"]["PracticeAmount"][];
+            income: components["schemas"]["FreelanceAmount"][];
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
             updated_at: string;
         };
-        PracticeClientInput: {
+        FreelanceClientInput: {
             /** @description Required on create */
             name?: string;
             contact?: string;
             note?: string;
         };
         /** @enum {string} */
-        PracticeDealStage: "lead" | "negotiation" | "active" | "done" | "lost";
+        FreelanceDealStage: "lead" | "negotiation" | "active" | "done" | "lost";
         /** @description A piece of work for a client; its next steps are tasks with its deal_id */
-        PracticeDeal: {
+        FreelanceDeal: {
             /** Format: uuid */
             id: string;
             /** Format: uuid */
             client_id: string;
             client_name: string;
             title: string;
-            stage: components["schemas"]["PracticeDealStage"];
+            stage: components["schemas"]["FreelanceDealStage"];
             /** @description The agreed value, in the currency's major units, e.g. 1500.50 */
             value: number | null;
             currency: string | null;
@@ -25248,13 +23831,13 @@ export interface components {
             /** @description Open tasks linked to the deal */
             open_tasks: number;
             /** @description The incomes linked to the deal */
-            received: components["schemas"]["PracticeAmount"][];
+            received: components["schemas"]["FreelanceAmount"][];
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
             updated_at: string;
         };
-        PracticeDealInput: {
+        FreelanceDealInput: {
             /**
              * Format: uuid
              * @description A client of the caller; required on create
@@ -25262,7 +23845,7 @@ export interface components {
             client_id?: string;
             /** @description Required on create */
             title?: string;
-            stage?: components["schemas"]["PracticeDealStage"];
+            stage?: components["schemas"]["FreelanceDealStage"];
             /** @description Given together with currency, both or neither; in the currency's major units, e.g. 1500.50, with no more decimals than the currency has */
             value?: number | null;
             currency?: string | null;
@@ -25275,8 +23858,8 @@ export interface components {
             end_date?: string | null;
             note?: string;
         };
-        /** @description An income or an expense of the practice, in its own currency */
-        PracticeEntry: {
+        /** @description An income or an expense of the freelance, in its own currency */
+        FreelanceEntry: {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
@@ -25298,7 +23881,7 @@ export interface components {
             /** Format: date-time */
             updated_at: string;
         };
-        PracticeEntryInput: {
+        FreelanceEntryInput: {
             /**
              * @description Required on create
              * @enum {string}
@@ -25325,13 +23908,13 @@ export interface components {
             deal_id?: string | null;
             note?: string;
         };
-        PracticeMonth: {
+        FreelanceMonth: {
             month: string;
             entries: number;
-            totals: components["schemas"]["PracticeTotal"][];
+            totals: components["schemas"]["FreelanceTotal"][];
         };
         /** @description The totals of one client in one currency, in its major units (e.g. 1500.50); client_id null for entries without a client */
-        PracticeClientTotal: {
+        FreelanceClientTotal: {
             /** Format: uuid */
             client_id: string | null;
             client_name: string | null;
@@ -25489,7 +24072,7 @@ export interface components {
             project_kind: "project" | "course" | null;
             /**
              * Format: uuid
-             * @description The deal of the practice this task is a next step of
+             * @description The deal of the freelance this task is a next step of
              */
             deal_id?: string | null;
             /** @description The title of that deal */
@@ -25540,7 +24123,7 @@ export interface components {
             repeat?: components["schemas"]["TaskRepeat"] | null;
             /**
              * Format: uuid
-             * @description A deal of the caller's practice; null unlinks
+             * @description A deal of the caller's freelance; null unlinks
              */
             deal_id?: string | null;
             external_id?: string;
@@ -25584,7 +24167,7 @@ export interface components {
             repeat?: components["schemas"]["TaskRepeat"] | null;
             /**
              * Format: uuid
-             * @description A deal of the caller's practice; null unlinks
+             * @description A deal of the caller's freelance; null unlinks
              */
             deal_id?: string | null;
         };
@@ -25783,104 +24366,6 @@ export interface components {
             };
             count: number;
         };
-        /** @description The chip of each corner, or null for an empty corner; a chip at most once */
-        NowCorners: {
-            /** @enum {string|null} */
-            tl: "body" | "goals" | "day" | "tasks" | "habits" | null;
-            /** @enum {string|null} */
-            tr: "body" | "goals" | "day" | "tasks" | "habits" | null;
-            /** @enum {string|null} */
-            bl: "body" | "goals" | "day" | "tasks" | "habits" | null;
-            /** @enum {string|null} */
-            br: "body" | "goals" | "day" | "tasks" | "habits" | null;
-        };
-        NowLink: {
-            title: string;
-            /** @description A path of this app (/money) or an http(s) URL */
-            url: string;
-        };
-        NowSettings: {
-            /** @description The place the geocoder found */
-            city: string | null;
-            country_code: string | null;
-            latitude: number | null;
-            longitude: number | null;
-            timezone: string | null;
-            corners: components["schemas"]["NowCorners"];
-            /** @description The quick links of the Links corner, in order */
-            links: components["schemas"]["NowLink"][];
-            /** @description The widget board of Now, in order */
-            widgets?: components["schemas"]["NowWidget"][];
-        };
-        FocusStats: {
-            /** @description Since Monday */
-            week_minutes: number;
-            /** @description The last seven days, today last */
-            days: {
-                /** Format: date */
-                date: string;
-                minutes: number;
-            }[];
-            /** @description Minutes started in each hour 0-23, last 28 days */
-            hours: number[];
-            /** @description Last 28 days */
-            longest_minutes: number;
-            /** @description Last 28 days */
-            sessions: number;
-        };
-        NowWidget: {
-            /** @enum {string} */
-            kind: "series" | "calendar_week" | "habits" | "spend" | "telegram" | "trip" | "water" | "protein" | "documents";
-            /** @description A metrics catalog id, for series only */
-            source?: string;
-        };
-        NowSettingsInput: {
-            /** @description The widget board; series takes a catalog id as source, each widget once */
-            widgets?: components["schemas"]["NowWidget"][];
-            /** @description Geocoded with Open-Meteo; null clears the city */
-            city?: string | null;
-            corners?: components["schemas"]["NowCorners"];
-            /** @description Replaces the quick links; an empty array clears them */
-            links?: components["schemas"]["NowLink"][];
-        };
-        NowDay: {
-            /** Format: date */
-            date: string;
-            /**
-             * @description Why events may be empty
-             * @enum {string}
-             */
-            calendar: "ok" | "off" | "not_linked" | "disconnected" | "unavailable";
-            events: components["schemas"]["CalendarEvent"][];
-            /** @description 30 minutes or more between 08:00 and 22:00 local */
-            free: components["schemas"]["CalendarSlot"][];
-            focus: {
-                /** Format: date-time */
-                start?: string;
-                /** Format: date-time */
-                end?: string;
-                minutes?: number;
-                label?: string;
-            }[];
-            workouts: {
-                /** Format: date-time */
-                start?: string;
-                /**
-                 * Format: date-time
-                 * @description Null while it runs
-                 */
-                end?: string | null;
-                name?: string;
-            }[];
-            tasks: {
-                /** Format: uuid */
-                id?: string;
-                title?: string;
-                /** @description HH:MM local */
-                time?: string;
-                status?: string;
-            }[];
-        };
         CalendarStatus: {
             /** @description The server has a Google OAuth client and a seal key */
             configured: boolean;
@@ -26066,32 +24551,6 @@ export interface components {
             easy?: number | null;
             medium?: number | null;
             hard?: number | null;
-        };
-        NowVoiceSession: {
-            /** @description The client secret (ek_...) for POST https://api.openai.com/v1/realtime/calls */
-            value: string;
-            /**
-             * Format: int64
-             * @description Unix seconds
-             */
-            expires_at: number;
-            /** @example gpt-realtime-mini */
-            model: string;
-            /** @example marin */
-            voice: string;
-        };
-        NowWeather: {
-            place: string;
-            /** @description Degrees Celsius */
-            temperature: number;
-            min: number | null;
-            max: number | null;
-            /** @description WMO weather code */
-            code: number;
-            words: string;
-            is_day: boolean;
-            /** @description Local time of the reading, as Open-Meteo gives it */
-            time: string;
         };
         TravelDocument: {
             /** Format: uuid */
@@ -26458,49 +24917,6 @@ export interface components {
             /** @enum {string} */
             error?: "apply_failed";
         } | null;
-        UnifiedParseJob: {
-            /** Format: uuid */
-            id: string;
-            /** @enum {string} */
-            status: "queued" | "running" | "done" | "failed";
-            text: string;
-            meal: components["schemas"]["FoodMeal"];
-            /** Format: date */
-            date: string;
-            apply: boolean;
-            /** Format: uuid */
-            account_id: string | null;
-            /** @description The rows per kind when done, each in the format of that module's own parse. `jobs` holds the id of the finished job each kind was filed as in its module (null for a kind with no rows): accept money lines with POST /api/v1/money/parse/{jobs.money}/accept, tasks with POST /api/v1/tasks/parse/{jobs.tasks}/accept, food with POST /api/v1/food/entries/batch, water with POST /api/v1/food/water. `errors` names a kind whose part of the answer broke that module's rules and was dropped. */
-            result: {
-                food: components["schemas"]["FoodParseLine"][];
-                money: components["schemas"]["MoneyParseLine"][];
-                tasks: components["schemas"]["TaskParseLine"][];
-                water: {
-                    ml?: number;
-                } | null;
-                jobs: {
-                    /** Format: uuid */
-                    food?: string | null;
-                    /** Format: uuid */
-                    money?: string | null;
-                    /** Format: uuid */
-                    tasks?: string | null;
-                };
-                errors: {
-                    [key: string]: string;
-                };
-            } | null;
-            applied: components["schemas"]["ParseApplied"];
-            /** @description code and message when failed; codes: not_configured, provider_refused, provider_error_<status>, provider_unavailable, invalid_answer, internal_error, queue_unavailable, queue_gave_up */
-            error: string | null;
-            model: string | null;
-            prompt_tokens: number | null;
-            completion_tokens: number | null;
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            finished_at: string | null;
-        };
         Error: {
             error: string;
             /** @description HTTP status code, duplicated into the body */
@@ -27046,7 +25462,7 @@ export interface components {
             count: number;
             /** @description Rows in the whole range, ignoring limit/offset */
             total: number;
-            /** @description The caller's daily steps goal (GET /api/v1/fitness/goals), 8000 when unset */
+            /** @description The caller's daily steps goal (GET /api/v1/health/metrics/goals), 8000 when unset */
             steps_goal: number;
             data: {
                 /** Format: date */
@@ -27726,7 +26142,7 @@ export interface components {
             meal: components["schemas"]["FoodMeal"];
             /** Format: date */
             date: string;
-            /** @description The parsed lines when done; confirm them with POST /api/v1/food/entries/batch */
+            /** @description The parsed lines when done; confirm them with POST /api/v1/health/nutrition/entries/batch */
             result: components["schemas"]["FoodParseLine"][] | null;
             /** @description code and message when failed; codes: not_configured, food_disabled, provider_refused, provider_error_<status>, provider_unavailable, invalid_answer, internal_error, queue_unavailable */
             error: string | null;

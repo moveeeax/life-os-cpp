@@ -1,4 +1,4 @@
-// Girths measured by hand (/api/v1/fitness/measurements): the labels, the
+// Girths measured by hand (/api/v1/health/metrics/measurements): the labels, the
 // line of a row, and the body of the form.
 import type { components } from '@/lib/api/schema.gen';
 

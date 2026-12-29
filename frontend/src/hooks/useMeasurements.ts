@@ -5,7 +5,7 @@ import { api } from '@/lib/api/client';
 import { qk } from '@/lib/api/queryKeys';
 import type { TapeMeasurement, TapeMeasurementInput } from '@/lib/health/measurements';
 
-const BASE = '/api/v1/fitness/measurements';
+const BASE = '/api/v1/health/metrics/measurements';
 
 /** How many measurements the Body block reads: years of weekly ones. */
 const LIMIT = 200;

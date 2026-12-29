@@ -1,14 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  axisLabels,
-  formatValue,
-  goalChart,
-  lastSourceDate,
-  paceWord,
-  shelf,
-  weeklyPace,
-} from './index';
+import { axisLabels, formatValue, goalChart, paceWord, shelf, weeklyPace } from './index';
 import type { Goal } from './types';
 
 const base = {
@@ -221,8 +213,6 @@ describe('goalChart', () => {
       { date: '2026-01-01', value: 85, from: 'start' },
       ...points,
     ]);
-    expect(lastSourceDate(points)).toBe('2026-01-04');
-    expect(lastSourceDate(points.filter((p) => p.from === 'checkin'))).toBeNull();
   });
 });
 

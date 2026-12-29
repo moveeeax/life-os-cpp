@@ -27,7 +27,6 @@ import {
   weekDates,
   weekLine,
   type HabitDays,
-  type SourceInfo,
 } from './index';
 
 const habit = (over: Partial<HabitDays>): HabitDays => ({
@@ -108,25 +107,10 @@ describe('the words of a habit', () => {
     expect(scheduleWords({ schedule: 'weekly', per_week: 3 })).toBe('3 times a week');
   });
 
-  it('says where the ticks come from', () => {
-    expect(subline({ schedule: 'daily', per_week: null, source: 'manual' })).toBe('every day');
-    expect(subline({ schedule: 'daily', per_week: null, source: 'fitness:steps' })).toBe(
-      'from Mi · every day',
-    );
-    expect(subline({ schedule: 'weekly', per_week: 4, source: 'workout:sessions' })).toBe(
-      'from Training · 4 times a week',
-    );
-    expect(
-      subline({ schedule: 'daily', per_week: null, source: 'fitness:sleep', no_data: true }),
-    ).toBe('no data from Mi · every day');
-    expect(subline({ schedule: 'daily', per_week: null, source: 'fitness:weight' })).toBe(
-      'from Mi · every day',
-    );
-    expect(subline({ schedule: 'daily', per_week: null, source: 'food:kcal' })).toBe(
-      'from Food · every day',
-    );
-    expect(subline({ schedule: 'daily', per_week: null, source: 'money:expense:KZT' })).toBe(
-      'from Money · every day',
+  it('says that a stored source gives no data', () => {
+    expect(subline({ schedule: 'daily', per_week: null })).toBe('every day');
+    expect(subline({ schedule: 'weekly', per_week: 4, no_data: true })).toBe(
+      'no data, tick by hand · 4 times a week',
     );
   });
 
@@ -209,18 +193,15 @@ describe('the habit form', () => {
     });
   });
 
-  const kcal: SourceInfo = { unit: 'kcal', presence: false };
-  const weight: SourceInfo = { unit: 'kg', presence: true };
-
-  it('sends the catalog id, its unit and the direction of a sourced habit', () => {
+  it('sends a stored source back with its goal and direction', () => {
     const f = {
       ...habitForm(),
       name: 'Calories',
-      per_week: '4',
       goal: '2200',
+      unit: 'kcal',
       source: 'food:kcal',
     };
-    expect(habitBody({ ...f, direction: 'at_most' }, kcal)).toEqual({
+    expect(habitBody({ ...f, direction: 'at_most' })).toEqual({
       name: 'Calories',
       schedule: 'daily',
       per_week: null,
@@ -234,27 +215,12 @@ describe('the habit form', () => {
     expect(habitBody({ ...f, source: 'manual', direction: 'at_most' }).direction).toBe('at_least');
   });
 
-  it('sends no goal for a presence source left empty, and a goal when one is given', () => {
-    const f = { ...habitForm(), name: 'Weigh-in', source: 'fitness:weight' };
-    expect(habitBody(f, weight).goal).toBeNull();
-    expect(habitProblem(f, weight)).toBeNull();
-    const capped = { ...f, goal: '80', direction: 'at_most' as const };
-    expect(habitBody(capped, weight)).toMatchObject({ goal: 80, unit: 'kg', direction: 'at_most' });
-  });
-
-  it('asks for a goal for a sum or an average', () => {
-    expect(habitProblem({ ...habitForm(), name: 'Steps', source: 'fitness:steps' }, kcal)).toBe(
-      'This source needs a goal to compare the day with.',
-    );
-    // Without the catalog the API is left to say it.
-    expect(habitProblem({ ...habitForm(), name: 'Steps', source: 'fitness:steps' })).toBeNull();
-    expect(
-      habitProblem({ ...habitForm(), name: 'Sleep', source: 'fitness:sleep', goal: '25' }),
-    ).toBe('A goal in hours is at most 24.');
+  it('refuses a nameless habit and a goal that is not above zero', () => {
     expect(habitProblem({ ...habitForm(), name: '' })).toBe('Give the habit a name.');
-    expect(
-      habitProblem({ ...habitForm(), name: 'Sleep', source: 'fitness:sleep', goal: '8' }),
-    ).toBeNull();
+    expect(habitProblem({ ...habitForm(), name: 'Run', goal: '0' })).toBe(
+      'The goal is a number above zero.',
+    );
+    expect(habitProblem({ ...habitForm(), name: 'Run', goal: '8' })).toBeNull();
   });
 });
 

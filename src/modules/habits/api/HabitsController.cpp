@@ -1,9 +1,9 @@
 /**
  * @file HabitsController.cpp
  * @brief The /api/v1/habits handlers: validation, the owner scope, the manual
- *        ticks, the days evaluated with the auto values of a series of the
- *        metrics catalog (docs/superpowers/specs/2026-10-14-habits-design.md,
- *        docs/superpowers/specs/2026-10-20-metric-sources-design.md).
+ *        ticks and the days evaluated from them
+ *        (docs/superpowers/specs/2026-10-14-habits-design.md). The only source a
+ *        habit takes is "manual"; a row that already stores another one keeps it.
  */
 
 #include "modules/habits/api/HabitsController.hpp"
@@ -17,7 +17,6 @@
 
 #include <nlohmann/json.hpp>
 
-#include "account/model/Role.hpp"
 #include "http/FieldChecks.hpp"
 #include "http/Guards.hpp"
 #include "http/HandlerSupport.hpp"
@@ -28,8 +27,6 @@
 #include "modules/habits/data/MoodRepository.hpp"
 #include "modules/habits/domain/Habits.hpp"
 #include "modules/habits/domain/Mood.hpp"
-#include "modules/metrics/data/Series.hpp"
-#include "modules/metrics/domain/Catalog.hpp"
 #include "modules/tasks/data/TaskRepository.hpp"
 #include "platform/security/Auth.hpp"
 #include "platform/utils/ErrorResponse.hpp"
@@ -54,10 +51,8 @@ constexpr int kMoodRangeMax = 366;
 constexpr int kTickBackMax = 366;
 /// The largest goal: a step count with room to spare.
 constexpr double kGoalMax = 1000000;
-/// The largest goal of a series in hours (sleep, time in bed).
-constexpr double kHoursGoalMax = 24;
-/// The largest goal of a money series: a balance in a currency of small units.
-constexpr double kMoneyGoalMax = 1e12;
+/// The largest goal of a habit that keeps a stored source: its unit is not known here.
+constexpr double kSourcedGoalMax = 1e12;
 
 const std::vector<std::string> kSchedules = {"daily", "weekly"};
 const std::vector<std::string> kDirections = {"at_least", "at_most"};
@@ -72,14 +67,11 @@ std::optional<std::string> zone_of(const HttpRequestPtr& req, const HabitsContro
     return tz;
 }
 
-/// A checked habit body and the series its source names (nullopt for manual).
-struct HabitInput {
-    HabitRepository::Input in;
-    std::optional<::Metrics::Ref> ref;
-};
-
-/// A habit body, checked; nullopt (answered) when bad.
-std::optional<HabitInput> habit_input(const json& body, const HabitsController::Callback& callback) {
+/// A habit body, checked; nullopt (answered) when bad. @p stored is the source the
+/// habit already has ("manual" on create): it and "manual" are the sources taken.
+std::optional<HabitRepository::Input> habit_input(const json& body,
+                                                  const std::string& stored,
+                                                  const HabitsController::Callback& callback) {
     Validation::Errors errs;
     Validation::require_string(errs, body, "name");
     Validation::require_string(errs, body, "schedule");
@@ -88,24 +80,17 @@ std::optional<HabitInput> habit_input(const json& body, const HabitsController::
     Validation::one_of(errs, body, "schedule", kSchedules);
     Validation::one_of(errs, body, "direction", kDirections);
     const std::string schedule = Validation::opt_string(body, "schedule").value_or("");
-    // "manual", a catalog id, or one of the five names of 1.33 (stored as its catalog id).
     std::string source = "manual";
-    std::optional<::Metrics::Ref> ref;
     if (body.contains("source") && !body["source"].is_null()) {
-        if (!body["source"].is_string()) {
-            errs.add("source", "invalid", "manual or an id of GET /api/v1/metrics");
-        } else {
+        if (body["source"].is_string() && (body["source"] == "manual" || body["source"] == stored)) {
             source = body["source"].get<std::string>();
-            ref = ::Habits::source_of(source);
-            if (source != "manual" && !ref) {
-                errs.add("source", "invalid", "manual or an id of GET /api/v1/metrics");
-            }
+        } else {
+            errs.add("source", "invalid", "manual, or the source the habit already has");
         }
     }
-    // A workout of 1.33 is any finished session: its goal is dropped, as it was then.
-    const bool legacy_workout = source == "workout";
+    const bool manual = source == "manual";
     const std::string direction = Validation::opt_string(body, "direction").value_or("at_least");
-    if (!ref && direction == "at_most") {
+    if (manual && direction == "at_most") {
         errs.add("direction", "not_allowed", "only a habit with a source compares at most");
     }
     const auto per_week = opt_int(body, "per_week");
@@ -116,28 +101,17 @@ std::optional<HabitInput> habit_input(const json& body, const HabitsController::
         errs.add("per_week", "not_allowed", "only a weekly habit takes per_week");
     }
     std::optional<double> goal;
-    const bool has_goal = body.contains("goal") && !body["goal"].is_null();
-    if (has_goal) {
-        // The goal is in the series' unit: hours for sleep, the currency for money.
-        double max = kGoalMax;
-        if (ref && ref->def->unit == "h") {
-            max = kHoursGoalMax;
-        } else if (ref && (ref->def->gate == ::Metrics::Gate::Money || ref->def->gate == ::Metrics::Gate::Practice)) {
-            max = kMoneyGoalMax;
-        }
+    if (body.contains("goal") && !body["goal"].is_null()) {
+        const double max = manual ? kGoalMax : kSourcedGoalMax;
         if (!body["goal"].is_number() || !(body["goal"].get<double>() > 0) || body["goal"].get<double>() > max) {
             errs.add("goal", "invalid", "a goal is a number above 0, at most " + json(max).dump());
         } else {
             goal = body["goal"].get<double>();
         }
     }
-    if (ref && !ref->def->presence && !has_goal && !legacy_workout) {
-        // A sum or an average is there every day: without a goal it would tick nothing.
-        errs.add("goal", "missing", "this source needs a goal to compare the day with");
-    }
     std::optional<double> target;
     if (body.contains("target") && !body["target"].is_null()) {
-        if (ref) {
+        if (!manual) {
             errs.add("target", "not_allowed", "only a habit ticked by hand takes a daily target");
         } else if (!body["target"].is_number() || !(body["target"].get<double>() > 0) ||
                    body["target"].get<double>() > kGoalMax) {
@@ -150,58 +124,14 @@ std::optional<HabitInput> habit_input(const json& body, const HabitsController::
         callback(Validation::response_400(errs));
         return std::nullopt;
     }
-    if (legacy_workout) {
-        goal.reset();
-    }
-    return HabitInput{HabitRepository::Input{body["name"].get<std::string>(),
-                                             schedule,
-                                             schedule == "weekly" ? per_week : std::nullopt,
-                                             goal,
-                                             Validation::opt_string(body, "unit").value_or(""),
-                                             ref ? ::Metrics::canonical(*ref) : std::string("manual"),
-                                             target,
-                                             direction},
-                      ref};
-}
-
-/**
- * Whether @p ref names a series that is @p owner's: a habit of theirs ticked by hand
- * and not the habit @p self itself, a currency of their money accounts, a category of
- * theirs. False (answered 400 on source) when not. The module switches, the
- * permission and the Mi link are not asked here: a habit on a series the caller
- * cannot read now shows no_data, it is not refused.
- */
-bool source_is_yours(const std::string& owner,
-                     const std::optional<::Metrics::Ref>& ref,
-                     const std::string& self,
-                     const HabitsController::Callback& callback) {
-    if (!ref) {
-        return true;
-    }
-    Validation::Errors errs;
-    if (ref->def->param == ::Metrics::Param::Habit) {
-        const auto habit = HabitRepository().get(owner, ref->habit_id);
-        if (ref->habit_id == self) {
-            errs.add("source", "self", "a habit cannot read its own ticks");
-        } else if (!habit) {
-            errs.add("source", "not_yours", "no such habit of yours");
-        } else if ((*habit)["source"] != "manual") {
-            errs.add("source", "not_manual", "only a habit ticked by hand can be a source");
-        }
-    } else {
-        // Every gate open: only the parameters are asked (Repositories::Metrics::available).
-        Repositories::Metrics::Access all;
-        all.fitness = all.mi_read = all.workout = all.food = all.habits = all.tasks = all.money = all.practice = true;
-        all.xiaomi_id = "-";
-        if (Repositories::Metrics::available(owner, *ref, all) == Repositories::Metrics::Why::NotYours) {
-            errs.add("source", "not_yours", "the currency or the category is not one of yours");
-        }
-    }
-    if (errs.any()) {
-        callback(Validation::response_400(errs));
-        return false;
-    }
-    return true;
+    return HabitRepository::Input{body["name"].get<std::string>(),
+                                  schedule,
+                                  schedule == "weekly" ? per_week : std::nullopt,
+                                  goal,
+                                  Validation::opt_string(body, "unit").value_or(""),
+                                  source,
+                                  target,
+                                  direction};
 }
 
 /// The day of a tick, checked against today in the caller's zone; false (answered) when bad.
@@ -243,15 +173,12 @@ void HabitsController::create(const HttpRequestPtr& req, Callback&& callback) {
     if (!parse_object(req, body, callback)) {
         return;
     }
-    const auto in = habit_input(body, callback);
+    const auto in = habit_input(body, "manual", callback);
     if (!in) {
         return;
     }
     with_repo_errors(callback, "habits.create", [&] {
-        if (!source_is_yours(owner, in->ref, "", callback)) {
-            return;
-        }
-        callback(Response::created(json{{"data", HabitRepository().create(owner, in->in)}}));
+        callback(Response::created(json{{"data", HabitRepository().create(owner, *in)}}));
     });
 }
 
@@ -264,16 +191,15 @@ void HabitsController::update(const HttpRequestPtr& req, Callback&& callback, co
     if (!parse_object(req, body, callback)) {
         return;
     }
-    const auto in = habit_input(body, callback);
-    if (!in) {
-        return;
-    }
     with_repo_errors(callback, "habits.update", [&] {
-        // The id as the catalog keeps a habit's (lower case), so an upper-case path still meets itself.
-        if (!source_is_yours(owner, in->ref, ::Metrics::detail::lower(id), callback)) {
+        // A habit that is not the caller's has no stored source; replace() then answers 404.
+        const auto current = HabitRepository().get(owner, id);
+        const auto in =
+            habit_input(body, current ? (*current)["source"].get<std::string>() : std::string("manual"), callback);
+        if (!in) {
             return;
         }
-        callback(Response::ok(json{{"data", HabitRepository().replace(owner, id, in->in)}}));
+        callback(Response::ok(json{{"data", HabitRepository().replace(owner, id, *in)}}));
     });
 }
 
@@ -322,18 +248,14 @@ void HabitsController::days(const HttpRequestPtr& req, Callback&& callback) {
         callback(ErrorResponse::bad_request("invalid_query", "at most 62 days at a time"));
         return;
     }
-    const bool fitness_read = Security::Auth::require_permission(req, Domain::Permission::kFitnessRead) == nullptr;
     with_repo_errors(callback, "habits.days", [&] {
         const auto tz = zone_of(req, callback);
         if (!tz) {
             return;
         }
         const std::string today = HabitRepository().today(*tz);
-        const auto access =
-            Repositories::Metrics::access_of(owner, fitness_read ? Domain::Permission::kFitnessRead : 0U);
         json out = json::array();
-        for (const auto& e :
-             Repositories::Habits::evaluate(owner, a, b, ::Habits::day_of(today), *tz, access, /*history=*/true)) {
+        for (const auto& e : Repositories::Habits::evaluate(owner, a, b, ::Habits::day_of(today))) {
             json row = e.habit;
             json list = json::array();
             for (const auto& [day, s] : e.days) {

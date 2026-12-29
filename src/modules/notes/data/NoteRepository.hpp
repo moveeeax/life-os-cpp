@@ -3,7 +3,7 @@
  * @brief The owner's notes: Markdown with the fields of a tarassov.me post
  *        (slug, title, summary, body, topic, tags, status), linked to a project
  *        or course, to the task a note was made from and to a deal of the
- *        practice, and the day a note is about (optional; the list sorts by it
+ *        freelance, and the day a note is about (optional; the list sorts by it
  *        when set, else by the day the note was made, and filters on it).
  */
 

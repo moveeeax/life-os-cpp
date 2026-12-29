@@ -7,29 +7,8 @@ import type { Habit, HabitDays, HabitInput, MoodCheckin, MoodInput, MoodTag } fr
 
 export type * from './types';
 
-/** "manual" or a catalog id of GET /api/v1/metrics ("fitness:steps", "food:kcal"). */
+/** "manual", or a metric source stored before 2.0.0, which is not read for now. */
 export type Source = Habit['source'];
-
-/**
- * What the form knows of a source from the catalog: its unit, and whether a day
- * with any value counts by itself (a weigh-in, a session), so a goal is optional.
- */
-export interface SourceInfo {
-  unit: string;
-  presence: boolean;
-}
-
-// The section a source's ticks come from, as the row's subline names it.
-const FROM: Record<string, string> = {
-  fitness: 'Mi',
-  food: 'Food',
-  habits: 'Habits',
-  tape: 'Tape',
-  workout: 'Training',
-  tasks: 'Tasks',
-  money: 'Money',
-  practice: 'Practice',
-};
 
 const n0 = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 const n1 = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
@@ -43,14 +22,10 @@ export function scheduleWords(h: Pick<Habit, 'schedule' | 'per_week'>): string {
   return `${n} times a week`;
 }
 
-/** The line under a habit's name: where its ticks come from and how often. */
-export function subline(
-  h: Pick<Habit, 'schedule' | 'per_week' | 'source'> & { no_data?: boolean },
-) {
+/** The line under a habit's name: how often, and that a stored source gives no data. */
+export function subline(h: Pick<Habit, 'schedule' | 'per_week'> & { no_data?: boolean }): string {
   const when = scheduleWords(h);
-  if (h.source === 'manual') return when;
-  const from = FROM[h.source.split(':')[0]] ?? 'its source';
-  return h.no_data ? `no data from ${from} · ${when}` : `from ${from} · ${when}`;
+  return h.no_data ? `no data, tick by hand · ${when}` : when;
 }
 
 /** A line cut into runs, the digits apart: "4 times a week" → "4" (num), " times a week". */
@@ -216,18 +191,17 @@ export function habitForm(h?: Habit): HabitForm {
 }
 
 /**
- * The body of the habit form (pinned by habits.test.ts): the source as its catalog id, with
- * its direction and the catalog's unit; an empty goal is sent as none (a presence source
- * counts any record of the day); only a habit by hand takes a target.
+ * The body of the habit form (pinned by habits.test.ts): an empty goal is sent as none,
+ * only a habit by hand takes a target, and a stored source goes back unchanged.
  */
-export function habitBody(f: HabitForm, info?: SourceInfo): HabitInput {
+export function habitBody(f: HabitForm): HabitInput {
   const manual = f.source === 'manual';
   return {
     name: f.name.trim(),
     schedule: f.schedule,
     per_week: f.schedule === 'weekly' ? Number(f.per_week) : null,
     goal: f.goal.trim() === '' ? null : Number(f.goal.replace(',', '.')),
-    unit: manual ? f.unit.trim() : (info?.unit ?? f.unit),
+    unit: f.unit.trim(),
     source: f.source,
     target: manual && f.target.trim() !== '' ? Number(f.target) : null,
     // Only a habit with a source compares at most.
@@ -235,21 +209,12 @@ export function habitBody(f: HabitForm, info?: SourceInfo): HabitInput {
   };
 }
 
-/**
- * What is wrong with the form before it is sent, or null. A source that is not presence (a
- * sum or an average) needs a goal; without the catalog loaded the API is left to say so.
- */
-export function habitProblem(f: HabitForm, info?: SourceInfo): string | null {
+/** What is wrong with the form before it is sent, or null. */
+export function habitProblem(f: HabitForm): string | null {
   if (f.name.trim() === '') return 'Give the habit a name.';
-  if (f.source !== 'manual' && info && !info.presence && f.goal.trim() === '') {
-    return 'This source needs a goal to compare the day with.';
-  }
   if (f.goal.trim() !== '') {
     const g = Number(f.goal.replace(',', '.'));
     if (!Number.isFinite(g) || g <= 0) return 'The goal is a number above zero.';
-    if ((f.source === 'fitness:sleep' || info?.unit === 'h') && g > 24) {
-      return 'A goal in hours is at most 24.';
-    }
   }
   if (f.source === 'manual' && f.target.trim() !== '') {
     const t = Number(f.target);

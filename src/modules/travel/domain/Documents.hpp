@@ -8,7 +8,7 @@
  *        neither warns. Other documents are not checked.
  *
  *        Without a trip, expiring() lists the documents that run out within a
- *        number of days of today, for the Now screen: a renewal takes weeks.
+ *        number of days of today: a renewal takes weeks.
  */
 
 #pragma once

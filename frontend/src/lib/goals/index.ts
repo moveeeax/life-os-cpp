@@ -106,14 +106,6 @@ export function goalChart(
   return [head, ...points.filter((p) => p.date > g.start_date)];
 }
 
-/** The date of the newest day the source gave, or null. */
-export function lastSourceDate(points: readonly Pick<GoalPoint, 'date' | 'from'>[]): string | null {
-  let last: string | null = null;
-  for (const p of points)
-    if (p.from === 'source' && (last === null || p.date > last)) last = p.date;
-  return last;
-}
-
 export interface AxisLabel {
   x: number;
   text: string;

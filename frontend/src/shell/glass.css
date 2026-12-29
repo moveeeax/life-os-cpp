@@ -55,9 +55,6 @@
   background: rgba(8, 10, 24, 0.38);
   transition: background 0.4s;
 }
-.glass[data-open] .g-shade {
-  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, 0.35) 100%);
-}
 
 /* The bar: the pill nav centred, the account on the right. */
 .g-bar {
@@ -262,32 +259,4 @@
       transform: translateY(6px);
     }
   }
-}
-
-/* Now kept under every tab (a wide screen with Now on): the section opens in
-   the middle, above the
-   corners row, and scrolls inside; the picture is only lightly dimmed. */
-.glass[data-keep] .g-shade {
-  background: rgba(8, 10, 24, 0.18);
-}
-.glass[data-keep][data-open] .g-main {
-  min-height: 0;
-}
-.glass[data-keep] .g-page {
-  inset: 0 200px 150px 230px;
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    transparent var(--g-top),
-    #000 calc(var(--g-top) + 16px),
-    #000 calc(100% - 24px),
-    transparent
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    transparent var(--g-top),
-    #000 calc(var(--g-top) + 16px),
-    #000 calc(100% - 24px),
-    transparent
-  );
-  padding-bottom: 32px;
 }

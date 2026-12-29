@@ -157,7 +157,7 @@ export function parseField(value: string, lo: number, hi: number): number | null
   return n >= lo && n <= hi ? n : NaN;
 }
 
-// Limits of PUT /api/v1/workout/routines/{id} (docs/openapi.yaml, RoutineInput).
+// Limits of PUT /api/v1/health/workout/routines/{id} (docs/openapi.yaml, RoutineInput).
 export const LIMITS = {
   name: 120,
   note: 2000,

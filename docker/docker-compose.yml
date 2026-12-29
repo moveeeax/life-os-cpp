@@ -78,10 +78,9 @@ services:
       TASKS_ENABLED: ${TASKS_ENABLED:-false}
       GOALS_ENABLED: ${GOALS_ENABLED:-false}
       TRAVEL_ENABLED: ${TRAVEL_ENABLED:-false}
-      TRAVEL_DOCUMENTS_WARN_DAYS: ${TRAVEL_DOCUMENTS_WARN_DAYS:-180}
       HABITS_ENABLED: ${HABITS_ENABLED:-false}
       NOTES_ENABLED: ${NOTES_ENABLED:-false}
-      PRACTICE_ENABLED: ${PRACTICE_ENABLED:-false}
+      FREELANCE_ENABLED: ${FREELANCE_ENABLED:-false}
       MEDICAL_ENABLED: ${MEDICAL_ENABLED:-false}
       # github module: the switch, the OAuth App and the seal key of the users' tokens.
       GITHUB_ENABLED: ${GITHUB_ENABLED:-false}
@@ -90,7 +89,6 @@ services:
       GITHUB_REDIRECT_URL: ${GITHUB_REDIRECT_URL:-https://life-os.tarassov.me/api/v1/github/oauth/callback}
       GITHUB_TOKEN_KEY: ${GITHUB_TOKEN_KEY:-}
       REGISTRATION_OPEN: ${REGISTRATION_OPEN:-true}
-      NOW_ENABLED: ${NOW_ENABLED:-false}
       # Rate limiting, idempotency and CSRF: the defaults are the values of
       # config/config.json, so an unset variable changes nothing; the chart
       # sets the same envs in prod (scripts/check-config-sync.sh compares).
@@ -270,10 +268,9 @@ services:
       TASKS_ENABLED: ${TASKS_ENABLED:-false}
       GOALS_ENABLED: ${GOALS_ENABLED:-false}
       TRAVEL_ENABLED: ${TRAVEL_ENABLED:-false}
-      TRAVEL_DOCUMENTS_WARN_DAYS: ${TRAVEL_DOCUMENTS_WARN_DAYS:-180}
       HABITS_ENABLED: ${HABITS_ENABLED:-false}
       NOTES_ENABLED: ${NOTES_ENABLED:-false}
-      PRACTICE_ENABLED: ${PRACTICE_ENABLED:-false}
+      FREELANCE_ENABLED: ${FREELANCE_ENABLED:-false}
       MEDICAL_ENABLED: ${MEDICAL_ENABLED:-false}
       # github module: the switch, the OAuth App and the seal key of the users' tokens.
       GITHUB_ENABLED: ${GITHUB_ENABLED:-false}
@@ -282,7 +279,6 @@ services:
       GITHUB_REDIRECT_URL: ${GITHUB_REDIRECT_URL:-https://life-os.tarassov.me/api/v1/github/oauth/callback}
       GITHUB_TOKEN_KEY: ${GITHUB_TOKEN_KEY:-}
       REGISTRATION_OPEN: ${REGISTRATION_OPEN:-true}
-      NOW_ENABLED: ${NOW_ENABLED:-false}
       WORKER_ID: ${WORKER_ID:-worker-1}
       # Every job type this binary registers a handler for, as docs/CONFIG.md
       # lists them. The demo
@@ -290,16 +286,16 @@ services:
       # testing — opt them in explicitly when you want them, e.g.:
       #   WORKER_TYPES=account_email,echo,slow,fail
       # (The API job tests drain Redis directly and do NOT rely on this list.)
-      WORKER_TYPES: ${WORKER_TYPES:-account_email,email.send,webhook.deliver,fitness_sync,leetcode_sync,food_parse,money_rates,money_parse,money_advisor,tasks_parse,unified_parse,now_media_sweep,files_sweep,github_sync}
+      WORKER_TYPES: ${WORKER_TYPES:-account_email,email.send,webhook.deliver,fitness_sync,leetcode_sync,food_parse,money_rates,money_parse,money_advisor,tasks_parse,media_sweep,files_sweep,github_sync}
       WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-2}
-      WORKER_PRIORITY_TYPES: ${WORKER_PRIORITY_TYPES:-food_parse,money_parse,tasks_parse,unified_parse}
+      WORKER_PRIORITY_TYPES: ${WORKER_PRIORITY_TYPES:-food_parse,money_parse,tasks_parse}
       WORKER_HEALTH_PORT: ${WORKER_HEALTH_PORT:-9091}
       WORKER_BRPOP_TIMEOUT: ${WORKER_BRPOP_TIMEOUT:-5}
       OTLP_ENDPOINT: ${OTLP_ENDPOINT:-}
       SERVICE_NAME: ${SERVICE_NAME:-}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       CONFIG_FILE: ${CONFIG_FILE:-config/worker.json}
-      # The pending-upload sweep (now_media_sweep) deletes objects: the same
+      # The pending-upload sweep (media_sweep) deletes objects: the same
       # bucket and credentials as the app.
       S3_ENDPOINT: ${S3_ENDPOINT:-}
       S3_REGION: ${S3_REGION:-}

@@ -64,7 +64,7 @@ export function AdminDashboardPage() {
             <CardHeader>
               <ImageIcon className="h-6 w-6 mb-2 text-muted-foreground" />
               <CardTitle>Library</CardTitle>
-              <CardDescription>Wallpapers behind every screen and focus sounds.</CardDescription>
+              <CardDescription>Wallpapers behind every screen and sounds.</CardDescription>
             </CardHeader>
           </Card>
         </Link>

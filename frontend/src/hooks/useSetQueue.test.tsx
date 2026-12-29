@@ -105,14 +105,14 @@ describe('useSetQueue', () => {
     expect(result.current.queue.map((q) => q.id)).toEqual(['a', 'b']);
     // Only the first is out while it is in flight.
     expect(putJson).toHaveBeenCalledTimes(1);
-    expect(putJson.mock.calls[0][0]).toBe('/api/v1/workout/sets/a');
+    expect(putJson.mock.calls[0][0]).toBe('/api/v1/health/workout/sets/a');
 
     await act(async () => {
       first.resolve({ data: savedSet('a', 1) });
       await first.promise;
     });
     await waitFor(() => expect(putJson).toHaveBeenCalledTimes(2));
-    expect(putJson.mock.calls[1][0]).toBe('/api/v1/workout/sets/b');
+    expect(putJson.mock.calls[1][0]).toBe('/api/v1/health/workout/sets/b');
     await waitFor(() => expect(result.current.queue).toEqual([]));
     expect(stored()).toEqual([]);
 
@@ -215,7 +215,7 @@ describe('useSetQueue', () => {
       first.resolve({ data: savedSet('a', 1) });
       await first.promise;
     });
-    await waitFor(() => expect(deleteJson).toHaveBeenCalledWith('/api/v1/workout/sets/a'));
+    await waitFor(() => expect(deleteJson).toHaveBeenCalledWith('/api/v1/health/workout/sets/a'));
     const cached = qc.getQueryData<WorkoutSession>(qk.workout.session(SESSION));
     expect(cached?.exercises[0].sets).toEqual([]);
   });

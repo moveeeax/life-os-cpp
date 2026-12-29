@@ -317,6 +317,7 @@ public:
         "travel_settings",
         "travel_documents",
         "now_settings",
+        "user_preferences",
         "day_note",
         "mood_checkins",
         "tape_measurements",

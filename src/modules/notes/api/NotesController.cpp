@@ -2,7 +2,7 @@
  * @file NotesController.cpp
  * @brief Notes: a slug made from the title when none is given (kept unique per
  *        owner), tags as a list (no commas: tarassov.me stores them joined), a
- *        project, course, task or practice deal link of the caller only, an
+ *        project, course, task or freelance deal link of the caller only, an
  *        optional day the note is about (the list filters on it with from and
  *        to); private for now.
  */
@@ -25,9 +25,9 @@
 #include "http/LinkChecks.hpp"
 #include "http/RequestUtils.hpp"
 #include "http/Validation.hpp"
+#include "modules/freelance/data/DealRepository.hpp"
 #include "modules/notes/data/NoteRepository.hpp"
 #include "modules/notes/domain/Slug.hpp"
-#include "modules/practice/data/DealRepository.hpp"
 #include "modules/tasks/data/ProjectRepository.hpp"
 #include "modules/tasks/data/TaskRepository.hpp"
 #include "platform/utils/ErrorResponse.hpp"

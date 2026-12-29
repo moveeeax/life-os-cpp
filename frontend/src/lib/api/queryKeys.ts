@@ -37,8 +37,6 @@ export const qk = {
   },
   /** The owner's Telegram link (admin). */
   telegram: () => ['telegram'] as const,
-  /** The Telegram chats waiting for an answer (Now's widget and mode card). */
-  telegramWaiting: () => ['telegram', 'waiting'] as const,
   calendar: () => ['calendar'] as const,
   /** Workout section. Lists are keyed under a prefix so one write invalidates every variant. */
   workout: {
@@ -123,26 +121,15 @@ export const qk = {
     one: (id: string) => ['notes', 'one', id] as const,
     enabled: () => ['notes-enabled'] as const,
   },
-  now: {
-    all: () => ['now'] as const,
-    days: () => ['now', 'today'] as const,
-    today: (date: string, tz: string) => ['now', 'today', date, tz] as const,
-    day: (date: string, tz: string) => ['now', 'day', date, tz] as const,
-    /** Every ribbon day (GET /now/day, which also asks Google for the calendar). */
-    ribbon: () => ['now', 'day'] as const,
+  /** The shared library of wallpapers and sounds, and the caller's pick. */
+  media: {
     /** Every device's wallpaper list. */
-    wallpaperLists: () => ['now', 'wallpapers'] as const,
-    /** One unit of the arrival currency in the view currency (the trip mode card). */
-    arrivalRate: (from: string, to: string, date: string) =>
-      ['now', 'mode-rate', from, to, date] as const,
-    wallpapers: (device: string) => ['now', 'wallpapers', device] as const,
-    adminWallpapers: () => ['now', 'admin-wallpapers'] as const,
-    sounds: () => ['now', 'sounds'] as const,
-    settings: () => ['now', 'settings'] as const,
-    weather: () => ['now', 'weather'] as const,
-    adminSounds: () => ['now', 'admin-sounds'] as const,
-    /** Whether the module answers at all (it is 404 while switched off). */
-    enabled: () => ['now-enabled'] as const,
+    wallpaperLists: () => ['media', 'wallpapers'] as const,
+    wallpapers: (device: string) => ['media', 'wallpapers', device] as const,
+    adminWallpapers: () => ['media', 'admin-wallpapers'] as const,
+    sounds: () => ['media', 'sounds'] as const,
+    adminSounds: () => ['media', 'admin-sounds'] as const,
+    preferences: () => ['media', 'preferences'] as const,
   },
   /** Travel section. */
   travel: {
@@ -159,17 +146,17 @@ export const qk = {
     /** Outside ['travel'], so a write in travel does not re-run the probe. */
     enabled: () => ['travel-enabled'] as const,
   },
-  /** Practice section: the freelance practice. */
-  practice: {
-    all: () => ['practice'] as const,
-    clients: () => ['practice', 'clients'] as const,
-    deals: () => ['practice', 'deals'] as const,
-    deal: (id: string) => ['practice', 'deal', id] as const,
-    entries: (filter: string) => ['practice', 'entries', filter] as const,
-    months: (year: number) => ['practice', 'months', year] as const,
-    month: (month: string) => ['practice', 'month', month] as const,
-    /** Outside ['practice'], so a write in practice does not re-run the probe. */
-    enabled: () => ['practice-enabled'] as const,
+  /** Freelance section. */
+  freelance: {
+    all: () => ['freelance'] as const,
+    clients: () => ['freelance', 'clients'] as const,
+    deals: () => ['freelance', 'deals'] as const,
+    deal: (id: string) => ['freelance', 'deal', id] as const,
+    entries: (filter: string) => ['freelance', 'entries', filter] as const,
+    months: (year: number) => ['freelance', 'months', year] as const,
+    month: (month: string) => ['freelance', 'month', month] as const,
+    /** Outside ['freelance'], so a write there does not re-run the probe. */
+    enabled: () => ['freelance-enabled'] as const,
   },
   /** The medical archive (the Records tabs of Body). */
   medical: {
@@ -205,10 +192,6 @@ export const qk = {
     mood: (from: string, to: string) => ['habits', 'mood', from, to] as const,
     /** Whether the module answers at all (it is 404 while switched off). */
     enabled: () => ['habits-enabled'] as const,
-  },
-  /** The catalog of daily series a goal or a habit can follow. */
-  metrics: {
-    all: () => ['metrics'] as const,
   },
   goals: {
     all: () => ['goals'] as const,
@@ -262,15 +245,3 @@ export const qk = {
     },
   },
 } as const;
-
-/**
- * What a write in another section refreshes on Now. Now stays mounted under
- * every tab, so a write must not refetch the whole ['now'] prefix (settings,
- * weather, sounds, wallpapers and the Google-backed ribbon day).
- *
- * NOW_DIGEST: the /today digest only (habits, goals, food, money, travel, health).
- */
-export const NOW_DIGEST = [qk.now.days()] as const;
-
-/** NOW_RIBBON: the digest and the ribbon day, for writes that move timed tasks, workouts or focus. */
-export const NOW_RIBBON = [qk.now.days(), qk.now.ribbon()] as const;

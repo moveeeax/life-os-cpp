@@ -4,19 +4,10 @@ import { useErrorToast } from '@/hooks/useErrorToast';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 
 import { useAddMilestone, useAddSection, usePutCheckin, useSaveGoal } from '@/hooks/useGoals';
-import { useMetrics } from '@/hooks/useMetrics';
 import { useCreateTask, useUpdateTask } from '@/hooks/useTasks';
 import { parseAmount } from '@/lib/amounts';
 import { daysBetween, formatDay } from '@/lib/dates';
-import {
-  axisLabels,
-  formatValue,
-  goalChart,
-  lastSourceDate,
-  shelf,
-  type GoalDetail,
-} from '@/lib/goals';
-import { entryOf, WHY_NOTE } from '@/lib/metrics';
+import { axisLabels, formatValue, goalChart, shelf, type GoalDetail } from '@/lib/goals';
 import { dueLabel, type Task } from '@/lib/tasks';
 import { cn } from '@/lib/utils';
 import { Meter, Num } from '@/shell/kit';
@@ -66,11 +57,7 @@ function NumberChart({ goal, today }: { goal: GoalDetail; today: string }) {
       viewBox={`0 0 ${W} ${H}`}
       className="h-auto w-full"
       role="img"
-      aria-label={
-        goal.source
-          ? 'The source and check-ins against the even pace'
-          : 'Check-ins against the even pace'
-      }
+      aria-label={'Check-ins against the even pace'}
     >
       {[from, (from + to) / 2, to].map((v) => (
         <g key={v}>
@@ -160,32 +147,15 @@ function NumberChart({ goal, today }: { goal: GoalDetail; today: string }) {
   );
 }
 
-/** Where a sourced goal's numbers come from: "from Weight, last 19 Oct", or why there are none. */
+/** A goal that follows a data source: the source gives no data for now. */
 function SourceLine({ goal }: { goal: GoalDetail }) {
-  const metrics = useMetrics(goal.source !== null);
   if (!goal.source) return null;
-  const label = entryOf(metrics.data, goal.source)?.label ?? goal.source;
-  if (goal.source_why) return <p className="k-sub">{WHY_NOTE[goal.source_why]}</p>;
-  const last = lastSourceDate(goal.points ?? []);
-  return (
-    <p className="k-sub">
-      from {label}
-      {last ? (
-        <>
-          , last <span data-num-ok>{shortDate(last)}</span>
-        </>
-      ) : (
-        ', no days yet'
-      )}
-    </p>
-  );
+  return <p className="k-sub">The data source is not read for now, only check-ins count.</p>;
 }
 
 export function NumberPart({ goal, today }: { goal: GoalDetail; today: string }) {
   const [value, setValue] = useState('');
   const [date, setDate] = useState(today);
-  // A sourced goal keeps the check-in form folded: its numbers come by themselves.
-  const [byHand, setByHand] = useState(goal.source === null);
   const put = usePutCheckin(goal.id, () => setValue(''));
   // A check-in may be negative, like the goal's own start and target.
   const v = parseAmount(value, { signed: true });
@@ -197,38 +167,30 @@ export function NumberPart({ goal, today }: { goal: GoalDetail; today: string })
     <div className="grid gap-3">
       <SourceLine goal={goal} />
       <NumberChart goal={goal} today={today} />
-      {byHand ? (
-        <form onSubmit={submit} className="k-inline-form">
-          <input
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            inputMode="decimal"
-            placeholder={goal.unit || 'value'}
-            aria-label="Value"
-            className={compactInput}
-          />
-          <input
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            aria-label="Date"
-            className={compactInput}
-          />
-          <button
-            type="submit"
-            disabled={put.isPending}
-            className="h-9 rounded-lg bg-brand-500 px-4 text-theme-sm font-medium text-white disabled:opacity-50"
-          >
-            Check in
-          </button>
-        </form>
-      ) : (
-        <div>
-          <button type="button" onClick={() => setByHand(true)} className={ghost}>
-            Add by hand
-          </button>
-        </div>
-      )}
+      <form onSubmit={submit} className="k-inline-form">
+        <input
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          inputMode="decimal"
+          placeholder={goal.unit || 'value'}
+          aria-label="Value"
+          className={compactInput}
+        />
+        <input
+          type="date"
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+          aria-label="Date"
+          className={compactInput}
+        />
+        <button
+          type="submit"
+          disabled={put.isPending}
+          className="h-9 rounded-lg bg-brand-500 px-4 text-theme-sm font-medium text-white disabled:opacity-50"
+        >
+          Check in
+        </button>
+      </form>
       {put.error && (
         <p role="alert" className="text-theme-sm k-error-text">
           {put.error}

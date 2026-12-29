@@ -1,6 +1,6 @@
 /**
  * @file test_medical_api.cpp
- * @brief /api/v1/medical: the module switch, the owner scope on every id and
+ * @brief /api/v1/health/medical: the module switch, the owner scope on every id and
  *        every reference, a person kept while something is on file, the
  *        record and medication filters, and the tasks of a follow-up date and
  *        of a medication end (created once, then the same one), and one
@@ -101,21 +101,29 @@ protected:
             Post,
             json{{"name", name}, {"relation", "me"}},
             [&](auto req, auto cb) { c.createPerson(req, std::move(cb)); },
-            "/api/v1/medical/people");
+            "/api/v1/health/medical/people");
         EXPECT_EQ(r->statusCode(), k201Created) << std::string(r->body());
         return body_of(r)["data"];
     }
 
     json visit(const char* who, const json& body) {
         auto r = call(
-            who, Post, body, [&](auto req, auto cb) { c.createVisit(req, std::move(cb)); }, "/api/v1/medical/visits");
+            who,
+            Post,
+            body,
+            [&](auto req, auto cb) { c.createVisit(req, std::move(cb)); },
+            "/api/v1/health/medical/visits");
         EXPECT_EQ(r->statusCode(), k201Created) << std::string(r->body());
         return body_of(r)["data"];
     }
 
     json record(const char* who, const json& body) {
         auto r = call(
-            who, Post, body, [&](auto req, auto cb) { c.createRecord(req, std::move(cb)); }, "/api/v1/medical/records");
+            who,
+            Post,
+            body,
+            [&](auto req, auto cb) { c.createRecord(req, std::move(cb)); },
+            "/api/v1/health/medical/records");
         EXPECT_EQ(r->statusCode(), k201Created) << std::string(r->body());
         return body_of(r)["data"];
     }
@@ -126,7 +134,7 @@ protected:
             Post,
             body,
             [&](auto req, auto cb) { c.createMedication(req, std::move(cb)); },
-            "/api/v1/medical/medications");
+            "/api/v1/health/medical/medications");
         EXPECT_EQ(r->statusCode(), k201Created) << std::string(r->body());
         return body_of(r)["data"];
     }
@@ -167,7 +175,7 @@ TEST_F(MedicalApiTest, PeopleAndProvidersBelongToTheirOwner) {
         Get,
         json::object(),
         [&](auto req, auto cb) { c.listPeople(req, std::move(cb)); },
-        "/api/v1/medical/people");
+        "/api/v1/health/medical/people");
     ASSERT_EQ(body_of(mine)["data"].size(), 1u);
     auto theirs = call(kBoris, Get, json::object(), [&](auto req, auto cb) { c.listPeople(req, std::move(cb)); });
     EXPECT_TRUE(body_of(theirs)["data"].empty());
@@ -184,7 +192,7 @@ TEST_F(MedicalApiTest, PeopleAndProvidersBelongToTheirOwner) {
         Post,
         json{{"kind", "doctor"}, {"name", "Dr. Lee"}, {"specialty", "GP"}, {"email", "lee@clinic.example"}},
         [&](auto req, auto cb) { c.createProvider(req, std::move(cb)); },
-        "/api/v1/medical/providers");
+        "/api/v1/health/medical/providers");
     ASSERT_EQ(doc->statusCode(), k201Created) << std::string(doc->body());
     auto bad =
         call(kAnna, Post, json{{"kind", "dentist"}, {"name", "X"}, {"email", "not-an-email"}}, [&](auto req, auto cb) {
@@ -234,7 +242,7 @@ TEST_F(MedicalApiTest, VisitsAndRecordsListNewestFirstAndFilter) {
         Get,
         json::object(),
         [&](auto req, auto cb) { c.listVisits(req, std::move(cb)); },
-        "/api/v1/medical/visits");
+        "/api/v1/health/medical/visits");
     ASSERT_EQ(body_of(all)["data"].size(), 2u);
     EXPECT_EQ(body_of(all)["data"][0]["reason"], "Cough");
     auto annas = call(kAnna,
@@ -265,7 +273,7 @@ TEST_F(MedicalApiTest, VisitsAndRecordsListNewestFirstAndFilter) {
                      Get,
                      json::object(),
                      [&](auto req, auto cb) { c.listRecords(req, std::move(cb)); },
-                     "/api/v1/medical/records",
+                     "/api/v1/health/medical/records",
                      {{"kind", "lab"}});
     ASSERT_EQ(body_of(labs)["data"].size(), 1u);
     EXPECT_EQ(body_of(labs)["data"][0]["title"], "Blood");
@@ -322,7 +330,7 @@ TEST_F(MedicalApiTest, MedicationsListTheCurrentOnesFirst) {
         Get,
         json::object(),
         [&](auto req, auto cb) { c.listMedications(req, std::move(cb)); },
-        "/api/v1/medical/medications");
+        "/api/v1/health/medical/medications");
     ASSERT_EQ(body_of(all)["data"].size(), 2u);
     EXPECT_EQ(body_of(all)["data"][0]["name"], "Vitamin D");
     auto current = call(kAnna,
@@ -353,7 +361,7 @@ TEST_F(MedicalApiTest, AFollowUpDateGetsOneTask) {
         Post,
         json::object(),
         [&](auto req, auto cb) { c.visitTask(req, std::move(cb), id); },
-        "/api/v1/medical/visits/{id}/task");
+        "/api/v1/health/medical/visits/{id}/task");
     ASSERT_EQ(first->statusCode(), k201Created) << std::string(first->body());
     const json task = body_of(first)["data"]["task"];
     EXPECT_EQ(task["due"], "2027-03-01");
@@ -365,7 +373,7 @@ TEST_F(MedicalApiTest, AFollowUpDateGetsOneTask) {
         Post,
         json::object(),
         [&](auto req, auto cb) { c.visitTask(req, std::move(cb), id); },
-        "/api/v1/medical/visits/{id}/task");
+        "/api/v1/health/medical/visits/{id}/task");
     ASSERT_EQ(again->statusCode(), k200OK);
     EXPECT_EQ(body_of(again)["data"]["task"]["id"], task["id"]);
     EXPECT_FALSE(body_of(again)["data"]["created"].get<bool>());
@@ -391,7 +399,7 @@ TEST_F(MedicalApiTest, AMedicationEndGetsOneTask) {
         Post,
         json::object(),
         [&](auto req, auto cb) { c.medicationTask(req, std::move(cb), id); },
-        "/api/v1/medical/medications/{id}/task");
+        "/api/v1/health/medical/medications/{id}/task");
     ASSERT_EQ(first->statusCode(), k201Created) << std::string(first->body());
     EXPECT_EQ(body_of(first)["data"]["task"]["due"], "2026-12-01");
     EXPECT_EQ(body_of(first)["data"]["medication"]["end_task_id"], body_of(first)["data"]["task"]["id"]);
@@ -434,17 +442,17 @@ TEST_F(MedicalApiTest, OneRowReadsLikeAnElementOfItsList) {
     };
     const std::vector<Kind> kinds = {
         {"visit",
-         "/api/v1/medical/visits/{id}",
+         "/api/v1/health/medical/visits/{id}",
          vid,
          [&](auto req, auto cb) { c.getVisit(req, std::move(cb), vid); },
          [&](auto req, auto cb) { c.listVisits(req, std::move(cb)); }},
         {"record",
-         "/api/v1/medical/records/{id}",
+         "/api/v1/health/medical/records/{id}",
          rid,
          [&](auto req, auto cb) { c.getRecord(req, std::move(cb), rid); },
          [&](auto req, auto cb) { c.listRecords(req, std::move(cb)); }},
         {"medication",
-         "/api/v1/medical/medications/{id}",
+         "/api/v1/health/medical/medications/{id}",
          mid,
          [&](auto req, auto cb) { c.getMedication(req, std::move(cb), mid); },
          [&](auto req, auto cb) { c.listMedications(req, std::move(cb)); }},

@@ -17,7 +17,7 @@ import type {
   Workout,
 } from '@/lib/health/types';
 
-const BASE = '/api/v1/fitness';
+const BASE = '/api/v1/health/metrics';
 
 /** Every row of a paged fitness route for a date range. */
 function fetchRows<T>(route: string, range: DateRange, signal?: AbortSignal): Promise<T[]> {
@@ -90,7 +90,6 @@ export function useSyncRun(id: number | null) {
       const run = (await api.getJson<{ data: SyncRun }>(path)).data;
       if (isFinalStatus(run.status)) {
         void qc.invalidateQueries({ queryKey: qk.health.all() });
-        void qc.invalidateQueries({ queryKey: qk.now.days() });
       }
       return run;
     },

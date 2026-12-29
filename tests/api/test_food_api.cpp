@@ -123,23 +123,23 @@ protected:
     // in call* (tests/test_helpers.hpp expect_2xx_matches_schema).
     static const char* spec_path_of(Handler h) {
         static const std::pair<Handler, const char*> kPaths[] = {
-            {&Api::FoodController::getGoals, "/api/v1/food/goals"},
-            {&Api::FoodController::putGoals, "/api/v1/food/goals"},
-            {&Api::FoodController::listItems, "/api/v1/food/items"},
-            {&Api::FoodController::createItem, "/api/v1/food/items"},
-            {&Api::FoodController::itemFromOff, "/api/v1/food/items/from-off"},
-            {&Api::FoodController::recentItems, "/api/v1/food/recent"},
-            {&Api::FoodController::offSearch, "/api/v1/food/off/search"},
-            {&Api::FoodController::day, "/api/v1/food/day"},
-            {&Api::FoodController::week, "/api/v1/food/week"},
-            {&Api::FoodController::createEntry, "/api/v1/food/entries"},
-            {&Api::FoodController::createEntries, "/api/v1/food/entries/batch"},
-            {&Api::FoodController::parseStart, "/api/v1/food/parse"},
-            {&Api::FoodController::plan, "/api/v1/food/plan"},
-            {&Api::FoodController::putPlan, "/api/v1/food/plan"},
-            {&Api::FoodController::deletePlan, "/api/v1/food/plan"},
-            {&Api::FoodController::planTemplates, "/api/v1/food/plan/template"},
-            {&Api::FoodController::putPlanTemplate, "/api/v1/food/plan/template"},
+            {&Api::FoodController::getGoals, "/api/v1/health/nutrition/goals"},
+            {&Api::FoodController::putGoals, "/api/v1/health/nutrition/goals"},
+            {&Api::FoodController::listItems, "/api/v1/health/nutrition/items"},
+            {&Api::FoodController::createItem, "/api/v1/health/nutrition/items"},
+            {&Api::FoodController::itemFromOff, "/api/v1/health/nutrition/items/from-off"},
+            {&Api::FoodController::recentItems, "/api/v1/health/nutrition/recent"},
+            {&Api::FoodController::offSearch, "/api/v1/health/nutrition/off/search"},
+            {&Api::FoodController::day, "/api/v1/health/nutrition/day"},
+            {&Api::FoodController::week, "/api/v1/health/nutrition/week"},
+            {&Api::FoodController::createEntry, "/api/v1/health/nutrition/entries"},
+            {&Api::FoodController::createEntries, "/api/v1/health/nutrition/entries/batch"},
+            {&Api::FoodController::parseStart, "/api/v1/health/nutrition/parse"},
+            {&Api::FoodController::plan, "/api/v1/health/nutrition/plan"},
+            {&Api::FoodController::putPlan, "/api/v1/health/nutrition/plan"},
+            {&Api::FoodController::deletePlan, "/api/v1/health/nutrition/plan"},
+            {&Api::FoodController::planTemplates, "/api/v1/health/nutrition/plan/template"},
+            {&Api::FoodController::putPlanTemplate, "/api/v1/health/nutrition/plan/template"},
         };
         for (const auto& [handler, path] : kPaths)
             if (handler == h)
@@ -148,11 +148,11 @@ protected:
     }
     static const char* spec_path_of(IdHandler h) {
         static const std::pair<IdHandler, const char*> kPaths[] = {
-            {&Api::FoodController::updateItem, "/api/v1/food/items/{id}"},
-            {&Api::FoodController::deleteItem, "/api/v1/food/items/{id}"},
-            {&Api::FoodController::updateEntry, "/api/v1/food/entries/{id}"},
-            {&Api::FoodController::deleteEntry, "/api/v1/food/entries/{id}"},
-            {&Api::FoodController::parseStatus, "/api/v1/food/parse/{id}"},
+            {&Api::FoodController::updateItem, "/api/v1/health/nutrition/items/{id}"},
+            {&Api::FoodController::deleteItem, "/api/v1/health/nutrition/items/{id}"},
+            {&Api::FoodController::updateEntry, "/api/v1/health/nutrition/entries/{id}"},
+            {&Api::FoodController::deleteEntry, "/api/v1/health/nutrition/entries/{id}"},
+            {&Api::FoodController::parseStatus, "/api/v1/health/nutrition/parse/{id}"},
         };
         for (const auto& [handler, path] : kPaths)
             if (handler == h)

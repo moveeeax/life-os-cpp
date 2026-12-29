@@ -44,10 +44,10 @@ export function PrivacyPage() {
           <Section title="Google Calendar">
             <p>
               When you connect Google Calendar, Life OS asks Google for access to your calendar so
-              that your events appear on the Now page. It reads your events when a page needs them
-              and keeps no copy of your calendar. It creates, moves or deletes an event only when
-              you do it yourself. The access token is kept on the server, encrypted, and is deleted
-              and revoked at Google when you press Disconnect.
+              that it can read your events and change them at your request. It reads your events
+              only when you ask for them and keeps no copy of your calendar. It creates, moves or
+              deletes an event only when you do it yourself. The access token is kept on the server,
+              encrypted, and is deleted and revoked at Google when you press Disconnect.
             </p>
             <p>{LIMITED_USE}</p>
           </Section>

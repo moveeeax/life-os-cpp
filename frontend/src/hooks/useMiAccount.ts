@@ -12,7 +12,7 @@ import {
   type MiStatus,
 } from '@/lib/mi';
 
-const BASE = '/api/v1/fitness/account';
+const BASE = '/api/v1/health/metrics/account';
 
 /** How often the page asks whether the user has confirmed in Xiaomi. */
 export const LINK_POLL_MS = 3000;

@@ -5,10 +5,10 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useConfirmDelete } from '@/hooks/useConfirmDelete';
-import { useAdminSounds, useCreateSound, useDeleteSound, useSoundReady } from '@/hooks/useNow';
+import { useAdminSounds, useCreateSound, useDeleteSound, useSoundReady } from '@/hooks/useMedia';
 import { apiErrorMessage } from '@/lib/api/client';
-import type { AdminSound, SoundCreate } from '@/lib/now';
-import { checkAudio, putWithProgress } from '@/lib/now/upload';
+import type { AdminSound, SoundCreate } from '@/lib/media/types';
+import { checkAudio, putWithProgress } from '@/lib/media/upload';
 
 const MB = 1024 * 1024;
 
@@ -37,7 +37,7 @@ function minutes(seconds: number | null): string {
   return ` · ${m}:${String(s).padStart(2, '0')}`;
 }
 
-/** The focus sounds of the library: rain, cafe, quiet music, played in focus mode. */
+/** The sounds of the library: rain, cafe, quiet music; each user picks one on /account. */
 export function SoundsSection() {
   const list = useAdminSounds();
   const create = useCreateSound();
@@ -85,7 +85,7 @@ export function SoundsSection() {
       setFile(null);
       setTitle('');
       setInputKey((k) => k + 1);
-      setMessage('Uploaded. It is in the sound list of focus mode now.');
+      setMessage('Uploaded. Each user can pick it on their account page.');
     } catch (err) {
       setProgress(null);
       let cleaned = createdId === null;
@@ -114,9 +114,7 @@ export function SoundsSection() {
         <h2 id="library-sounds" className="text-2xl font-semibold">
           Sounds
         </h2>
-        <p className="text-sm text-muted-foreground">
-          Played in a loop in focus mode: rain, a cafe, quiet music without words.
-        </p>
+        <p className="text-sm text-muted-foreground">Rain, a cafe, quiet music without words.</p>
       </div>
       <Card>
         <CardHeader>
@@ -198,7 +196,7 @@ export function SoundsSection() {
         remove,
         () => ({
           title: 'Delete this sound?',
-          description: 'It goes from the bucket and from focus mode.',
+          description: 'It goes from the bucket and from every choice.',
         }),
         { closeOnSuccess: true },
       )}

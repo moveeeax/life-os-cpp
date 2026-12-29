@@ -14,7 +14,7 @@
 #include <nlohmann/json.hpp>
 
 #include "http/Validation.hpp"
-#include "modules/practice/data/DealRepository.hpp"
+#include "modules/freelance/data/DealRepository.hpp"
 #include "modules/tasks/data/ProjectRepository.hpp"
 #include "modules/tasks/data/TaskRepository.hpp"
 #include "modules/travel/data/TripRepository.hpp"
@@ -38,10 +38,10 @@ inline void owned(Validation::Errors& errs,
     }
 }
 
-/// A deal of the caller's practice.
+/// A deal of the caller's freelance.
 inline void deal(Validation::Errors& errs, const nlohmann::json& body, const std::string& owner) {
     owned(errs, body, "deal_id", "the deal is not yours", [&](const std::string& id) {
-        return Core::practice_enabled() && Repositories::Practice::DealRepository().client_of(owner, id).has_value();
+        return Core::freelance_enabled() && Repositories::Freelance::DealRepository().client_of(owner, id).has_value();
     });
 }
 

@@ -2,7 +2,7 @@
  "openapi": "3.1.0",
  "info": {
   "title": "life-os-cpp API",
-  "description": "The REST API of Life OS, a C++20 service on Drogon with Postgres and\nRedis. Four families of routes: the probes and infrastructure (`/healthz`,\n`/ready`, `/health`, `/metrics`, the background-job queue and its DLQ under\n`/api/v1/jobs`); accounts and administration (`/api/v1/auth`,\n`/api/v1/account`, `/api/v1/admin`, API keys, the audit log); billing\n(PayPal top-ups into a credit wallet, `/api/v1/billing` and\n`/api/v1/admin/billing`); and the life modules, each behind its own\nswitch and answering 404 while off: fitness (Mi Fitness sync), workout,\nfood, money, tasks with projects, goals, now (`/api/v1/today`, wallpapers,\nsounds), travel, habits, notes and practice. Every route except the probes is under\nsounds), travel, habits, notes and medical (with the private files of its\nrecords and of travel documents under `/api/v1/files`) and github (the\nrepositories of a linked GitHub account, under `/api/v1/github`). Every route except the probes is under\n`/api/v1`. Authentication is a JWT bearer, an API key (`X-API-Key`) or the\nHttpOnly session cookie the SPA uses; rate limiting and idempotency are\ndriven by headers (`Idempotency-Key` on writes). Maintained by one owner,\nsee the repository.\n",
+  "description": "The REST API of Life OS, a C++20 service on Drogon with Postgres and\nRedis. Four families of routes: the probes and infrastructure (`/healthz`,\n`/ready`, `/health`, `/metrics`, the background-job queue and its DLQ under\n`/api/v1/jobs`); accounts and administration (`/api/v1/auth`,\n`/api/v1/account`, `/api/v1/admin`, API keys, the audit log); billing\n(PayPal top-ups into a credit wallet, `/api/v1/billing` and\n`/api/v1/admin/billing`); and the life modules, each behind its own\nswitch and answering 404 while off: fitness (Mi Fitness sync), workout,\nfood, money, tasks with projects, goals, travel, habits, notes, freelance\nand medical (with the private files of its\nrecords and of travel documents under `/api/v1/files`) and github (the\nrepositories of a linked GitHub account, under `/api/v1/github`). Every route except the probes is under\n`/api/v1`. Authentication is a JWT bearer, an API key (`X-API-Key`) or the\nHttpOnly session cookie the SPA uses; rate limiting and idempotency are\ndriven by headers (`Idempotency-Key` on writes). Maintained by one owner,\nsee the repository.\n",
   "version": "1.69.1",
   "contact": {
    "name": "life-os-cpp repository",
@@ -55,6 +55,37 @@
    }
   },
   "schemas": {
+   "Preferences": {
+    "type": "object",
+    "required": [
+     "wallpaper_desktop_id",
+     "wallpaper_phone_id",
+     "sound_id"
+    ],
+    "properties": {
+     "wallpaper_desktop_id": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "uuid"
+     },
+     "wallpaper_phone_id": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "uuid"
+     },
+     "sound_id": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "uuid"
+     }
+    }
+   },
    "GoalKind": {
     "type": "string",
     "enum": [
@@ -247,7 +278,7 @@
        "string",
        "null"
       ],
-      "description": "A number goal only: the id of the metrics catalog series it follows (GET /api/v1/metrics), null when fed by check-ins alone. A series that adds up by day (reduce sum or count: steps, income, tasks done) counts as its running total from start_date on top of start_value; any other series counts its day value"
+      "description": "A number goal only: a metric source stored before 2.0.0, null when there is none. Sources are not read for now, progress comes from check-ins"
      },
      "source_why": {
       "type": [
@@ -397,7 +428,7 @@
        "string",
        "null"
       ],
-      "description": "A number goal only: an id of the metrics catalog (GET /api/v1/metrics); stored canonical; 400 not_yours when it names a currency, category or habit not the caller's"
+      "description": "A number goal only: null, no new source is taken"
      }
     }
    },
@@ -455,7 +486,7 @@
        "string",
        "null"
       ],
-      "description": "A number goal only: an id of the metrics catalog, or null to go back to check-ins alone"
+      "description": "A number goal only: null drops a stored source, the stored value is accepted unchanged"
      }
     }
    },
@@ -773,81 +804,6 @@
      }
     }
    },
-   "Focus": {
-    "type": "object",
-    "required": [
-     "date",
-     "kind",
-     "ref_id",
-     "text",
-     "done",
-     "missing"
-    ],
-    "properties": {
-     "date": {
-      "type": "string",
-      "format": "date"
-     },
-     "kind": {
-      "type": "string",
-      "enum": [
-       "task",
-       "goal",
-       "text"
-      ]
-     },
-     "ref_id": {
-      "type": [
-       "string",
-       "null"
-      ],
-      "format": "uuid"
-     },
-     "text": {
-      "type": "string",
-      "description": "The typed text, or the title of the task or goal when it was chosen"
-     },
-     "done": {
-      "type": "boolean"
-     },
-     "missing": {
-      "type": "boolean",
-      "description": "The task or goal is gone"
-     }
-    }
-   },
-   "FocusInput": {
-    "type": "object",
-    "required": [
-     "date",
-     "kind"
-    ],
-    "properties": {
-     "date": {
-      "type": "string",
-      "format": "date"
-     },
-     "kind": {
-      "type": "string",
-      "enum": [
-       "task",
-       "goal",
-       "text"
-      ]
-     },
-     "ref_id": {
-      "type": "string",
-      "format": "uuid",
-      "description": "Required for task and goal, refused for text"
-     },
-     "text": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 200,
-      "description": "Required for text; ignored for task and goal (the title is copied)"
-     }
-    }
-   },
    "Habit": {
     "type": "object",
     "required": [
@@ -892,14 +848,14 @@
        "number",
        "null"
       ],
-      "description": "In the unit of the source series (GET /api/v1/metrics: hours for fitness:sleep, the currency for money); shown only for manual. Null on a presence source: any value of the day counts"
+      "description": "The number a day is compared with; used with a stored source"
      },
      "unit": {
       "type": "string"
      },
      "source": {
       "type": "string",
-      "description": "What ticks the day besides a manual tick: manual, or a catalog id of GET /api/v1/metrics (fitness:steps, food:kcal, workout:sessions, money:expense:KZT, habits:<habit uuid>...), compared to the goal by direction. The names of 1.33 come back as their catalog ids"
+      "description": "manual, or a metric source stored before 2.0.0. Sources are not read for now, such a habit is ticked by hand and shows no_data"
      },
      "direction": {
       "type": "string",
@@ -966,7 +922,7 @@
        "null"
       ],
       "exclusiveMinimum": 0,
-      "description": "In the unit of the source series. Required (400 missing on goal) for a source that is not presence (sums and averages: fitness:steps, food:kcal, fitness:sleep in hours at most 24...); optional for a presence source (a weigh-in, a session, a mood): without it any value of the day counts. Dropped for the old name workout"
+      "description": "Used with a stored source"
      },
      "unit": {
       "type": "string",
@@ -975,7 +931,7 @@
      "source": {
       "type": "string",
       "default": "manual",
-      "description": "manual or a catalog id of GET /api/v1/metrics; the names of 1.33 (sleep, steps, active_kcal, workout, weight) are taken and stored as fitness:sleep, fitness:steps, fitness:active_kcal, workout:sessions, fitness:weight. 400 on source: invalid (names nothing), not_yours (a currency, a category or a habit that is not the caller's), self (the habit itself), not_manual (a habit with a source of its own). A series the caller cannot read now is taken and shows no_data"
+      "description": "manual, or on update the value already stored. No new source is taken (400 invalid)"
      },
      "direction": {
       "type": "string",
@@ -1022,7 +978,7 @@
        "number",
        "null"
       ],
-      "description": "The value of the tick, else the source value of the day in the unit of its series (sleep hours, steps, kcal, sessions, kg of the latest weigh-in)"
+      "description": "The value of the tick"
      }
     }
    },
@@ -1063,7 +1019,7 @@
        },
        "no_data": {
         "type": "boolean",
-        "description": "The caller cannot read the source series (its module off, no fitness read permission, no Mi account, a habit or a currency no longer theirs)"
+        "description": "True for a habit with a stored source, which is not read"
        }
       }
      }
@@ -1090,108 +1046,6 @@
        "number",
        "null"
       ]
-     }
-    }
-   },
-   "MetricWhy": {
-    "type": [
-     "string",
-     "null"
-    ],
-    "enum": [
-     "module_off",
-     "no_permission",
-     "not_linked",
-     "not_yours",
-     null
-    ],
-    "description": "Why the series has no data for the caller: its module is off, the fitness read permission is missing, no Mi account is linked, or the id names a currency, category or habit that is not the caller's. Null when it is available."
-   },
-   "MetricEntry": {
-    "type": "object",
-    "required": [
-     "id",
-     "module",
-     "label",
-     "label_ru",
-     "unit",
-     "reduce",
-     "presence",
-     "available",
-     "why"
-    ],
-    "properties": {
-     "id": {
-      "type": "string",
-      "description": "The catalog id with its parameters: fitness:steps, money:expense:KZT, money:expense:KZT:<category uuid>, habits:<habit uuid>"
-     },
-     "module": {
-      "type": "string",
-      "enum": [
-       "fitness",
-       "food",
-       "habits",
-       "tape",
-       "workout",
-       "tasks",
-       "money",
-       "practice",
-       "leetcode"
-      ],
-      "description": "The section the series comes from"
-     },
-     "label": {
-      "type": "string"
-     },
-     "label_ru": {
-      "type": "string",
-      "description": "The label in Russian: Шаги, \"Расходы, KZT\"; a habit's own name for habits:<uuid>"
-     },
-     "unit": {
-      "type": "string",
-      "description": "kg, h, min, kcal, g, cm, bpm, %; the currency for money and practice; the habit's own unit; empty for a count without one"
-     },
-     "reduce": {
-      "type": "string",
-      "enum": [
-       "sum",
-       "last",
-       "avg",
-       "min",
-       "max",
-       "count"
-      ],
-      "description": "How the rows of a day become its value"
-     },
-     "presence": {
-      "type": "boolean",
-      "description": "A day with a value counts by itself (a weigh-in, a mood, a session): a habit on it needs no goal"
-     },
-     "available": {
-      "type": "boolean"
-     },
-     "why": {
-      "$ref": "#/components/schemas/MetricWhy"
-     }
-    }
-   },
-   "MetricPoint": {
-    "type": "object",
-    "required": [
-     "date",
-     "value"
-    ],
-    "properties": {
-     "date": {
-      "type": "string",
-      "format": "date"
-     },
-     "value": {
-      "type": [
-       "number",
-       "null"
-      ],
-      "description": "The value of the local day; null for a day with a record but no number (a tick without a value)"
      }
     }
    },
@@ -1414,666 +1268,6 @@
      "note": {
       "type": "string",
       "maxLength": 500
-     }
-    }
-   },
-   "Today": {
-    "type": "object",
-    "required": [
-     "focus",
-     "note",
-     "errors"
-    ],
-    "description": "A section key is absent when its module is off, the caller has nothing there, or it failed (then it is in errors)",
-    "properties": {
-     "travel": {
-      "type": "object",
-      "required": [
-       "next_trip",
-       "near"
-      ],
-      "description": "The running trip (or else the next one) and the day counters near their threshold (within 14 days)",
-      "properties": {
-       "next_trip": {
-        "oneOf": [
-         {
-          "type": "object",
-          "required": [
-           "id",
-           "name",
-           "start_date",
-           "days_to"
-          ],
-          "properties": {
-           "id": {
-            "type": "string",
-            "format": "uuid"
-           },
-           "name": {
-            "type": "string"
-           },
-           "start_date": {
-            "type": "string",
-            "format": "date"
-           },
-           "days_to": {
-            "type": "integer",
-            "description": "Days until the start; zero or negative while the trip runs"
-           }
-          }
-         },
-         {
-          "type": "null"
-         }
-        ]
-       },
-       "near": {
-        "type": "array",
-        "items": {
-         "type": "object",
-         "required": [
-          "rule",
-          "left"
-         ],
-         "properties": {
-          "rule": {
-           "type": "string"
-          },
-          "left": {
-           "type": "integer",
-           "description": "Days left, or days until an over threshold is met"
-          }
-         }
-        }
-       }
-      }
-     },
-     "documents": {
-      "type": "array",
-      "description": "Travel documents valid until at most TRAVEL_DOCUMENTS_WARN_DAYS (default 180) after the day, the soonest first, then by holder; the number is left out. Only each holder's latest passport and latest insurance count, and they stay listed once run out; a visa or another document that has run out is not listed. Absent when none or when the travel module is off",
-      "items": {
-       "type": "object",
-       "required": [
-        "id",
-        "holder",
-        "kind",
-        "valid_until",
-        "days_left"
-       ],
-       "properties": {
-        "id": {
-         "type": "string",
-         "format": "uuid"
-        },
-        "holder": {
-         "type": "string"
-        },
-        "kind": {
-         "type": "string",
-         "enum": [
-          "passport",
-          "visa",
-          "insurance",
-          "other"
-         ]
-        },
-        "valid_until": {
-         "type": "string",
-         "format": "date"
-        },
-        "days_left": {
-         "type": "integer",
-         "description": "Days from the day to valid_until; negative once it has run out"
-        }
-       }
-      }
-     },
-     "habits": {
-      "type": "object",
-      "required": [
-       "done",
-       "total",
-       "left",
-       "week"
-      ],
-      "description": "The Habits plate: habits done today of the active ones (a weekly habit counts when done today or its week is met), the open daily habits, the weekly ones this week",
-      "properties": {
-       "done": {
-        "type": "integer"
-       },
-       "total": {
-        "type": "integer"
-       },
-       "left": {
-        "type": "array",
-        "items": {
-         "type": "string"
-        },
-        "description": "Names of the daily habits still open today"
-       },
-       "week": {
-        "type": "array",
-        "items": {
-         "type": "object",
-         "required": [
-          "name",
-          "done",
-          "per_week"
-         ],
-         "properties": {
-          "name": {
-           "type": "string"
-          },
-          "done": {
-           "type": "integer"
-          },
-          "per_week": {
-           "type": "integer"
-          }
-         }
-        }
-       }
-      }
-     },
-     "tasks": {
-      "type": "object",
-      "required": [
-       "late_count",
-       "first_late",
-       "today",
-       "inbox_count"
-      ],
-      "properties": {
-       "late_count": {
-        "type": "integer"
-       },
-       "first_late": {
-        "oneOf": [
-         {
-          "type": "object",
-          "required": [
-           "id",
-           "title",
-           "due"
-          ],
-          "properties": {
-           "id": {
-            "type": "string",
-            "format": "uuid"
-           },
-           "title": {
-            "type": "string"
-           },
-           "due": {
-            "type": "string",
-            "format": "date"
-           }
-          }
-         },
-         {
-          "type": "null"
-         }
-        ]
-       },
-       "today": {
-        "type": "array",
-        "items": {
-         "type": "object",
-         "required": [
-          "id",
-          "title",
-          "status"
-         ],
-         "properties": {
-          "id": {
-           "type": "string",
-           "format": "uuid"
-          },
-          "title": {
-           "type": "string"
-          },
-          "status": {
-           "type": "string",
-           "enum": [
-            "open",
-            "in_progress",
-            "done"
-           ]
-          }
-         }
-        }
-       },
-       "inbox_count": {
-        "type": "integer"
-       },
-       "late": {
-        "type": "array",
-        "description": "Up to 5 late tasks, oldest first",
-        "items": {
-         "type": "object",
-         "required": [
-          "id",
-          "title",
-          "due"
-         ],
-         "properties": {
-          "id": {
-           "type": "string",
-           "format": "uuid"
-          },
-          "title": {
-           "type": "string"
-          },
-          "due": {
-           "type": "string",
-           "format": "date"
-          }
-         }
-        }
-       }
-      }
-     },
-     "goals": {
-      "type": "array",
-      "items": {
-       "type": "object",
-       "required": [
-        "id",
-        "title",
-        "kind",
-        "due",
-        "pace",
-        "progress",
-        "days_left",
-        "unit",
-        "detail"
-       ],
-       "properties": {
-        "id": {
-         "type": "string",
-         "format": "uuid"
-        },
-        "title": {
-         "type": "string"
-        },
-        "kind": {
-         "type": "string",
-         "enum": [
-          "number",
-          "steps",
-          "count",
-          "binary"
-         ]
-        },
-        "due": {
-         "type": "string",
-         "format": "date"
-        },
-        "pace": {
-         "type": "string",
-         "enum": [
-          "on_track",
-          "behind"
-         ]
-        },
-        "progress": {
-         "type": [
-          "number",
-          "null"
-         ],
-         "description": "0..1; null for a pass / fail goal"
-        },
-        "days_left": {
-         "type": [
-          "integer",
-          "null"
-         ]
-        },
-        "unit": {
-         "type": "string"
-        },
-        "detail": {
-         "$ref": "#/components/schemas/GoalProgress"
-        }
-       }
-      }
-     },
-     "food": {
-      "type": "object",
-      "required": [
-       "eaten",
-       "target"
-      ],
-      "properties": {
-       "eaten": {
-        "type": "object",
-        "required": [
-         "kcal",
-         "protein_g",
-         "fat_g",
-         "carbs_g"
-        ],
-        "properties": {
-         "kcal": {
-          "type": "number"
-         },
-         "protein_g": {
-          "type": "number"
-         },
-         "fat_g": {
-          "type": "number"
-         },
-         "carbs_g": {
-          "type": "number"
-         }
-        }
-       },
-       "target": {
-        "oneOf": [
-         {
-          "type": "object",
-          "required": [
-           "kcal",
-           "protein_g",
-           "fat_g",
-           "carbs_g"
-          ],
-          "properties": {
-           "kcal": {
-            "type": "number"
-           },
-           "protein_g": {
-            "type": "number"
-           },
-           "fat_g": {
-            "type": [
-             "number",
-             "null"
-            ]
-           },
-           "carbs_g": {
-            "type": [
-             "number",
-             "null"
-            ]
-           }
-          }
-         },
-         {
-          "type": "null"
-         }
-        ]
-       }
-      }
-     },
-     "money": {
-      "type": "object",
-      "required": [
-       "currencies",
-       "spends_today",
-       "net_worth"
-      ],
-      "properties": {
-       "currencies": {
-        "type": "array",
-        "items": {
-         "type": "object",
-         "required": [
-          "currency",
-          "today",
-          "projection",
-          "median3"
-         ],
-         "properties": {
-          "currency": {
-           "type": "string"
-          },
-          "today": {
-           "type": "number",
-           "description": "Spent on the date in this currency"
-          },
-          "projection": {
-           "type": [
-            "number",
-            "null"
-           ],
-           "description": "The month projected to its end"
-          },
-          "median3": {
-           "type": [
-            "number",
-            "null"
-           ],
-           "description": "Median spend of the three months before"
-          }
-         }
-        }
-       },
-       "net_worth": {
-        "oneOf": [
-         {
-          "type": "object",
-          "required": [
-           "currency",
-           "total",
-           "partial",
-           "rate_date",
-           "change_30d",
-           "change_partial"
-          ],
-          "properties": {
-           "currency": {
-            "type": "string",
-            "enum": [
-             "USD"
-            ]
-           },
-           "total": {
-            "type": "number",
-            "description": "All accounts in USD at the day's rates"
-           },
-           "partial": {
-            "type": "boolean"
-           },
-           "rate_date": {
-            "type": "string",
-            "format": "date",
-            "description": "The oldest rate day used"
-           },
-           "change_30d": {
-            "type": "number"
-           },
-           "change_partial": {
-            "type": "boolean"
-           }
-          }
-         },
-         {
-          "type": "null"
-         }
-        ]
-       },
-       "spends_today": {
-        "type": "array",
-        "description": "Up to 5 posted spends of the date, newest first, each in its own currency",
-        "items": {
-         "type": "object",
-         "required": [
-          "id",
-          "name",
-          "amount",
-          "currency"
-         ],
-         "properties": {
-          "id": {
-           "type": "string",
-           "format": "uuid"
-          },
-          "name": {
-           "type": "string"
-          },
-          "amount": {
-           "type": "number"
-          },
-          "currency": {
-           "type": "string"
-          }
-         }
-        }
-       }
-      }
-     },
-     "health": {
-      "type": "object",
-      "required": [
-       "steps",
-       "active_kcal",
-       "resting_bpm",
-       "sleep",
-       "sleep_minutes",
-       "weight_kg",
-       "weight_change_7d"
-      ],
-      "properties": {
-       "steps": {
-        "type": [
-         "integer",
-         "null"
-        ]
-       },
-       "active_kcal": {
-        "type": [
-         "number",
-         "null"
-        ]
-       },
-       "resting_bpm": {
-        "type": [
-         "integer",
-         "null"
-        ]
-       },
-       "sleep": {
-        "oneOf": [
-         {
-          "type": "object",
-          "required": [
-           "minutes",
-           "start",
-           "end",
-           "stages"
-          ],
-          "properties": {
-           "minutes": {
-            "type": "integer",
-            "description": "Minutes asleep"
-           },
-           "start": {
-            "type": [
-             "string",
-             "null"
-            ],
-            "format": "date-time"
-           },
-           "end": {
-            "type": "string",
-            "format": "date-time"
-           },
-           "stages": {
-            "type": "array",
-            "items": {
-             "type": "object",
-             "required": [
-              "stage",
-              "minutes"
-             ],
-             "properties": {
-              "stage": {
-               "type": "string",
-               "enum": [
-                "deep",
-                "light",
-                "rem",
-                "awake"
-               ]
-              },
-              "minutes": {
-               "type": "integer"
-              }
-             }
-            }
-           }
-          }
-         },
-         {
-          "type": "null"
-         }
-        ]
-       },
-       "sleep_minutes": {
-        "type": [
-         "integer",
-         "null"
-        ]
-       },
-       "weight_kg": {
-        "type": [
-         "number",
-         "null"
-        ]
-       },
-       "weight_change_7d": {
-        "type": [
-         "number",
-         "null"
-        ],
-        "description": "Against the latest weighing at least 6 days older"
-       }
-      }
-     },
-     "github": {
-      "type": "object",
-      "required": [
-       "attention",
-       "top"
-      ],
-      "description": "The repositories needing attention (the line of the Sunday review); absent when none, when GitHub is not linked or when the module is off",
-      "properties": {
-       "attention": {
-        "type": "integer",
-        "description": "Not archived and with an attention item"
-       },
-       "top": {
-        "type": "array",
-        "items": {
-         "type": "string"
-        },
-        "description": "The full names of the first two by last push"
-       }
-      }
-     },
-     "focus": {
-      "oneOf": [
-       {
-        "$ref": "#/components/schemas/Focus"
-       },
-       {
-        "type": "null"
-       }
-      ]
-     },
-     "note": {
-      "type": [
-       "string",
-       "null"
-      ],
-      "description": "The note of the day (PUT /api/v1/today/note); null when there is none"
-     },
-     "errors": {
-      "type": "array",
-      "items": {
-       "type": "string"
-      }
      }
     }
    },
@@ -2479,7 +1673,7 @@
        "null"
       ],
       "format": "uuid",
-      "description": "The deal of the practice the note is about"
+      "description": "The deal of the freelance the note is about"
      },
      "deal_title": {
       "type": [
@@ -2578,7 +1772,7 @@
        "null"
       ],
       "format": "uuid",
-      "description": "A deal of the caller's practice (400 not_yours otherwise, or while practice is off); null unlinks"
+      "description": "A deal of the caller's freelance (400 not_yours otherwise, or while freelance is off); null unlinks"
      }
     }
    },
@@ -2599,7 +1793,7 @@
      }
     }
    },
-   "PracticeAmount": {
+   "FreelanceAmount": {
     "type": "object",
     "required": [
      "currency",
@@ -2617,7 +1811,7 @@
      }
     }
    },
-   "PracticeTotal": {
+   "FreelanceTotal": {
     "type": "object",
     "required": [
      "currency",
@@ -2646,7 +1840,7 @@
      }
     }
    },
-   "PracticeClient": {
+   "FreelanceClient": {
     "type": "object",
     "required": [
      "id",
@@ -2658,7 +1852,7 @@
      "created_at",
      "updated_at"
     ],
-    "description": "A client of the freelance practice",
+    "description": "A client of the freelance freelance",
     "properties": {
      "id": {
       "type": "string",
@@ -2681,7 +1875,7 @@
      "income": {
       "type": "array",
       "items": {
-       "$ref": "#/components/schemas/PracticeAmount"
+       "$ref": "#/components/schemas/FreelanceAmount"
       },
       "description": "All the incomes of the client",
       "per currency": null
@@ -2696,7 +1890,7 @@
      }
     }
    },
-   "PracticeClientInput": {
+   "FreelanceClientInput": {
     "type": "object",
     "properties": {
      "name": {
@@ -2715,7 +1909,7 @@
      }
     }
    },
-   "PracticeDealStage": {
+   "FreelanceDealStage": {
     "type": "string",
     "enum": [
      "lead",
@@ -2725,7 +1919,7 @@
      "lost"
     ]
    },
-   "PracticeDeal": {
+   "FreelanceDeal": {
     "type": "object",
     "required": [
      "id",
@@ -2760,7 +1954,7 @@
       "type": "string"
      },
      "stage": {
-      "$ref": "#/components/schemas/PracticeDealStage"
+      "$ref": "#/components/schemas/FreelanceDealStage"
      },
      "value": {
       "type": [
@@ -2800,7 +1994,7 @@
      "received": {
       "type": "array",
       "items": {
-       "$ref": "#/components/schemas/PracticeAmount"
+       "$ref": "#/components/schemas/FreelanceAmount"
       },
       "description": "The incomes linked to the deal",
       "per currency": null
@@ -2815,7 +2009,7 @@
      }
     }
    },
-   "PracticeDealInput": {
+   "FreelanceDealInput": {
     "type": "object",
     "properties": {
      "client_id": {
@@ -2830,7 +2024,7 @@
       "description": "Required on create"
      },
      "stage": {
-      "$ref": "#/components/schemas/PracticeDealStage"
+      "$ref": "#/components/schemas/FreelanceDealStage"
      },
      "value": {
       "type": [
@@ -2868,7 +2062,7 @@
      }
     }
    },
-   "PracticeEntry": {
+   "FreelanceEntry": {
     "type": "object",
     "required": [
      "id",
@@ -2884,7 +2078,7 @@
      "created_at",
      "updated_at"
     ],
-    "description": "An income or an expense of the practice, in its own currency",
+    "description": "An income or an expense of the freelance, in its own currency",
     "properties": {
      "id": {
       "type": "string",
@@ -2948,7 +2142,7 @@
      }
     }
    },
-   "PracticeEntryInput": {
+   "FreelanceEntryInput": {
     "type": "object",
     "properties": {
      "kind": {
@@ -2996,7 +2190,7 @@
      }
     }
    },
-   "PracticeMonth": {
+   "FreelanceMonth": {
     "type": "object",
     "required": [
      "month",
@@ -3014,12 +2208,12 @@
      "totals": {
       "type": "array",
       "items": {
-       "$ref": "#/components/schemas/PracticeTotal"
+       "$ref": "#/components/schemas/FreelanceTotal"
       }
      }
     }
    },
-   "PracticeClientTotal": {
+   "FreelanceClientTotal": {
     "type": "object",
     "required": [
      "client_id",
@@ -3529,7 +2723,7 @@
        "null"
       ],
       "format": "uuid",
-      "description": "The deal of the practice this task is a next step of"
+      "description": "The deal of the freelance this task is a next step of"
      },
      "deal_title": {
       "type": [
@@ -3671,7 +2865,7 @@
        "null"
       ],
       "format": "uuid",
-      "description": "A deal of the caller's practice; null unlinks"
+      "description": "A deal of the caller's freelance; null unlinks"
      },
      "external_id": {
       "type": "string",
@@ -3792,7 +2986,7 @@
        "null"
       ],
       "format": "uuid",
-      "description": "A deal of the caller's practice; null unlinks"
+      "description": "A deal of the caller's freelance; null unlinks"
      }
     }
    },
@@ -4453,377 +3647,6 @@
      }
     }
    },
-   "NowCorners": {
-    "type": "object",
-    "required": [
-     "tl",
-     "tr",
-     "bl",
-     "br"
-    ],
-    "description": "The chip of each corner, or null for an empty corner; a chip at most once",
-    "properties": {
-     "tl": {
-      "type": [
-       "string",
-       "null"
-      ],
-      "enum": [
-       "body",
-       "goals",
-       "day",
-       "tasks",
-       "habits",
-       null
-      ]
-     },
-     "tr": {
-      "type": [
-       "string",
-       "null"
-      ],
-      "enum": [
-       "body",
-       "goals",
-       "day",
-       "tasks",
-       "habits",
-       null
-      ]
-     },
-     "bl": {
-      "type": [
-       "string",
-       "null"
-      ],
-      "enum": [
-       "body",
-       "goals",
-       "day",
-       "tasks",
-       "habits",
-       null
-      ]
-     },
-     "br": {
-      "type": [
-       "string",
-       "null"
-      ],
-      "enum": [
-       "body",
-       "goals",
-       "day",
-       "tasks",
-       "habits",
-       null
-      ]
-     }
-    }
-   },
-   "NowLink": {
-    "type": "object",
-    "required": [
-     "title",
-     "url"
-    ],
-    "properties": {
-     "title": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 40
-     },
-     "url": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 2048,
-      "description": "A path of this app (/money) or an http(s) URL"
-     }
-    }
-   },
-   "NowSettings": {
-    "type": "object",
-    "required": [
-     "city",
-     "country_code",
-     "latitude",
-     "longitude",
-     "timezone",
-     "corners",
-     "links"
-    ],
-    "properties": {
-     "city": {
-      "type": [
-       "string",
-       "null"
-      ],
-      "description": "The place the geocoder found"
-     },
-     "country_code": {
-      "type": [
-       "string",
-       "null"
-      ]
-     },
-     "latitude": {
-      "type": [
-       "number",
-       "null"
-      ]
-     },
-     "longitude": {
-      "type": [
-       "number",
-       "null"
-      ]
-     },
-     "timezone": {
-      "type": [
-       "string",
-       "null"
-      ]
-     },
-     "corners": {
-      "$ref": "#/components/schemas/NowCorners"
-     },
-     "links": {
-      "type": "array",
-      "maxItems": 8,
-      "description": "The quick links of the Links corner, in order",
-      "items": {
-       "$ref": "#/components/schemas/NowLink"
-      }
-     },
-     "widgets": {
-      "type": "array",
-      "maxItems": 6,
-      "description": "The widget board of Now, in order",
-      "items": {
-       "$ref": "#/components/schemas/NowWidget"
-      }
-     }
-    }
-   },
-   "FocusStats": {
-    "type": "object",
-    "required": [
-     "week_minutes",
-     "days",
-     "hours",
-     "longest_minutes",
-     "sessions"
-    ],
-    "properties": {
-     "week_minutes": {
-      "type": "integer",
-      "description": "Since Monday"
-     },
-     "days": {
-      "type": "array",
-      "description": "The last seven days, today last",
-      "items": {
-       "type": "object",
-       "required": [
-        "date",
-        "minutes"
-       ],
-       "properties": {
-        "date": {
-         "type": "string",
-         "format": "date"
-        },
-        "minutes": {
-         "type": "integer"
-        }
-       }
-      }
-     },
-     "hours": {
-      "type": "array",
-      "items": {
-       "type": "integer"
-      },
-      "description": "Minutes started in each hour 0-23, last 28 days"
-     },
-     "longest_minutes": {
-      "type": "integer",
-      "description": "Last 28 days"
-     },
-     "sessions": {
-      "type": "integer",
-      "description": "Last 28 days"
-     }
-    }
-   },
-   "NowWidget": {
-    "type": "object",
-    "required": [
-     "kind"
-    ],
-    "properties": {
-     "kind": {
-      "type": "string",
-      "enum": [
-       "series",
-       "calendar_week",
-       "habits",
-       "spend",
-       "telegram",
-       "trip",
-       "water",
-       "protein",
-       "documents"
-      ]
-     },
-     "source": {
-      "type": "string",
-      "description": "A metrics catalog id, for series only"
-     }
-    }
-   },
-   "NowSettingsInput": {
-    "type": "object",
-    "properties": {
-     "widgets": {
-      "type": "array",
-      "maxItems": 6,
-      "description": "The widget board; series takes a catalog id as source, each widget once",
-      "items": {
-       "$ref": "#/components/schemas/NowWidget"
-      }
-     },
-     "city": {
-      "type": [
-       "string",
-       "null"
-      ],
-      "minLength": 1,
-      "maxLength": 120,
-      "description": "Geocoded with Open-Meteo; null clears the city"
-     },
-     "corners": {
-      "$ref": "#/components/schemas/NowCorners"
-     },
-     "links": {
-      "type": "array",
-      "maxItems": 8,
-      "description": "Replaces the quick links; an empty array clears them",
-      "items": {
-       "$ref": "#/components/schemas/NowLink"
-      }
-     }
-    }
-   },
-   "NowDay": {
-    "type": "object",
-    "required": [
-     "date",
-     "calendar",
-     "events",
-     "free",
-     "focus",
-     "workouts",
-     "tasks"
-    ],
-    "properties": {
-     "date": {
-      "type": "string",
-      "format": "date"
-     },
-     "calendar": {
-      "type": "string",
-      "enum": [
-       "ok",
-       "off",
-       "not_linked",
-       "disconnected",
-       "unavailable"
-      ],
-      "description": "Why events may be empty"
-     },
-     "events": {
-      "type": "array",
-      "items": {
-       "$ref": "#/components/schemas/CalendarEvent"
-      }
-     },
-     "free": {
-      "type": "array",
-      "items": {
-       "$ref": "#/components/schemas/CalendarSlot"
-      },
-      "description": "30 minutes or more between 08:00 and 22:00 local"
-     },
-     "focus": {
-      "type": "array",
-      "items": {
-       "type": "object",
-       "properties": {
-        "start": {
-         "type": "string",
-         "format": "date-time"
-        },
-        "end": {
-         "type": "string",
-         "format": "date-time"
-        },
-        "minutes": {
-         "type": "integer"
-        },
-        "label": {
-         "type": "string"
-        }
-       }
-      }
-     },
-     "workouts": {
-      "type": "array",
-      "items": {
-       "type": "object",
-       "properties": {
-        "start": {
-         "type": "string",
-         "format": "date-time"
-        },
-        "end": {
-         "type": [
-          "string",
-          "null"
-         ],
-         "format": "date-time",
-         "description": "Null while it runs"
-        },
-        "name": {
-         "type": "string"
-        }
-       }
-      }
-     },
-     "tasks": {
-      "type": "array",
-      "items": {
-       "type": "object",
-       "properties": {
-        "id": {
-         "type": "string",
-         "format": "uuid"
-        },
-        "title": {
-         "type": "string"
-        },
-        "time": {
-         "type": "string",
-         "description": "HH:MM local"
-        },
-        "status": {
-         "type": "string"
-        }
-       }
-      }
-     }
-    }
-   },
    "CalendarStatus": {
     "type": "object",
     "required": [
@@ -5414,82 +4237,6 @@
        "integer",
        "null"
       ]
-     }
-    }
-   },
-   "NowVoiceSession": {
-    "type": "object",
-    "required": [
-     "value",
-     "expires_at",
-     "model",
-     "voice"
-    ],
-    "properties": {
-     "value": {
-      "type": "string",
-      "description": "The client secret (ek_...) for POST https://api.openai.com/v1/realtime/calls"
-     },
-     "expires_at": {
-      "type": "integer",
-      "format": "int64",
-      "description": "Unix seconds"
-     },
-     "model": {
-      "type": "string",
-      "example": "gpt-realtime-mini"
-     },
-     "voice": {
-      "type": "string",
-      "example": "marin"
-     }
-    }
-   },
-   "NowWeather": {
-    "type": "object",
-    "required": [
-     "place",
-     "temperature",
-     "min",
-     "max",
-     "code",
-     "words",
-     "is_day",
-     "time"
-    ],
-    "properties": {
-     "place": {
-      "type": "string"
-     },
-     "temperature": {
-      "type": "number",
-      "description": "Degrees Celsius"
-     },
-     "min": {
-      "type": [
-       "number",
-       "null"
-      ]
-     },
-     "max": {
-      "type": [
-       "number",
-       "null"
-      ]
-     },
-     "code": {
-      "type": "integer",
-      "description": "WMO weather code"
-     },
-     "words": {
-      "type": "string"
-     },
-     "is_day": {
-      "type": "boolean"
-     },
-     "time": {
-      "type": "string",
-      "description": "Local time of the reading, as Open-Meteo gives it"
      }
     }
    },
@@ -6774,180 +5521,6 @@
       "enum": [
        "apply_failed"
       ]
-     }
-    }
-   },
-   "UnifiedParseJob": {
-    "type": "object",
-    "required": [
-     "id",
-     "status",
-     "text",
-     "meal",
-     "date",
-     "apply",
-     "account_id",
-     "result",
-     "applied",
-     "error",
-     "model",
-     "prompt_tokens",
-     "completion_tokens",
-     "created_at",
-     "finished_at"
-    ],
-    "properties": {
-     "id": {
-      "type": "string",
-      "format": "uuid"
-     },
-     "status": {
-      "type": "string",
-      "enum": [
-       "queued",
-       "running",
-       "done",
-       "failed"
-      ]
-     },
-     "text": {
-      "type": "string"
-     },
-     "meal": {
-      "$ref": "#/components/schemas/FoodMeal"
-     },
-     "date": {
-      "type": "string",
-      "format": "date"
-     },
-     "apply": {
-      "type": "boolean"
-     },
-     "account_id": {
-      "type": [
-       "string",
-       "null"
-      ],
-      "format": "uuid"
-     },
-     "result": {
-      "type": [
-       "object",
-       "null"
-      ],
-      "description": "The rows per kind when done, each in the format of that module's own parse. `jobs` holds the id of the finished job each kind was filed as in its module (null for a kind with no rows): accept money lines with POST /api/v1/money/parse/{jobs.money}/accept, tasks with POST /api/v1/tasks/parse/{jobs.tasks}/accept, food with POST /api/v1/food/entries/batch, water with POST /api/v1/food/water. `errors` names a kind whose part of the answer broke that module's rules and was dropped.",
-      "required": [
-       "food",
-       "money",
-       "tasks",
-       "water",
-       "jobs",
-       "errors"
-      ],
-      "properties": {
-       "food": {
-        "type": "array",
-        "items": {
-         "$ref": "#/components/schemas/FoodParseLine"
-        }
-       },
-       "money": {
-        "type": "array",
-        "items": {
-         "$ref": "#/components/schemas/MoneyParseLine"
-        }
-       },
-       "tasks": {
-        "type": "array",
-        "items": {
-         "$ref": "#/components/schemas/TaskParseLine"
-        }
-       },
-       "water": {
-        "type": [
-         "object",
-         "null"
-        ],
-        "properties": {
-         "ml": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 5000
-         }
-        }
-       },
-       "jobs": {
-        "type": "object",
-        "properties": {
-         "food": {
-          "type": [
-           "string",
-           "null"
-          ],
-          "format": "uuid"
-         },
-         "money": {
-          "type": [
-           "string",
-           "null"
-          ],
-          "format": "uuid"
-         },
-         "tasks": {
-          "type": [
-           "string",
-           "null"
-          ],
-          "format": "uuid"
-         }
-        }
-       },
-       "errors": {
-        "type": "object",
-        "additionalProperties": {
-         "type": "string"
-        }
-       }
-      }
-     },
-     "applied": {
-      "$ref": "#/components/schemas/ParseApplied"
-     },
-     "error": {
-      "type": [
-       "string",
-       "null"
-      ],
-      "description": "code and message when failed; codes: not_configured, provider_refused, provider_error_<status>, provider_unavailable, invalid_answer, internal_error, queue_unavailable, queue_gave_up"
-     },
-     "model": {
-      "type": [
-       "string",
-       "null"
-      ]
-     },
-     "prompt_tokens": {
-      "type": [
-       "integer",
-       "null"
-      ]
-     },
-     "completion_tokens": {
-      "type": [
-       "integer",
-       "null"
-      ]
-     },
-     "created_at": {
-      "type": "string",
-      "format": "date-time"
-     },
-     "finished_at": {
-      "type": [
-       "string",
-       "null"
-      ],
-      "format": "date-time"
      }
     }
    },
@@ -8669,7 +7242,7 @@
      },
      "steps_goal": {
       "type": "integer",
-      "description": "The caller's daily steps goal (GET /api/v1/fitness/goals), 8000 when unset"
+      "description": "The caller's daily steps goal (GET /api/v1/health/metrics/goals), 8000 when unset"
      },
      "data": {
       "type": "array",
@@ -11309,7 +9882,7 @@
        "array",
        "null"
       ],
-      "description": "The parsed lines when done; confirm them with POST /api/v1/food/entries/batch",
+      "description": "The parsed lines when done; confirm them with POST /api/v1/health/nutrition/entries/batch",
       "items": {
        "$ref": "#/components/schemas/FoodParseLine"
       }
@@ -13698,8 +12271,7 @@
             "medical",
             "money",
             "notes",
-            "now",
-            "practice",
+            "freelance",
             "tasks",
             "travel",
             "workout"
@@ -13729,10 +12301,7 @@
             "notes": {
              "type": "boolean"
             },
-            "now": {
-             "type": "boolean"
-            },
-            "practice": {
+            "freelance": {
              "type": "boolean"
             },
             "tasks": {
@@ -14014,6 +12583,114 @@
      },
      "400": {
       "description": "Invalid or expired invitation token"
+     }
+    }
+   }
+  },
+  "/api/v1/account/preferences": {
+   "get": {
+    "summary": "The wallpaper and sound the caller picked",
+    "tags": [
+     "account"
+    ],
+    "security": [
+     {
+      "BearerAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The choice; a null field means nothing is picked",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "$ref": "#/components/schemas/Preferences"
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Not signed in"
+     }
+    }
+   },
+   "put": {
+    "summary": "Pick a wallpaper per device and a sound",
+    "description": "Replaces the whole choice; an absent or null field clears it.",
+    "tags": [
+     "account"
+    ],
+    "security": [
+     {
+      "BearerAuth": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "wallpaper_desktop_id": {
+          "type": [
+           "string",
+           "null"
+          ],
+          "format": "uuid"
+         },
+         "wallpaper_phone_id": {
+          "type": [
+           "string",
+           "null"
+          ],
+          "format": "uuid"
+         },
+         "sound_id": {
+          "type": [
+           "string",
+           "null"
+          ],
+          "format": "uuid"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "The stored choice",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "$ref": "#/components/schemas/Preferences"
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Not a uuid",
+      "or not a ready item of that kind": null
+     },
+     "401": {
+      "description": "Not signed in"
      }
     }
    }
@@ -15064,7 +13741,7 @@
     }
    }
   },
-  "/api/v1/fitness/sync": {
+  "/api/v1/health/metrics/sync": {
    "post": {
     "summary": "Enqueue a cloud sync run",
     "description": "Creates a sync_runs journal row for the caller's Mi account and puts a fitness_sync job on the queue. The run executes in the worker; poll the journal by run_id. Without a linked account the answer is 409 not_linked.",
@@ -15165,7 +13842,7 @@
     }
    }
   },
-  "/api/v1/fitness/sync/{id}": {
+  "/api/v1/health/metrics/sync/{id}": {
    "get": {
     "summary": "Read a sync run's journal entry",
     "tags": [
@@ -15223,7 +13900,7 @@
     }
    }
   },
-  "/api/v1/fitness/daily-activity": {
+  "/api/v1/health/metrics/daily-activity": {
    "get": {
     "summary": "Daily activity rows",
     "tags": [
@@ -15296,7 +13973,7 @@
     }
    }
   },
-  "/api/v1/fitness/sleep": {
+  "/api/v1/health/metrics/sleep": {
    "get": {
     "summary": "Sleep sessions",
     "tags": [
@@ -15369,7 +14046,7 @@
     }
    }
   },
-  "/api/v1/fitness/heart-rate": {
+  "/api/v1/health/metrics/heart-rate": {
    "get": {
     "summary": "Heart rate samples",
     "tags": [
@@ -15455,7 +14132,7 @@
     }
    }
   },
-  "/api/v1/fitness/stress": {
+  "/api/v1/health/metrics/stress": {
    "get": {
     "summary": "Stress samples",
     "tags": [
@@ -15528,7 +14205,7 @@
     }
    }
   },
-  "/api/v1/fitness/spo2": {
+  "/api/v1/health/metrics/spo2": {
    "get": {
     "summary": "SpO2 samples",
     "tags": [
@@ -15601,7 +14278,7 @@
     }
    }
   },
-  "/api/v1/fitness/body": {
+  "/api/v1/health/metrics/body": {
    "get": {
     "summary": "Body measurements",
     "tags": [
@@ -15674,7 +14351,7 @@
     }
    }
   },
-  "/api/v1/fitness/measurements": {
+  "/api/v1/health/metrics/measurements": {
    "get": {
     "summary": "Girths measured by hand, newest first",
     "description": "The caller's own rows: they need no linked Mi account and no fitness permission.",
@@ -15819,7 +14496,7 @@
     }
    }
   },
-  "/api/v1/fitness/measurements/{id}": {
+  "/api/v1/health/metrics/measurements/{id}": {
    "parameters": [
     {
      "name": "id",
@@ -15910,7 +14587,7 @@
     }
    }
   },
-  "/api/v1/fitness/goals": {
+  "/api/v1/health/metrics/goals": {
    "get": {
     "summary": "Your daily steps goal",
     "description": "The caller's own setting: no linked Mi account and no fitness permission needed. 8000 steps while unset.",
@@ -16033,7 +14710,7 @@
     }
    }
   },
-  "/api/v1/fitness/workouts": {
+  "/api/v1/health/metrics/workouts": {
    "get": {
     "summary": "Workouts",
     "tags": [
@@ -16106,7 +14783,7 @@
     }
    }
   },
-  "/api/v1/fitness/summary": {
+  "/api/v1/health/metrics/summary": {
    "get": {
     "summary": "Per-day summary",
     "tags": [
@@ -16179,7 +14856,7 @@
     }
    }
   },
-  "/api/v1/fitness/abnormal-heart-beat": {
+  "/api/v1/health/metrics/abnormal-heart-beat": {
    "get": {
     "summary": "Abnormal heart beat events",
     "tags": [
@@ -16252,7 +14929,7 @@
     }
    }
   },
-  "/api/v1/fitness/coverage": {
+  "/api/v1/health/metrics/coverage": {
    "get": {
     "summary": "Per-type coverage",
     "tags": [
@@ -16283,7 +14960,7 @@
     }
    }
   },
-  "/api/v1/fitness/export": {
+  "/api/v1/health/metrics/export": {
    "get": {
     "summary": "Export rows",
     "tags": [
@@ -16371,7 +15048,7 @@
     }
    }
   },
-  "/api/v1/fitness/account": {
+  "/api/v1/health/metrics/account": {
    "get": {
     "summary": "Link status of the caller's Mi account",
     "tags": [
@@ -16613,10 +15290,10 @@
     }
    }
   },
-  "/api/v1/fitness/account/link": {
+  "/api/v1/health/metrics/account/link": {
    "post": {
     "summary": "Start linking a Mi account by QR sign-in",
-    "description": "Asks Xiaomi for a QR sign-in of the Mi Fitness service. The user scans the\nQR in a Xiaomi app or opens confirm_url on the phone; the page then polls\nGET /api/v1/fitness/account/link/{link_id}. At most 5 starts per user per\n10 minutes.\n",
+    "description": "Asks Xiaomi for a QR sign-in of the Mi Fitness service. The user scans the\nQR in a Xiaomi app or opens confirm_url on the phone; the page then polls\nGET /api/v1/health/metrics/account/link/{link_id}. At most 5 starts per user per\n10 minutes.\n",
     "tags": [
      "fitness"
     ],
@@ -16697,7 +15374,7 @@
     }
    }
   },
-  "/api/v1/fitness/account/link/{link_id}": {
+  "/api/v1/health/metrics/account/link/{link_id}": {
    "parameters": [
     {
      "name": "link_id",
@@ -16771,7 +15448,7 @@
     }
    }
   },
-  "/api/v1/fitness/account/detect-region": {
+  "/api/v1/health/metrics/account/detect-region": {
    "post": {
     "summary": "Find the cloud region that holds the caller's data",
     "description": "Logs in and asks each candidate region for recent step records. The region\nthat returns data is stored; when none does, the region stays and\nregion_detected is false.\n",
@@ -16847,7 +15524,7 @@
     }
    }
   },
-  "/api/v1/fitness/probe": {
+  "/api/v1/health/metrics/probe": {
    "get": {
     "summary": "Probe the Mi Fitness cloud — login, fetch one data key, count records",
     "description": "Diagnostic route: performs a real two-step Xiaomi login and one signed\ndata fetch, returning only counts and a masked account id — never the\nrecords themselves. The single place where the crypto port is verified\nagainst the live cloud.\n",
@@ -17740,7 +16417,7 @@
     }
    }
   },
-  "/api/v1/workout/exercises": {
+  "/api/v1/health/workout/exercises": {
    "get": {
     "summary": "Search the exercise library and own exercises",
     "tags": [
@@ -17961,7 +16638,7 @@
     }
    }
   },
-  "/api/v1/workout/exercises/{id}": {
+  "/api/v1/health/workout/exercises/{id}": {
    "parameters": [
     {
      "name": "id",
@@ -18100,7 +16777,7 @@
     }
    }
   },
-  "/api/v1/workout/routines": {
+  "/api/v1/health/workout/routines": {
    "get": {
     "summary": "List routines",
     "tags": [
@@ -18155,7 +16832,7 @@
     }
    }
   },
-  "/api/v1/workout/routines/{id}": {
+  "/api/v1/health/workout/routines/{id}": {
    "parameters": [
     {
      "name": "id",
@@ -18375,7 +17052,7 @@
     }
    }
   },
-  "/api/v1/workout/sessions": {
+  "/api/v1/health/workout/sessions": {
    "post": {
     "summary": "Start a session, empty or from a routine",
     "tags": [
@@ -18543,7 +17220,7 @@
     }
    }
   },
-  "/api/v1/workout/sessions/active": {
+  "/api/v1/health/workout/sessions/active": {
    "get": {
     "summary": "The unfinished session, or null",
     "tags": [
@@ -18598,7 +17275,7 @@
     }
    }
   },
-  "/api/v1/workout/sessions/{id}": {
+  "/api/v1/health/workout/sessions/{id}": {
    "parameters": [
     {
      "name": "id",
@@ -18818,7 +17495,7 @@
     }
    }
   },
-  "/api/v1/workout/sessions/{id}/exercises": {
+  "/api/v1/health/workout/sessions/{id}/exercises": {
    "parameters": [
     {
      "name": "id",
@@ -18914,7 +17591,7 @@
     }
    }
   },
-  "/api/v1/workout/sessions/{id}/exercises/{eid}": {
+  "/api/v1/health/workout/sessions/{id}/exercises/{eid}": {
    "parameters": [
     {
      "name": "id",
@@ -19000,7 +17677,7 @@
     }
    }
   },
-  "/api/v1/workout/sessions/{id}/heart-rate": {
+  "/api/v1/health/workout/sessions/{id}/heart-rate": {
    "parameters": [
     {
      "name": "id",
@@ -19076,7 +17753,7 @@
     }
    }
   },
-  "/api/v1/workout/sets/{id}": {
+  "/api/v1/health/workout/sets/{id}": {
    "parameters": [
     {
      "name": "id",
@@ -19233,7 +17910,7 @@
     }
    }
   },
-  "/api/v1/workout/readiness": {
+  "/api/v1/health/workout/readiness": {
    "get": {
     "summary": "Numbers to look at before a workout",
     "tags": [
@@ -19288,7 +17965,7 @@
     }
    }
   },
-  "/api/v1/workout/reconcile": {
+  "/api/v1/health/workout/reconcile": {
    "post": {
     "summary": "Re-attach Mi Fitness data to the sessions that finished in a date range",
     "tags": [
@@ -19378,7 +18055,7 @@
     }
    }
   },
-  "/api/v1/food/goals": {
+  "/api/v1/health/nutrition/goals": {
    "get": {
     "summary": "Goals profile, the weight it uses and the computed daily targets",
     "tags": [
@@ -19528,7 +18205,7 @@
     }
    }
   },
-  "/api/v1/food/items": {
+  "/api/v1/health/nutrition/items": {
    "get": {
     "summary": "Search own products",
     "tags": [
@@ -19706,7 +18383,7 @@
     }
    }
   },
-  "/api/v1/food/items/from-off": {
+  "/api/v1/health/nutrition/items/from-off": {
    "post": {
     "summary": "Copy an Open Food Facts product by barcode into own products",
     "tags": [
@@ -19810,7 +18487,7 @@
     }
    }
   },
-  "/api/v1/food/items/{id}": {
+  "/api/v1/health/nutrition/items/{id}": {
    "parameters": [
     {
      "name": "id",
@@ -19975,7 +18652,7 @@
     }
    }
   },
-  "/api/v1/food/recent": {
+  "/api/v1/health/nutrition/recent": {
    "get": {
     "summary": "Products used recently in the diary, each once",
     "tags": [
@@ -20030,7 +18707,7 @@
     }
    }
   },
-  "/api/v1/food/off/search": {
+  "/api/v1/health/nutrition/off/search": {
    "get": {
     "summary": "Search Open Food Facts",
     "description": "Data from Open Food Facts (https://world.openfoodfacts.org), Open Database License.",
@@ -20137,7 +18814,7 @@
     }
    }
   },
-  "/api/v1/food/day": {
+  "/api/v1/health/nutrition/day": {
    "get": {
     "summary": "One day of the diary with totals, active kcal and the targets",
     "tags": [
@@ -20230,7 +18907,7 @@
     }
    }
   },
-  "/api/v1/food/week": {
+  "/api/v1/health/nutrition/week": {
    "get": {
     "summary": "Seven days of totals from a date against the targets",
     "tags": [
@@ -20323,7 +19000,7 @@
     }
    }
   },
-  "/api/v1/food/entries": {
+  "/api/v1/health/nutrition/entries": {
    "post": {
     "summary": "Add a diary entry",
     "tags": [
@@ -20398,7 +19075,7 @@
     }
    }
   },
-  "/api/v1/food/entries/batch": {
+  "/api/v1/health/nutrition/entries/batch": {
    "post": {
     "summary": "Add several diary entries in one transaction",
     "tags": [
@@ -20501,7 +19178,7 @@
     }
    }
   },
-  "/api/v1/food/entries/{id}": {
+  "/api/v1/health/nutrition/entries/{id}": {
    "parameters": [
     {
      "name": "id",
@@ -20658,10 +19335,10 @@
     }
    }
   },
-  "/api/v1/food/parse": {
+  "/api/v1/health/nutrition/parse": {
    "post": {
     "summary": "Send a text description to the LLM parse job",
-    "description": "Creates a food_parse_jobs row and puts a food_parse job on the queue; poll\nGET /api/v1/food/parse/{id}. Nothing reaches the diary until the lines are\nconfirmed with POST /api/v1/food/entries/batch. 503 not_configured while the\nworker's FOOD_LLM_* settings are absent (GET goals reports llm_available).\n",
+    "description": "Creates a food_parse_jobs row and puts a food_parse job on the queue; poll\nGET /api/v1/health/nutrition/parse/{id}. Nothing reaches the diary until the lines are\nconfirmed with POST /api/v1/health/nutrition/entries/batch. 503 not_configured while the\nworker's FOOD_LLM_* settings are absent (GET goals reports llm_available).\n",
     "tags": [
      "food"
     ],
@@ -20797,7 +19474,7 @@
     }
    }
   },
-  "/api/v1/food/parse/{id}": {
+  "/api/v1/health/nutrition/parse/{id}": {
    "parameters": [
     {
      "name": "id",
@@ -20881,7 +19558,7 @@
     }
    }
   },
-  "/api/v1/food/water": {
+  "/api/v1/health/nutrition/water": {
    "get": {
     "summary": "Water drunk on a day and the day's goal",
     "tags": [
@@ -21050,7 +19727,7 @@
     }
    }
   },
-  "/api/v1/food/water/goal": {
+  "/api/v1/health/nutrition/water/goal": {
    "put": {
     "summary": "The day's water goal",
     "tags": [
@@ -21141,7 +19818,7 @@
     }
    }
   },
-  "/api/v1/food/plan": {
+  "/api/v1/health/nutrition/plan": {
    "get": {
     "summary": "The meal plan of a day, eaten marked from the diary",
     "description": "The day's own plan when one is set, else the template of its weekday, else nothing. A row is eaten when the diary has an entry of its meal on that day.",
@@ -21361,7 +20038,7 @@
     }
    }
   },
-  "/api/v1/food/plan/template": {
+  "/api/v1/health/nutrition/plan/template": {
    "get": {
     "summary": "The meal plan templates of the seven weekdays",
     "tags": [
@@ -25849,7 +24526,7 @@
        "type": "string",
        "format": "uuid"
       },
-      "description": "Only the notes about this deal of the practice"
+      "description": "Only the notes about this deal of the freelance"
      },
      {
       "name": "limit",
@@ -26101,11 +24778,11 @@
     }
    }
   },
-  "/api/v1/practice/clients": {
+  "/api/v1/freelance/clients": {
    "get": {
     "summary": "The caller's clients by name, with open deals and income per currency",
     "tags": [
-     "practice"
+     "freelance"
     ],
     "security": [
      {
@@ -26126,7 +24803,7 @@
           "data": {
            "type": "array",
            "items": {
-            "$ref": "#/components/schemas/PracticeClient"
+            "$ref": "#/components/schemas/FreelanceClient"
            }
           }
          }
@@ -26138,14 +24815,14 @@
       "description": "Not authenticated"
      },
      "404": {
-      "description": "Practice module disabled"
+      "description": "Freelance module disabled"
      }
     }
    },
    "post": {
     "summary": "Add a client",
     "tags": [
-     "practice"
+     "freelance"
     ],
     "security": [
      {
@@ -26157,7 +24834,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/PracticeClientInput"
+        "$ref": "#/components/schemas/FreelanceClientInput"
        }
       }
      }
@@ -26174,7 +24851,7 @@
          ],
          "properties": {
           "data": {
-           "$ref": "#/components/schemas/PracticeClient"
+           "$ref": "#/components/schemas/FreelanceClient"
           }
          }
         }
@@ -26188,12 +24865,12 @@
       "description": "Not authenticated"
      },
      "404": {
-      "description": "Practice module disabled"
+      "description": "Freelance module disabled"
      }
     }
    }
   },
-  "/api/v1/practice/clients/{id}": {
+  "/api/v1/freelance/clients/{id}": {
    "parameters": [
     {
      "name": "id",
@@ -26208,7 +24885,7 @@
    "get": {
     "summary": "One client",
     "tags": [
-     "practice"
+     "freelance"
     ],
     "security": [
      {
@@ -26227,7 +24904,7 @@
          ],
          "properties": {
           "data": {
-           "$ref": "#/components/schemas/PracticeClient"
+           "$ref": "#/components/schemas/FreelanceClient"
           }
          }
         }
@@ -26238,14 +24915,14 @@
       "description": "Not authenticated"
      },
      "404": {
-      "description": "Practice module disabled, or not the caller's client"
+      "description": "Freelance module disabled, or not the caller's client"
      }
     }
    },
    "patch": {
     "summary": "Edit a client (the fields given)",
     "tags": [
-     "practice"
+     "freelance"
     ],
     "security": [
      {
@@ -26257,7 +24934,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/PracticeClientInput"
+        "$ref": "#/components/schemas/FreelanceClientInput"
        }
       }
      }
@@ -26274,7 +24951,7 @@
          ],
          "properties": {
           "data": {
-           "$ref": "#/components/schemas/PracticeClient"
+           "$ref": "#/components/schemas/FreelanceClient"
           }
          }
         }
@@ -26288,14 +24965,14 @@
       "description": "Not authenticated"
      },
      "404": {
-      "description": "Practice module disabled, or not the caller's client"
+      "description": "Freelance module disabled, or not the caller's client"
      }
     }
    },
    "delete": {
     "summary": "Delete a client; its entries stay, unlinked",
     "tags": [
-     "practice"
+     "freelance"
     ],
     "security": [
      {
@@ -26310,7 +24987,7 @@
       "description": "Not authenticated"
      },
      "404": {
-      "description": "Practice module disabled, or not the caller's client"
+      "description": "Freelance module disabled, or not the caller's client"
      },
      "409": {
       "description": "The client still has deals (client_has_deals)"
@@ -26318,11 +24995,11 @@
     }
    }
   },
-  "/api/v1/practice/deals": {
+  "/api/v1/freelance/deals": {
    "get": {
     "summary": "The deals, open stages first (lead, negotiation, active, done, lost)",
     "tags": [
-     "practice"
+     "freelance"
     ],
     "security": [
      {
@@ -26334,7 +25011,7 @@
       "name": "stage",
       "in": "query",
       "schema": {
-       "$ref": "#/components/schemas/PracticeDealStage"
+       "$ref": "#/components/schemas/FreelanceDealStage"
       }
      },
      {
@@ -26360,7 +25037,7 @@
           "data": {
            "type": "array",
            "items": {
-            "$ref": "#/components/schemas/PracticeDeal"
+            "$ref": "#/components/schemas/FreelanceDeal"
            }
           }
          }
@@ -26375,14 +25052,14 @@
       "description": "Not authenticated"
      },
      "404": {
-      "description": "Practice module disabled"
+      "description": "Freelance module disabled"
      }
     }
    },
    "post": {
     "summary": "Add a deal for a client (a lead unless a stage is given)",
     "tags": [
-     "practice"
+     "freelance"
     ],
     "security": [
      {
@@ -26394,7 +25071,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/PracticeDealInput"
+        "$ref": "#/components/schemas/FreelanceDealInput"
        }
       }
      }
@@ -26411,7 +25088,7 @@
          ],
          "properties": {
           "data": {
-           "$ref": "#/components/schemas/PracticeDeal"
+           "$ref": "#/components/schemas/FreelanceDeal"
           }
          }
         }
@@ -26425,12 +25102,12 @@
       "description": "Not authenticated"
      },
      "404": {
-      "description": "Practice module disabled"
+      "description": "Freelance module disabled"
      }
     }
    }
   },
-  "/api/v1/practice/deals/{id}": {
+  "/api/v1/freelance/deals/{id}": {
    "parameters": [
     {
      "name": "id",
@@ -26445,7 +25122,7 @@
    "get": {
     "summary": "One deal with its open tasks and what it brought in",
     "tags": [
-     "practice"
+     "freelance"
     ],
     "security": [
      {
@@ -26464,7 +25141,7 @@
          ],
          "properties": {
           "data": {
-           "$ref": "#/components/schemas/PracticeDeal"
+           "$ref": "#/components/schemas/FreelanceDeal"
           }
          }
         }
@@ -26475,14 +25152,14 @@
       "description": "Not authenticated"
      },
      "404": {
-      "description": "Practice module disabled, or not the caller's deal"
+      "description": "Freelance module disabled, or not the caller's deal"
      }
     }
    },
    "patch": {
     "summary": "Edit a deal or move it to another stage; a new client takes the deal's entries with it",
     "tags": [
-     "practice"
+     "freelance"
     ],
     "security": [
      {
@@ -26494,7 +25171,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/PracticeDealInput"
+        "$ref": "#/components/schemas/FreelanceDealInput"
        }
       }
      }
@@ -26511,7 +25188,7 @@
          ],
          "properties": {
           "data": {
-           "$ref": "#/components/schemas/PracticeDeal"
+           "$ref": "#/components/schemas/FreelanceDeal"
           }
          }
         }
@@ -26525,14 +25202,14 @@
       "description": "Not authenticated"
      },
      "404": {
-      "description": "Practice module disabled, or not the caller's deal"
+      "description": "Freelance module disabled, or not the caller's deal"
      }
     }
    },
    "delete": {
     "summary": "Delete a deal; its entries and tasks stay, unlinked",
     "tags": [
-     "practice"
+     "freelance"
     ],
     "security": [
      {
@@ -26547,16 +25224,16 @@
       "description": "Not authenticated"
      },
      "404": {
-      "description": "Practice module disabled, or not the caller's deal"
+      "description": "Freelance module disabled, or not the caller's deal"
      }
     }
    }
   },
-  "/api/v1/practice/entries": {
+  "/api/v1/freelance/entries": {
    "get": {
-    "summary": "Incomes and expenses of the practice, the latest day first",
+    "summary": "Incomes and expenses of the freelance, the latest day first",
     "tags": [
-     "practice"
+     "freelance"
     ],
     "security": [
      {
@@ -26637,7 +25314,7 @@
           "data": {
            "type": "array",
            "items": {
-            "$ref": "#/components/schemas/PracticeEntry"
+            "$ref": "#/components/schemas/FreelanceEntry"
            }
           },
           "total": {
@@ -26661,14 +25338,14 @@
       "description": "Not authenticated"
      },
      "404": {
-      "description": "Practice module disabled"
+      "description": "Freelance module disabled"
      }
     }
    },
    "post": {
     "summary": "Add an income or an expense",
     "tags": [
-     "practice"
+     "freelance"
     ],
     "security": [
      {
@@ -26680,7 +25357,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/PracticeEntryInput"
+        "$ref": "#/components/schemas/FreelanceEntryInput"
        }
       }
      }
@@ -26697,7 +25374,7 @@
          ],
          "properties": {
           "data": {
-           "$ref": "#/components/schemas/PracticeEntry"
+           "$ref": "#/components/schemas/FreelanceEntry"
           }
          }
         }
@@ -26711,12 +25388,12 @@
       "description": "Not authenticated"
      },
      "404": {
-      "description": "Practice module disabled"
+      "description": "Freelance module disabled"
      }
     }
    }
   },
-  "/api/v1/practice/entries/{id}": {
+  "/api/v1/freelance/entries/{id}": {
    "parameters": [
     {
      "name": "id",
@@ -26731,7 +25408,7 @@
    "get": {
     "summary": "One income or expense",
     "tags": [
-     "practice"
+     "freelance"
     ],
     "security": [
      {
@@ -26750,7 +25427,7 @@
          ],
          "properties": {
           "data": {
-           "$ref": "#/components/schemas/PracticeEntry"
+           "$ref": "#/components/schemas/FreelanceEntry"
           }
          }
         }
@@ -26761,14 +25438,14 @@
       "description": "Not authenticated"
      },
      "404": {
-      "description": "Practice module disabled, or not the caller's entry"
+      "description": "Freelance module disabled, or not the caller's entry"
      }
     }
    },
    "patch": {
     "summary": "Edit an income or expense (the fields given)",
     "tags": [
-     "practice"
+     "freelance"
     ],
     "security": [
      {
@@ -26780,7 +25457,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/PracticeEntryInput"
+        "$ref": "#/components/schemas/FreelanceEntryInput"
        }
       }
      }
@@ -26797,7 +25474,7 @@
          ],
          "properties": {
           "data": {
-           "$ref": "#/components/schemas/PracticeEntry"
+           "$ref": "#/components/schemas/FreelanceEntry"
           }
          }
         }
@@ -26811,14 +25488,14 @@
       "description": "Not authenticated"
      },
      "404": {
-      "description": "Practice module disabled, or not the caller's entry"
+      "description": "Freelance module disabled, or not the caller's entry"
      }
     }
    },
    "delete": {
     "summary": "Delete an income or expense",
     "tags": [
-     "practice"
+     "freelance"
     ],
     "security": [
      {
@@ -26833,17 +25510,17 @@
       "description": "Not authenticated"
      },
      "404": {
-      "description": "Practice module disabled, or not the caller's entry"
+      "description": "Freelance module disabled, or not the caller's entry"
      }
     }
    }
   },
-  "/api/v1/practice/months": {
+  "/api/v1/freelance/months": {
    "get": {
     "summary": "The months of a year that have entries, with totals per currency",
     "description": "The latest month first. Every total is of one currency: amounts of two currencies are never added together, and nothing is converted.",
     "tags": [
-     "practice"
+     "freelance"
     ],
     "security": [
      {
@@ -26881,13 +25558,13 @@
           "data": {
            "type": "array",
            "items": {
-            "$ref": "#/components/schemas/PracticeMonth"
+            "$ref": "#/components/schemas/FreelanceMonth"
            }
           },
           "totals": {
            "type": "array",
            "items": {
-            "$ref": "#/components/schemas/PracticeTotal"
+            "$ref": "#/components/schemas/FreelanceTotal"
            }
           }
          }
@@ -26902,12 +25579,12 @@
       "description": "Not authenticated"
      },
      "404": {
-      "description": "Practice module disabled"
+      "description": "Freelance module disabled"
      }
     }
    }
   },
-  "/api/v1/practice/months/{month}": {
+  "/api/v1/freelance/months/{month}": {
    "parameters": [
     {
      "name": "month",
@@ -26923,7 +25600,7 @@
    "get": {
     "summary": "One month: totals per currency and per client, and its entries",
     "tags": [
-     "practice"
+     "freelance"
     ],
     "security": [
      {
@@ -26957,19 +25634,19 @@
             "totals": {
              "type": "array",
              "items": {
-              "$ref": "#/components/schemas/PracticeTotal"
+              "$ref": "#/components/schemas/FreelanceTotal"
              }
             },
             "by_client": {
              "type": "array",
              "items": {
-              "$ref": "#/components/schemas/PracticeClientTotal"
+              "$ref": "#/components/schemas/FreelanceClientTotal"
              }
             },
             "entries": {
              "type": "array",
              "items": {
-              "$ref": "#/components/schemas/PracticeEntry"
+              "$ref": "#/components/schemas/FreelanceEntry"
              }
             }
            }
@@ -26986,7 +25663,7 @@
       "description": "Not authenticated"
      },
      "404": {
-      "description": "Practice module disabled"
+      "description": "Freelance module disabled"
      }
     }
    }
@@ -27330,7 +26007,7 @@
        "type": "string",
        "format": "uuid"
       },
-      "description": "The tasks of one deal of the practice (its next steps)"
+      "description": "The tasks of one deal of the freelance (its next steps)"
      },
      {
       "name": "limit",
@@ -28203,272 +26880,6 @@
      },
      "404": {
       "description": "Tasks module disabled, or the row is not the caller's",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
-  "/api/v1/parse": {
-   "post": {
-    "summary": "One phrase to the rows of every kind it holds, in one job and one model call",
-    "description": "The unified parse: food eaten, money spent or received, things to do and water drunk, read from one phrase (\"кофе 1200 и творог 200 г, завтра позвонить маме\" gives one spend, one food line and one task). The rows come back per kind in the format of each module's own parse, and each kind is filed as a finished job of its module, so the module's accept route takes them. With apply the worker creates the rows itself when the job ends: spends as POST /api/v1/money/parse with apply does, open tasks, diary entries on date and meal, the water of date. The kinds are those of the module parses that are on and set up. One phrase holds one of the caller's three places for open unified parses, separate from the module parses' own three. The job keeps the request's Idempotency-Key: a retry with the same key answers with the same job and creates nothing more.",
-    "tags": [
-     "parse"
-    ],
-    "security": [
-     {
-      "BearerAuth": []
-     }
-    ],
-    "parameters": [
-     {
-      "name": "tz",
-      "in": "query",
-      "schema": {
-       "type": "string",
-       "default": "UTC"
-      },
-      "description": "IANA zone of the caller when the body has no tz"
-     },
-     {
-      "name": "Idempotency-Key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "type": "string",
-       "maxLength": 200
-      },
-      "description": "Kept on the job: a retry with the same key gets the same job back"
-     }
-    ],
-    "requestBody": {
-     "required": true,
-     "content": {
-      "application/json": {
-       "schema": {
-        "type": "object",
-        "required": [
-         "text"
-        ],
-        "properties": {
-         "text": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 2000
-         },
-         "meal": {
-          "$ref": "#/components/schemas/FoodMeal",
-          "description": "The meal of the food rows; defaults by the hour in tz when the request arrives (breakfast 4-11, lunch 11-16, dinner 16-22, else snack; snack without tz)"
-         },
-         "date": {
-          "type": "string",
-          "format": "date",
-          "description": "The day of the rows; defaults to today in tz",
-          "else UTC": null
-         },
-         "tz": {
-          "type": "string",
-          "description": "IANA zone of the caller; a name that is not a zone answers 400"
-         },
-         "apply": {
-          "type": "boolean",
-          "default": false,
-          "description": "The worker creates the rows itself when the job ends"
-         },
-         "account_id": {
-          "type": [
-           "string",
-           "null"
-          ],
-          "format": "uuid",
-          "description": "With apply, the account the spends are posted on; one that is not an open account of the caller is passed over"
-         }
-        }
-       }
-      }
-     }
-    },
-    "responses": {
-     "202": {
-      "description": "Queued",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "required": [
-          "data"
-         ],
-         "properties": {
-          "data": {
-           "type": "object",
-           "required": [
-            "id",
-            "status"
-           ],
-           "properties": {
-            "id": {
-             "type": "string",
-             "format": "uuid"
-            },
-            "status": {
-             "type": "string",
-             "enum": [
-              "queued",
-              "running",
-              "done",
-              "failed"
-             ],
-             "description": "queued for a new job; a retry with the same Idempotency-Key answers with its job as it is now"
-            }
-           }
-          }
-         }
-        }
-       }
-      }
-     },
-     "400": {
-      "description": "Validation failed",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "401": {
-      "description": "Not authenticated",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "The principal is not a user account (no_user_account)",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "404": {
-      "description": "The food, money and tasks modules are all off",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "429": {
-      "description": "Three unified parses of the caller are still open (too_many_parses)",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "503": {
-      "description": "No module parse is set up (not_configured), or the queue or storage is down",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
-  "/api/v1/parse/{id}": {
-   "parameters": [
-    {
-     "name": "id",
-     "in": "path",
-     "required": true,
-     "schema": {
-      "type": "string",
-      "format": "uuid"
-     }
-    }
-   ],
-   "get": {
-    "summary": "A unified parse job and its rows per kind",
-    "tags": [
-     "parse"
-    ],
-    "security": [
-     {
-      "BearerAuth": []
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "The job",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "required": [
-          "data"
-         ],
-         "properties": {
-          "data": {
-           "$ref": "#/components/schemas/UnifiedParseJob"
-          }
-         }
-        }
-       }
-      }
-     },
-     "400": {
-      "description": "id is not a UUID",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "401": {
-      "description": "Not authenticated",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "The principal is not a user account (no_user_account)",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "404": {
-      "description": "The modules are all off, or the job is not the caller's (parse_job)",
       "content": {
        "application/json": {
         "schema": {
@@ -30050,9 +28461,6 @@
      "401": {
       "description": "Not authenticated"
      },
-     "404": {
-      "description": "Now module disabled"
-     },
      "503": {
       "description": "Storage not configured (storage_not_configured)"
      }
@@ -30095,9 +28503,6 @@
      },
      "403": {
       "description": "Not an admin"
-     },
-     "404": {
-      "description": "Now module disabled"
      },
      "503": {
       "description": "Storage not configured (storage_not_configured)"
@@ -30174,9 +28579,6 @@
      "403": {
       "description": "Not an admin"
      },
-     "404": {
-      "description": "Now module disabled"
-     },
      "503": {
       "description": "Storage not configured (storage_not_configured)"
      }
@@ -30232,7 +28634,7 @@
       "description": "Not an admin"
      },
      "404": {
-      "description": "Now module disabled, or no such wallpaper"
+      "description": "No such wallpaper"
      },
      "409": {
       "description": "An object is missing or has another size (upload_incomplete)"
@@ -30277,629 +28679,10 @@
       "description": "Not an admin"
      },
      "404": {
-      "description": "Now module disabled, or no such wallpaper"
+      "description": "No such wallpaper"
      },
      "503": {
       "description": "Storage not configured or not answering (storage_not_configured, storage_error)"
-     }
-    }
-   }
-  },
-  "/api/v1/today": {
-   "get": {
-    "summary": "The day's digest for the Now screen, the focus and the note of the day",
-    "tags": [
-     "now"
-    ],
-    "security": [
-     {
-      "BearerAuth": []
-     }
-    ],
-    "parameters": [
-     {
-      "name": "date",
-      "in": "query",
-      "schema": {
-       "type": "string",
-       "format": "date"
-      },
-      "description": "The local day; today in UTC by default"
-     },
-     {
-      "name": "tz",
-      "in": "query",
-      "schema": {
-       "type": "string",
-       "default": "UTC"
-      },
-      "description": "IANA zone of the caller"
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "The digest",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "required": [
-          "data"
-         ],
-         "properties": {
-          "data": {
-           "$ref": "#/components/schemas/Today"
-          }
-         }
-        }
-       }
-      }
-     },
-     "400": {
-      "description": "Bad date or tz"
-     },
-     "401": {
-      "description": "Not authenticated"
-     },
-     "403": {
-      "description": "The principal is not a user account (no_user_account)"
-     },
-     "404": {
-      "description": "Now module disabled"
-     }
-    }
-   }
-  },
-  "/api/v1/today/focus": {
-   "put": {
-    "summary": "Set or replace the focus of a day; a replaced focus is not done",
-    "tags": [
-     "now"
-    ],
-    "security": [
-     {
-      "BearerAuth": []
-     }
-    ],
-    "requestBody": {
-     "required": true,
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/FocusInput"
-       }
-      }
-     }
-    },
-    "responses": {
-     "200": {
-      "description": "The focus",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "required": [
-          "data"
-         ],
-         "properties": {
-          "data": {
-           "$ref": "#/components/schemas/Focus"
-          }
-         }
-        }
-       }
-      }
-     },
-     "400": {
-      "description": "Validation failed"
-     },
-     "401": {
-      "description": "Not authenticated"
-     },
-     "404": {
-      "description": "Now module disabled"
-     },
-     "422": {
-      "description": "The task or goal is not the caller's (focus_ref_not_found)"
-     }
-    }
-   },
-   "delete": {
-    "summary": "Clear the focus of a day",
-    "tags": [
-     "now"
-    ],
-    "security": [
-     {
-      "BearerAuth": []
-     }
-    ],
-    "parameters": [
-     {
-      "name": "date",
-      "in": "query",
-      "required": true,
-      "schema": {
-       "type": "string",
-       "format": "date"
-      }
-     }
-    ],
-    "responses": {
-     "204": {
-      "description": "Cleared"
-     },
-     "400": {
-      "description": "Bad date"
-     },
-     "401": {
-      "description": "Not authenticated"
-     },
-     "404": {
-      "description": "Now module disabled, or the day has no focus"
-     }
-    }
-   }
-  },
-  "/api/v1/today/note": {
-   "put": {
-    "summary": "Set or replace the note of a day",
-    "tags": [
-     "now"
-    ],
-    "security": [
-     {
-      "BearerAuth": []
-     }
-    ],
-    "requestBody": {
-     "required": true,
-     "content": {
-      "application/json": {
-       "schema": {
-        "type": "object",
-        "required": [
-         "date",
-         "text"
-        ],
-        "properties": {
-         "date": {
-          "type": "string",
-          "format": "date"
-         },
-         "text": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 2000
-         }
-        }
-       }
-      }
-     }
-    },
-    "responses": {
-     "200": {
-      "description": "The note",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "required": [
-          "data"
-         ],
-         "properties": {
-          "data": {
-           "type": "object",
-           "required": [
-            "date",
-            "text"
-           ],
-           "properties": {
-            "date": {
-             "type": "string",
-             "format": "date"
-            },
-            "text": {
-             "type": "string"
-            }
-           }
-          }
-         }
-        }
-       }
-      }
-     },
-     "400": {
-      "description": "Validation failed"
-     },
-     "401": {
-      "description": "Not authenticated"
-     },
-     "404": {
-      "description": "Now module disabled"
-     }
-    }
-   },
-   "delete": {
-    "summary": "Clear the note of a day",
-    "tags": [
-     "now"
-    ],
-    "security": [
-     {
-      "BearerAuth": []
-     }
-    ],
-    "parameters": [
-     {
-      "name": "date",
-      "in": "query",
-      "required": true,
-      "schema": {
-       "type": "string",
-       "format": "date"
-      }
-     }
-    ],
-    "responses": {
-     "204": {
-      "description": "Cleared"
-     },
-     "400": {
-      "description": "Bad date"
-     },
-     "401": {
-      "description": "Not authenticated"
-     },
-     "404": {
-      "description": "Now module disabled"
-     }
-    }
-   }
-  },
-  "/api/v1/now/settings": {
-   "get": {
-    "summary": "The weather city, the corner layout and the quick links of Now",
-    "tags": [
-     "now"
-    ],
-    "security": [
-     {
-      "BearerAuth": []
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "The settings, defaults when none were saved",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "required": [
-          "data"
-         ],
-         "properties": {
-          "data": {
-           "$ref": "#/components/schemas/NowSettings"
-          }
-         }
-        }
-       }
-      }
-     },
-     "401": {
-      "description": "Not authenticated"
-     },
-     "404": {
-      "description": "Now module disabled"
-     }
-    }
-   },
-   "put": {
-    "summary": "Set the weather city (geocoded), the corner layout and or the quick links",
-    "tags": [
-     "now"
-    ],
-    "security": [
-     {
-      "BearerAuth": []
-     }
-    ],
-    "requestBody": {
-     "required": true,
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/NowSettingsInput"
-       }
-      }
-     }
-    },
-    "responses": {
-     "200": {
-      "description": "The settings",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "required": [
-          "data"
-         ],
-         "properties": {
-          "data": {
-           "$ref": "#/components/schemas/NowSettings"
-          }
-         }
-        }
-       }
-      }
-     },
-     "400": {
-      "description": "Validation failed (a chip twice, an unknown chip or corner)"
-     },
-     "401": {
-      "description": "Not authenticated"
-     },
-     "404": {
-      "description": "Now module disabled"
-     },
-     "422": {
-      "description": "The geocoder knows no such city (city_not_found)"
-     },
-     "503": {
-      "description": "The geocoder is not answering (geocoder_unavailable)"
-     }
-    }
-   }
-  },
-  "/api/v1/now/weather": {
-   "get": {
-    "summary": "The weather of the settings city now and today's range, cached for an hour",
-    "tags": [
-     "now"
-    ],
-    "security": [
-     {
-      "BearerAuth": []
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "The weather, or null without a city",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "required": [
-          "data"
-         ],
-         "properties": {
-          "data": {
-           "oneOf": [
-            {
-             "$ref": "#/components/schemas/NowWeather"
-            },
-            {
-             "type": "null"
-            }
-           ]
-          },
-          "cached": {
-           "type": "boolean"
-          }
-         }
-        }
-       }
-      }
-     },
-     "401": {
-      "description": "Not authenticated"
-     },
-     "404": {
-      "description": "Now module disabled"
-     },
-     "503": {
-      "description": "The weather service is not answering and nothing is cached (weather_unavailable)"
-     }
-    }
-   }
-  },
-  "/api/v1/now/day": {
-   "get": {
-    "summary": "The day ribbon on Now",
-    "description": "One call for the ribbon: the calendar's events and free slots of the local day (when Google Calendar is linked), focus sessions, workouts and tasks with a time on that day.",
-    "tags": [
-     "now"
-    ],
-    "security": [
-     {
-      "BearerAuth": []
-     }
-    ],
-    "parameters": [
-     {
-      "name": "date",
-      "in": "query",
-      "required": true,
-      "schema": {
-       "type": "string",
-       "format": "date"
-      }
-     },
-     {
-      "name": "tz",
-      "in": "query",
-      "description": "The caller's IANA zone; UTC when absent, 400 invalid_query when it names no zone",
-      "schema": {
-       "type": "string"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "The day",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "required": [
-          "data"
-         ],
-         "properties": {
-          "data": {
-           "$ref": "#/components/schemas/NowDay"
-          }
-         }
-        }
-       }
-      }
-     },
-     "400": {
-      "description": "invalid_date, invalid_query (tz names no zone)"
-     },
-     "401": {
-      "description": "Not authenticated"
-     },
-     "404": {
-      "description": "Now is off (now)"
-     }
-    }
-   }
-  },
-  "/api/v1/now/focus-sessions": {
-   "post": {
-    "summary": "Record a finished focus session",
-    "description": "The page's timer stays the timer; this keeps what was done for the ribbon.",
-    "tags": [
-     "now"
-    ],
-    "security": [
-     {
-      "BearerAuth": []
-     }
-    ],
-    "requestBody": {
-     "required": true,
-     "content": {
-      "application/json": {
-       "schema": {
-        "type": "object",
-        "required": [
-         "started_at",
-         "ended_at"
-        ],
-        "properties": {
-         "started_at": {
-          "type": "string",
-          "format": "date-time"
-         },
-         "ended_at": {
-          "type": "string",
-          "format": "date-time",
-          "description": "After started_at, 4 hours at most, within the last 2 days"
-         },
-         "minutes": {
-          "type": "integer",
-          "description": "Time in focus without pauses; the span when left out"
-         },
-         "label": {
-          "type": [
-           "string",
-           "null"
-          ],
-          "maxLength": 200,
-          "description": "Kept to its first 200 characters; null is no label"
-         }
-        }
-       }
-      }
-     }
-    },
-    "responses": {
-     "201": {
-      "description": "Recorded",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "required": [
-          "data"
-         ],
-         "properties": {
-          "data": {
-           "type": "object",
-           "properties": {
-            "id": {
-             "type": "string",
-             "format": "uuid"
-            }
-           }
-          }
-         }
-        }
-       }
-      }
-     },
-     "400": {
-      "description": "invalid_time, invalid_minutes, invalid_label (not text)"
-     },
-     "401": {
-      "description": "Not authenticated"
-     },
-     "404": {
-      "description": "Now is off (now)"
-     }
-    }
-   }
-  },
-  "/api/v1/now/focus-stats": {
-   "get": {
-    "summary": "Focus by the caller's clock",
-    "tags": [
-     "now"
-    ],
-    "security": [
-     {
-      "BearerAuth": []
-     }
-    ],
-    "parameters": [
-     {
-      "name": "tz",
-      "in": "query",
-      "description": "The caller's IANA zone; UTC when absent, 400 invalid_query when it names no zone",
-      "schema": {
-       "type": "string"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "This week, the last seven days, the hours of the day over 28 days",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "required": [
-          "data"
-         ],
-         "properties": {
-          "data": {
-           "$ref": "#/components/schemas/FocusStats"
-          }
-         }
-        }
-       }
-      }
-     },
-     "400": {
-      "description": "invalid_query (tz names no zone)"
-     },
-     "401": {
-      "description": "Not authenticated"
-     },
-     "404": {
-      "description": "Now module disabled"
      }
     }
    }
@@ -33136,7 +30919,7 @@
   "/api/v1/leetcode/profile": {
    "get": {
     "summary": "The caller's LeetCode profile",
-    "description": "The public username whose solved counts are pulled every hour into the metrics catalog (leetcode:solved, leetcode:easy, leetcode:medium, leetcode:hard: a day's value is its growth over the last pull of an earlier day, so the day of linking has none), so a habit can take them as its source. data is null without a profile.",
+    "description": "The public username whose solved counts are pulled every hour. data is null without a profile.",
     "tags": [
      "leetcode"
     ],
@@ -33260,175 +31043,6 @@
     }
    }
   },
-  "/api/v1/now/voice-session": {
-   "post": {
-    "summary": "A short-lived OpenAI Realtime client secret for talking with Ani on Now",
-    "description": "The browser opens a WebRTC call to OpenAI with the secret; the model and the voice are fixed by the server's config. At most 30 sessions per user and hour. Refused for API keys.",
-    "tags": [
-     "now"
-    ],
-    "security": [
-     {
-      "BearerAuth": []
-     }
-    ],
-    "responses": {
-     "201": {
-      "description": "The secret",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "required": [
-          "data"
-         ],
-         "properties": {
-          "data": {
-           "$ref": "#/components/schemas/NowVoiceSession"
-          }
-         }
-        }
-       }
-      }
-     },
-     "401": {
-      "description": "Not authenticated, or an API key (key_not_allowed)"
-     },
-     "404": {
-      "description": "Now module disabled"
-     },
-     "429": {
-      "description": "Too many sessions this hour"
-     },
-     "503": {
-      "description": "No API key configured (not_configured), OpenAI did not issue a secret (upstream_unavailable), or the server is busy (busy)"
-     }
-    }
-   }
-  },
-  "/api/v1/now/voice-line": {
-   "get": {
-    "summary": "A short line read aloud in Ani's voice",
-    "description": "Her answer to a tap on her on Now, when it holds the day's data (the focus, protein left, steps): OpenAI text to speech (ANI_VOICE_TTS_MODEL) in the voice of her Realtime sessions, made on each call; the browser keeps it for a day. At most 240 per user and hour. Refused for API keys.",
-    "tags": [
-     "now"
-    ],
-    "security": [
-     {
-      "BearerAuth": []
-     }
-    ],
-    "parameters": [
-     {
-      "name": "text",
-      "in": "query",
-      "required": true,
-      "description": "What she says, 1 to 200 characters, no control characters",
-      "schema": {
-       "type": "string",
-       "minLength": 1,
-       "maxLength": 200
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "The spoken line",
-      "content": {
-       "audio/mpeg": {
-        "schema": {
-         "type": "string",
-         "format": "binary"
-        }
-       }
-      }
-     },
-     "400": {
-      "description": "No text, a text over 200 characters or with control characters (invalid_query)"
-     },
-     "401": {
-      "description": "Not authenticated, or an API key (key_not_allowed)"
-     },
-     "404": {
-      "description": "Now module disabled"
-     },
-     "429": {
-      "description": "More than 240 lines in an hour"
-     },
-     "503": {
-      "description": "No voice key (not_configured), OpenAI is not answering (upstream_unavailable), or the server is busy"
-     }
-    }
-   }
-  },
-  "/api/v1/today/focus/done": {
-   "post": {
-    "summary": "Tick or untick the focus; a task focus closes or reopens the task",
-    "tags": [
-     "now"
-    ],
-    "security": [
-     {
-      "BearerAuth": []
-     }
-    ],
-    "requestBody": {
-     "required": true,
-     "content": {
-      "application/json": {
-       "schema": {
-        "type": "object",
-        "required": [
-         "date",
-         "done"
-        ],
-        "properties": {
-         "date": {
-          "type": "string",
-          "format": "date"
-         },
-         "done": {
-          "type": "boolean"
-         }
-        }
-       }
-      }
-     }
-    },
-    "responses": {
-     "200": {
-      "description": "The focus",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "required": [
-          "data"
-         ],
-         "properties": {
-          "data": {
-           "$ref": "#/components/schemas/Focus"
-          }
-         }
-        }
-       }
-      }
-     },
-     "400": {
-      "description": "Validation failed"
-     },
-     "401": {
-      "description": "Not authenticated"
-     },
-     "404": {
-      "description": "Now module disabled, or the day has no focus"
-     },
-     "422": {
-      "description": "The task or goal of the focus is gone (focus_ref_not_found)"
-     }
-    }
-   }
-  },
   "/api/v1/sounds": {
    "get": {
     "summary": "The ready focus sounds, by title",
@@ -33464,9 +31078,6 @@
      },
      "401": {
       "description": "Not authenticated"
-     },
-     "404": {
-      "description": "Now module disabled"
      },
      "503": {
       "description": "Storage not configured (storage_not_configured)"
@@ -33510,9 +31121,6 @@
      },
      "403": {
       "description": "Not an admin"
-     },
-     "404": {
-      "description": "Now module disabled"
      },
      "503": {
       "description": "Storage not configured (storage_not_configured)"
@@ -33578,9 +31186,6 @@
      "403": {
       "description": "Not an admin"
      },
-     "404": {
-      "description": "Now module disabled"
-     },
      "503": {
       "description": "Storage not configured (storage_not_configured)"
      }
@@ -33636,7 +31241,7 @@
       "description": "Not an admin"
      },
      "404": {
-      "description": "Now module disabled, or no such sound"
+      "description": "No such sound"
      },
      "409": {
       "description": "The file is missing or has another size (upload_incomplete)"
@@ -33681,7 +31286,7 @@
       "description": "Not an admin"
      },
      "404": {
-      "description": "Now module disabled, or no such sound"
+      "description": "No such sound"
      },
      "503": {
       "description": "Storage not configured or not answering (storage_not_configured, storage_error)"
@@ -35078,7 +32683,7 @@
     }
    }
   },
-  "/api/v1/medical/people": {
+  "/api/v1/health/medical/people": {
    "get": {
     "summary": "The people of the family, by name",
     "tags": [
@@ -35225,7 +32830,7 @@
     }
    }
   },
-  "/api/v1/medical/people/{id}": {
+  "/api/v1/health/medical/people/{id}": {
    "parameters": [
     {
      "name": "id",
@@ -35385,7 +32990,7 @@
     }
    }
   },
-  "/api/v1/medical/providers": {
+  "/api/v1/health/medical/providers": {
    "get": {
     "summary": "The doctors and clinics, by name",
     "tags": [
@@ -35532,7 +33137,7 @@
     }
    }
   },
-  "/api/v1/medical/providers/{id}": {
+  "/api/v1/health/medical/providers/{id}": {
    "parameters": [
     {
      "name": "id",
@@ -35682,7 +33287,7 @@
     }
    }
   },
-  "/api/v1/medical/visits": {
+  "/api/v1/health/medical/visits": {
    "get": {
     "summary": "The visits, the newest first",
     "tags": [
@@ -35850,7 +33455,7 @@
     }
    }
   },
-  "/api/v1/medical/visits/{id}": {
+  "/api/v1/health/medical/visits/{id}": {
    "parameters": [
     {
      "name": "id",
@@ -36071,7 +33676,7 @@
     }
    }
   },
-  "/api/v1/medical/visits/{id}/task": {
+  "/api/v1/health/medical/visits/{id}/task": {
    "parameters": [
     {
      "name": "id",
@@ -36216,7 +33821,7 @@
     }
    }
   },
-  "/api/v1/medical/records": {
+  "/api/v1/health/medical/records": {
    "get": {
     "summary": "The records, the newest first, with the count of their files",
     "tags": [
@@ -36400,7 +34005,7 @@
     }
    }
   },
-  "/api/v1/medical/records/{id}": {
+  "/api/v1/health/medical/records/{id}": {
    "parameters": [
     {
      "name": "id",
@@ -36621,7 +34226,7 @@
     }
    }
   },
-  "/api/v1/medical/medications": {
+  "/api/v1/health/medical/medications": {
    "get": {
     "summary": "The medications, the current ones by name, then the finished ones",
     "tags": [
@@ -36805,7 +34410,7 @@
     }
    }
   },
-  "/api/v1/medical/medications/{id}": {
+  "/api/v1/health/medical/medications/{id}": {
    "parameters": [
     {
      "name": "id",
@@ -37026,7 +34631,7 @@
     }
    }
   },
-  "/api/v1/medical/medications/{id}/task": {
+  "/api/v1/health/medical/medications/{id}/task": {
    "parameters": [
     {
      "name": "id",
@@ -39197,7 +36802,7 @@
   "/api/v1/habits/days": {
    "get": {
     "summary": "Each active habit over a range of days with its streak",
-    "description": "A day is done by a manual tick or by its source meeting the goal; the auto values come from the source series of the metrics catalog on read, each distinct source read once. The streak and the best count from today in tz over the stored ticks and the last 365 days of data.",
+    "description": "A day is done by a tick. The streak and the best count from today in tz over the stored ticks of the last 365 days.",
     "tags": [
      "habits"
     ],
@@ -39848,159 +37453,12 @@
      }
     }
    }
-  },
-  "/api/v1/metrics": {
-   "get": {
-    "summary": "The catalog of daily series, expanded for the caller",
-    "description": "Every series a number goal or a habit can read, one value per local day. Parametrised entries are expanded: money by each currency of the caller's accounts and each expense category, practice by each currency of the accounts and of the practice entries, habits:<id> by each active habit ticked by hand. An entry the caller cannot read is listed with available false and the reason.",
-    "tags": [
-     "metrics"
-    ],
-    "security": [
-     {
-      "BearerAuth": []
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "The entries in catalog order",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "required": [
-          "data"
-         ],
-         "properties": {
-          "data": {
-           "type": "array",
-           "items": {
-            "$ref": "#/components/schemas/MetricEntry"
-           }
-          }
-         }
-        }
-       }
-      }
-     },
-     "401": {
-      "description": "Not authenticated"
-     },
-     "403": {
-      "description": "The principal is not a user account (no_user_account)"
-     },
-     "404": {
-      "description": "Goals and habits modules both disabled"
-     }
-    }
-   }
-  },
-  "/api/v1/metrics/series": {
-   "get": {
-    "summary": "One series of the catalog by local day",
-    "description": "The days of from..to that have a value. A timestamptz row lands on its day in tz, a dated row (food, tape, mood, money, practice, daily activity) on its date. A series the caller cannot read answers with no days and the reason in why. The five habit sources of before the catalog (sleep, steps, active_kcal, workout, weight) are accepted as source and answered under their catalog ids.",
-    "tags": [
-     "metrics"
-    ],
-    "security": [
-     {
-      "BearerAuth": []
-     }
-    ],
-    "parameters": [
-     {
-      "name": "source",
-      "in": "query",
-      "required": true,
-      "schema": {
-       "type": "string"
-      },
-      "description": "A catalog id, e.g. fitness:weight or money:expense:KZT"
-     },
-     {
-      "name": "from",
-      "in": "query",
-      "required": true,
-      "schema": {
-       "type": "string",
-       "format": "date"
-      }
-     },
-     {
-      "name": "to",
-      "in": "query",
-      "required": true,
-      "schema": {
-       "type": "string",
-       "format": "date"
-      },
-      "description": "At most 399 days after from"
-     },
-     {
-      "name": "tz",
-      "in": "query",
-      "schema": {
-       "type": "string",
-       "default": "UTC"
-      },
-      "description": "IANA zone of the caller: the day boundary of timestamptz rows"
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "The series",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "required": [
-          "source",
-          "unit",
-          "why",
-          "data"
-         ],
-         "properties": {
-          "source": {
-           "type": "string",
-           "description": "The catalog id of the series"
-          },
-          "unit": {
-           "type": "string"
-          },
-          "why": {
-           "$ref": "#/components/schemas/MetricWhy"
-          },
-          "data": {
-           "type": "array",
-           "items": {
-            "$ref": "#/components/schemas/MetricPoint"
-           }
-          }
-         }
-        }
-       }
-      }
-     },
-     "400": {
-      "description": "invalid_query: not a catalog id, not calendar days, to before from, more than 400 days, or not an IANA zone"
-     },
-     "401": {
-      "description": "Not authenticated"
-     },
-     "403": {
-      "description": "The principal is not a user account (no_user_account)"
-     },
-     "404": {
-      "description": "Goals and habits modules both disabled"
-     }
-    }
-   }
   }
  },
  "x-generated": {
   "by": "scripts/gen-openapi-json.sh",
   "source": "docs/openapi.yaml",
-  "source_bytes": 609204,
-  "source_fnv1a64": "81f20a5369100287"
+  "source_bytes": 567435,
+  "source_fnv1a64": "de96b74cdc7417f7"
  }
 }

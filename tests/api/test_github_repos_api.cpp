@@ -7,8 +7,7 @@
  *        list at once, one task per repository and rule (made again only
  *        after the task was closed or deleted), another user's rows out of
  *        sight, a read key allowed to read but not to mute or make a task,
- *        the tasks module off, and the github part of the day's digest
- *        (the Sunday line). The rows are seeded through RepoRepository
+ *        and the tasks module off. The rows are seeded through RepoRepository
  *        straight, as the sync would store them.
  */
 
@@ -29,7 +28,6 @@
 #include "modules/github/data/LinkRepository.hpp"
 #include "modules/github/data/RepoRepository.hpp"
 #include "modules/github/domain/Rules.hpp"
-#include "modules/now/api/TodayController.hpp"
 #include "platform/database/Database.hpp"
 #include "platform/utils/Time.hpp"
 #include "test_helpers.hpp"
@@ -125,13 +123,11 @@ std::vector<std::string> rules_of(const json& attention) {
 class GithubReposApiTest : public TestHelpers::CoreBackedTest {
 protected:
     Api::GithubController c;
-    Api::TodayController today_c;
 
     std::string config_file_name() const override { return "github_repos_api_test_config.json"; }
     void config_overrides(nlohmann::json& cfg) override {
         cfg["github"]["enabled"] = true;
         cfg["tasks"]["enabled"] = true;
-        cfg["now"]["enabled"] = true;
     }
 
     void SetUp() override {
@@ -248,14 +244,6 @@ protected:
         auto r = call(p, Post, body, [&](auto req, auto cb) { c.makeTask(req, std::move(cb), owner, name); });
         TestHelpers::expect_2xx_matches_schema(r, "POST", "/api/v1/github/repos/{owner}/{name}/task");
         return r;
-    }
-
-    json today(const char* who) {
-        auto r =
-            call(principal(who), Get, json::object(), [&](auto req, auto cb) { today_c.today(req, std::move(cb)); });
-        EXPECT_EQ(r->statusCode(), k200OK) << std::string(r->body());
-        TestHelpers::expect_2xx_matches_schema(r, "GET", "/api/v1/today");
-        return body_of(r)["data"];
     }
 
     json task_row(const std::string& id) {
@@ -488,29 +476,12 @@ TEST_F(GithubReposApiTest, ReadKeyReadsButNeitherMutesNorMakesTasks) {
     EXPECT_EQ(body_of(one(principal(kAnna), "moveeeax", "life-os-cpp"))["data"]["muted"], json::array());
 }
 
-TEST_F(GithubReposApiTest, TodayCarriesTheSundayLine) {
-    seed(kAnna);
-    const json anna = today(kAnna);
-    ASSERT_TRUE(anna.contains("github")) << anna.dump();
-    EXPECT_EQ(anna["github"]["attention"], 3);
-    EXPECT_EQ(anna["github"]["top"], (json{"moveeeax/life-os-cpp", "cybercapybara/site"}));
-    // Nothing needing attention, or no link at all: no github part.
-    Repositories::Github::LinkRepository().set(kBoris, "boris", "sealed", "nonce", "repo");
-    EXPECT_FALSE(today(kBoris).contains("github"));
-    mute(principal(kAnna), "moveeeax", "life-os-cpp", "issues");
-    mute(principal(kAnna), "cybercapybara", "site", "prs");
-    mute(principal(kAnna), "cybercapybara", "site", "hygiene");
-    mute(principal(kAnna), "moveeeax", "dusty", "stale");
-    EXPECT_FALSE(today(kAnna).contains("github"));
-}
-
 class GithubReposNoTasksApiTest : public GithubReposApiTest {
 protected:
     std::string config_file_name() const override { return "github_repos_no_tasks_api_test_config.json"; }
     void config_overrides(nlohmann::json& cfg) override {
         cfg["github"]["enabled"] = true;
         cfg["tasks"]["enabled"] = false;
-        cfg["now"]["enabled"] = true;
     }
 };
 

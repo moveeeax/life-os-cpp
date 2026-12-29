@@ -139,8 +139,8 @@ private:
     static void register_money_rates_schedule_(Config::AppConfig& cfg);
     // The weekly money review: an hourly tick that queues each user's week at MONEY_ADVISOR_HOUR_UTC.
     static void register_money_advisor_schedule_(Config::AppConfig& cfg);
-    // The hourly sweep of wallpaper and sound rows left pending (now_media_sweep, run in the worker).
-    static void register_now_media_sweep_schedule_();
+    // The hourly sweep of wallpaper and sound rows left pending (media_sweep, run in the worker).
+    static void register_media_sweep_schedule_();
     // The hourly clean-up of the private file store (files_sweep, run in the worker).
     static void register_files_sweep_schedule_();
     static void register_leetcode_schedule_();

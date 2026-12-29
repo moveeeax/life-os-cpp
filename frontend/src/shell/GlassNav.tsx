@@ -50,7 +50,7 @@ export function GlassNav() {
     <div className="g-pill g-navwrap">
       <nav ref={ref} className="g-nav" aria-label="Life OS" data-more={more}>
         {items.map((s) => (
-          <NavLink key={s.key} to={s.to} end={s.to === '/now'}>
+          <NavLink key={s.key} to={s.to}>
             {s.label}
           </NavLink>
         ))}

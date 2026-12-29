@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 
 import { ApiKeysCard } from '@/components/ApiKeysCard';
+import { AppearanceCard } from '@/components/AppearanceCard';
 import { CalendarCard } from '@/components/CalendarCard';
 import { GithubCard } from '@/components/GithubCard';
 import { LeetCodeCard } from '@/components/LeetCodeCard';
@@ -36,6 +37,7 @@ export function ProfilePage() {
           </div>
         </CardContent>
       </Card>
+      <AppearanceCard />
       {userCan(user, Permission.FitnessSync) && <MiAccountCard />}
       <CalendarCard />
       <GithubCard />

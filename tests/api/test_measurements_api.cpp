@@ -1,6 +1,6 @@
 /**
  * @file test_measurements_api.cpp
- * @brief /api/v1/fitness/measurements: the module switch, no fitness
+ * @brief /api/v1/health/metrics/measurements: the module switch, no fitness
  *        permission needed (the rows are the caller's own), the checks of a measurement, add-list-edit-delete with the
  * newest date first, a range, the owner scope on every id route, and an edit that would clear every girth refused.
  */
@@ -88,7 +88,7 @@ protected:
 
     HttpResponsePtr add(const char* who, const json& body) {
         auto r = call(reader(who), Post, body, [&](auto req, auto cb) { c.create(req, std::move(cb)); });
-        TestHelpers::expect_2xx_matches_schema(r, "POST", "/api/v1/fitness/measurements");
+        TestHelpers::expect_2xx_matches_schema(r, "POST", "/api/v1/health/metrics/measurements");
         return r;
     }
 
@@ -102,13 +102,13 @@ protected:
         auto r = call(
             reader(who), Get, json::object(), [&](auto req, auto cb) { c.list(req, std::move(cb)); }, params);
         EXPECT_EQ(r->statusCode(), k200OK) << std::string(r->body());
-        TestHelpers::expect_2xx_matches_schema(r, "GET", "/api/v1/fitness/measurements");
+        TestHelpers::expect_2xx_matches_schema(r, "GET", "/api/v1/health/metrics/measurements");
         return body_of(r);
     }
 
     HttpResponsePtr edit(const char* who, const std::string& id, const json& body) {
         auto r = call(reader(who), Patch, body, [&](auto req, auto cb) { c.update(req, std::move(cb), id); });
-        TestHelpers::expect_2xx_matches_schema(r, "PATCH", "/api/v1/fitness/measurements/{id}");
+        TestHelpers::expect_2xx_matches_schema(r, "PATCH", "/api/v1/health/metrics/measurements/{id}");
         return r;
     }
 };
@@ -133,12 +133,12 @@ TEST_F(MeasurementsApiTest, NoFitnessPermissionIsNeeded) {
         c.create(req, std::move(cb));
     });
     ASSERT_EQ(made->statusCode(), k201Created) << std::string(made->body());
-    TestHelpers::expect_matches_schema(made, "POST", "/api/v1/fitness/measurements");
+    TestHelpers::expect_matches_schema(made, "POST", "/api/v1/health/metrics/measurements");
     const std::string id = body_of(made)["data"]["id"].get<std::string>();
 
     auto listed = call(plain, Get, json::object(), [&](auto req, auto cb) { c.list(req, std::move(cb)); });
     ASSERT_EQ(listed->statusCode(), k200OK) << std::string(listed->body());
-    TestHelpers::expect_matches_schema(listed, "GET", "/api/v1/fitness/measurements");
+    TestHelpers::expect_matches_schema(listed, "GET", "/api/v1/health/metrics/measurements");
     const json rows = body_of(listed)["data"];
     ASSERT_EQ(rows.size(), 1U);
     EXPECT_EQ(rows[0]["id"], id);
