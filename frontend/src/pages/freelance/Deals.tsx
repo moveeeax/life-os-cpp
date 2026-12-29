@@ -85,7 +85,6 @@ function DealRow({
             label: 'Received',
             value: deal.received.length ? <Num>{amountsLine(deal.received)}</Num> : 'nothing yet',
           },
-          { label: 'Open tasks', value: <Num>{deal.open_tasks}</Num> },
         ]}
       />
       {open && <NextSteps deal={deal} today={today} />}

@@ -223,6 +223,7 @@ ci-local:          ## Reproduce CI locally: format check + drift + spectral + ti
 	@./scripts/check-version-sync.sh
 	@./scripts/check-frontend-nginx-sync.sh
 	@./scripts/check-module-deps.sh
+	@./scripts/check-module-isolation.sh
 	@echo "==> [3/6] helm render validate"
 	@$(MAKE) --no-print-directory helm-validate
 	@echo "==> [4/6] spectral lint"

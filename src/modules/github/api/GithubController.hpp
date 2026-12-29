@@ -3,8 +3,7 @@
  * @brief The caller's GitHub (github/): link through GitHub's OAuth App (the
  *        callback is public and finds the user by a one-time state),
  *        unlink, the repositories as the last sync saw them with what needs
- *        attention, "Sync now", "Not about this" per rule, and a task made
- *        from an attention item. The contract is docs/openapi.yaml (tag
+ *        attention, "Sync now" and "Not about this" per rule. The contract is docs/openapi.yaml (tag
  *        github); every handler answers 501 not_implemented until its body
  *        lands.
  */
@@ -32,7 +31,6 @@ public:
     ADD_METHOD_TO(GithubController::sync, "/api/v1/github/sync", Post);
     ADD_METHOD_TO(GithubController::mute, "/api/v1/github/repos/{owner}/{name}/mutes/{rule}", Put);
     ADD_METHOD_TO(GithubController::unmute, "/api/v1/github/repos/{owner}/{name}/mutes/{rule}", Delete);
-    ADD_METHOD_TO(GithubController::makeTask, "/api/v1/github/repos/{owner}/{name}/task", Post);
     METHOD_LIST_END
 
     using Callback = std::function<void(const HttpResponsePtr&)>;
@@ -54,7 +52,6 @@ public:
                 const std::string& owner,
                 const std::string& name,
                 const std::string& rule);
-    void makeTask(const HttpRequestPtr& req, Callback&& callback, const std::string& owner, const std::string& name);
 };
 
 }  // namespace Api

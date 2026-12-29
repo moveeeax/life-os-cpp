@@ -21,14 +21,13 @@
 #include "http/FieldChecks.hpp"
 #include "http/Guards.hpp"
 #include "http/HandlerSupport.hpp"
-#include "http/LinkChecks.hpp"
 #include "http/RequestUtils.hpp"
 #include "http/Validation.hpp"
 #include "modules/freelance/data/ClientRepository.hpp"
 #include "modules/freelance/data/DealRepository.hpp"
 #include "modules/freelance/data/EntryRepository.hpp"
 #include "modules/freelance/domain/Months.hpp"
-#include "modules/money/domain/Currencies.hpp"
+#include "platform/utils/Currencies.hpp"
 #include "platform/utils/ErrorResponse.hpp"
 #include "platform/utils/Modules.hpp"
 
@@ -56,9 +55,9 @@ std::vector<std::string> stages() {
 
 /// An amount fits its currency: a known code has its own decimals, another code up to eight.
 void amount_fits(Validation::Errors& errs, const char* field, double amount, const std::string& currency) {
-    const auto iso = ::Money::Currencies::known(currency);
+    const auto iso = ::Utils::Currencies::known(currency);
     const int decimals = iso ? iso->decimals : 8;
-    if (!::Money::Currencies::fits(amount, decimals)) {
+    if (!::Utils::Currencies::fits(amount, decimals)) {
         errs.add(field, "precision", currency + " has " + std::to_string(decimals) + " decimal(s)");
     }
 }
@@ -145,7 +144,9 @@ void entry_fields(Validation::Errors& errs, const json& body, const std::string&
     if (given(body, "client_id") && !ClientRepository().owns(owner, body["client_id"].get<std::string>())) {
         errs.add("client_id", "not_yours", "the client is not yours");
     }
-    Links::deal(errs, body, owner);
+    if (given(body, "deal_id") && !DealRepository().client_of(owner, body["deal_id"].get<std::string>())) {
+        errs.add("deal_id", "not_yours", "the deal is not yours");
+    }
 }
 
 /// The month of a query or a path: a YYYY-MM of 1900..2100.

@@ -1,7 +1,7 @@
 /**
  * @file Fields.hpp
  * @brief The fixed lists and limits of a goal: four kinds, three statuses,
- *        text lengths. Areas are the six of Tasks (Tasks::Fields::kAreas).
+ *        text lengths. Areas are the six of Tasks (Utils::TaskAreas::kAreas).
  */
 
 #pragma once

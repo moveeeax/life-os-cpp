@@ -41,20 +41,14 @@ protected:
     Api::TasksController controller;
 
     std::string config_file_name() const override { return "tasks_api_test_config.json"; }
-    void config_overrides(nlohmann::json& cfg) override {
-        cfg["tasks"]["enabled"] = true;
-        cfg["money"]["enabled"] = true;  // ledger rows are made in the tables below; the check runs with money off too
-    }
+    void config_overrides(nlohmann::json& cfg) override { cfg["tasks"]["enabled"] = true; }
 
     void SetUp() override {
         TestHelpers::CoreBackedTest::SetUp();
         if (::testing::Test::IsSkipped())
             return;
         Database::get().execute_write([](auto& txn) {
-            txn.exec(
-                "TRUNCATE TABLE notes, task_parse_jobs, task_notes, task_items, money_settings, money_fx_rates, "
-                "money_merchants, money_transfers, money_transactions, money_categories, money_accounts, "
-                "money_currencies CASCADE");
+            txn.exec("TRUNCATE TABLE notes, task_parse_jobs, task_notes, task_items CASCADE");
             for (const char* id : {kAnna, kBoris}) {
                 txn.exec_params(
                     "INSERT INTO users (id, email, confirmed, role_id) "
@@ -161,15 +155,6 @@ protected:
     void config_overrides(nlohmann::json& cfg) override { cfg["tasks"]["enabled"] = false; }
 };
 
-class TasksMoneyOffTest : public TasksApiTest {
-protected:
-    std::string config_file_name() const override { return "tasks_money_off_test_config.json"; }
-    void config_overrides(nlohmann::json& cfg) override {
-        TasksApiTest::config_overrides(cfg);
-        cfg["money"]["enabled"] = false;
-    }
-};
-
 }  // namespace
 
 TEST_F(TasksApiTest, ATaskBelongsToItsOwnerAndTheServerOwnsCompletedAt) {
@@ -197,7 +182,7 @@ TEST_F(TasksApiTest, ATaskBelongsToItsOwnerAndTheServerOwnsCompletedAt) {
     EXPECT_EQ(call_id(&Api::TasksController::deleteItem, user(kAnna), Delete, t["id"])->statusCode(), k204NoContent);
 }
 
-TEST_F(TasksApiTest, ASourceIsAPairAndALedgerRowMustBeYours) {
+TEST_F(TasksApiTest, ASourceIsAPairAndALedgerRowIsAUuid) {
     const auto post = [&](const json& b) {
         return call_json(&Api::TasksController::createItem, user(kAnna), b)->statusCode();
     };
@@ -211,70 +196,13 @@ TEST_F(TasksApiTest, ASourceIsAPairAndALedgerRowMustBeYours) {
     EXPECT_EQ(post(url), k400BadRequest) << "a link is http(s)";
     url["source_ref"] = "https://mail.example/1";
     EXPECT_EQ(post(url), k201Created);
-    // Boris's ledger row as Anna's source: refused.
-    const std::string boris_row = Database::get().execute_write([](auto& txn) {
-        txn.exec_params(
-            "INSERT INTO money_currencies (owner_id, code, name, decimals) VALUES ($1::uuid, 'KZT', 't', 2)",
-            std::string(kBoris));
-        const auto acc = txn.exec_params(
-                                "INSERT INTO money_accounts (owner_id, name, currency) VALUES ($1::uuid, 'K', 'KZT') "
-                                "RETURNING id::text",
-                                std::string(kBoris))[0][0]
-                             .template as<std::string>();
-        const auto cat = txn.exec_params(
-                                "INSERT INTO money_categories (owner_id, name, kind) VALUES ($1::uuid, 'Food', "
-                                "'expense') RETURNING id::text",
-                                std::string(kBoris))[0][0]
-                             .template as<std::string>();
-        return txn
-            .exec_params(
-                "INSERT INTO money_transactions (owner_id, type, date, account_id, amount, category_id, name) "
-                "VALUES ($1::uuid, 'expense', '2026-10-05', $2::uuid, 2790, $3::uuid, 'x') RETURNING id::text",
-                std::string(kBoris),
-                acc,
-                cat)[0][0]
-            .template as<std::string>();
-    });
+    // The ledger belongs to money: any row id is stored as given.
     json ledger = base;
     ledger["source_kind"] = "money_transaction";
-    ledger["source_ref"] = boris_row;
-    EXPECT_EQ(post(ledger), k400BadRequest) << "another user's ledger row";
-}
-
-TEST_F(TasksMoneyOffTest, ALedgerRowOfAnotherUserIsRefusedWhileMoneyIsOff) {
-    const std::string boris_row = Database::get().execute_write([](auto& txn) {
-        // The module is off, so nothing seeded the currencies the account refers to.
-        txn.exec_params(
-            "INSERT INTO money_currencies (owner_id, code, name) VALUES ($1::uuid, 'KZT', 'Tenge') "
-            "ON CONFLICT DO NOTHING",
-            std::string(kBoris));
-        const auto acc = txn.exec_params(
-                                "INSERT INTO money_accounts (owner_id, name, currency) VALUES ($1::uuid, 'K', 'KZT') "
-                                "RETURNING id::text",
-                                std::string(kBoris))[0][0]
-                             .template as<std::string>();
-        const auto cat = txn.exec_params(
-                                "INSERT INTO money_categories (owner_id, name, kind) VALUES ($1::uuid, 'Food', "
-                                "'expense') RETURNING id::text",
-                                std::string(kBoris))[0][0]
-                             .template as<std::string>();
-        return txn
-            .exec_params(
-                "INSERT INTO money_transactions (owner_id, type, date, account_id, amount, category_id, name) "
-                "VALUES ($1::uuid, 'expense', '2026-10-05', $2::uuid, 2790, $3::uuid, 'x') RETURNING id::text",
-                std::string(kBoris),
-                acc,
-                cat)[0][0]
-            .template as<std::string>();
-    });
-    const json ledger{{"title", "Dispute the charge"},
-                      {"area", "finance"},
-                      {"source_kind", "money_transaction"},
-                      {"source_ref", boris_row}};
-    EXPECT_EQ(call_json(&Api::TasksController::createItem, user(kAnna), ledger)->statusCode(), k400BadRequest)
-        << "the table is there whether the module is on or not: another user's row stays refused";
-    EXPECT_EQ(call_json(&Api::TasksController::createItem, user(kBoris), ledger)->statusCode(), k201Created)
-        << "the owner of the row links it";
+    ledger["source_ref"] = "not-a-uuid";
+    EXPECT_EQ(post(ledger), k400BadRequest);
+    ledger["source_ref"] = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+    EXPECT_EQ(post(ledger), k201Created);
 }
 
 TEST_F(TasksApiTest, DoneSinceReadsTheDayInTheGivenZoneAndInProgressIsAStatus) {

@@ -22,7 +22,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "modules/files/data/FileRepository.hpp"
+#include "platform/files/data/FileRepository.hpp"
 #include "platform/storage/ObjectStore.hpp"
 #include "platform/utils/Modules.hpp"
 

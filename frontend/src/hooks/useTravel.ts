@@ -14,7 +14,6 @@ import type {
   TravelDocumentInput,
   TravelRule,
   TravelRuleInput,
-  TravelSpend,
   TravelTrip,
   TravelTripContact,
   TravelTripContactInput,
@@ -195,31 +194,6 @@ export function useDeleteMoment(tripId: string, onSuccess?: () => void) {
     invalidate: TRAVEL_WRITES,
     onSuccess,
   });
-}
-
-export function useCandidateSpends(tripId: string, enabled: boolean) {
-  return useQuery({
-    queryKey: qk.travel.candidates(tripId),
-    enabled,
-    queryFn: async ({ signal }) =>
-      (
-        await api.getJson<{ data: TravelSpend[] }>(`${BASE}/trips/${tripId}/candidate-spends`, {
-          signal,
-        })
-      ).data,
-  });
-}
-
-export function useLinkSpends(tripId: string, onSuccess?: () => void) {
-  return useApiMutation(
-    async (body: { link?: string[]; unlink?: string[] }) =>
-      (
-        await api.postJson<{ data: { changed: number } }>(`${BASE}/trips/${tripId}/spends`, {
-          body,
-        })
-      ).data,
-    { invalidate: [...TRAVEL_WRITES, qk.money.all()], onSuccess },
-  );
 }
 
 /** The trip's packing: its tasks. */

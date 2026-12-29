@@ -97,6 +97,16 @@ Drogon would cost more than the duplicate does.
 
 A module is a header plus, when it has heavy bodies, a paired `.cpp`.
 
+A feature module lives in `src/modules/<name>/` and does not know the others:
+`scripts/check-module-isolation.sh` fails on an include of another module and
+on SQL that names another module's table (`docs/module-tables.txt` lists the
+owners; a new table goes there). `fitness`, `workout`, `food` and `medical`
+count as one module, `health`. The base template (`src/account`), `platform/`
+and `http/` include no module; only `src/app` does. No foreign key crosses a
+module boundary, so a link column may point at a row that is gone. What a
+module removes with a user beyond its `owner_id` tables is a hook in
+`Repositories::AccountDeletion`, registered by `Application::initialize`.
+
 A feature module is spread over a fixed set of directories, each a node of
 the include graph (`docs/module-deps.txt`):
 

@@ -4,10 +4,8 @@
  *        their counts and owners, the owner filter, the search over names
  *        and topics, one repository, the 404s of an unlinked user and an
  *        unknown repository, "Not about this" recomputing the attention
- *        list at once, one task per repository and rule (made again only
- *        after the task was closed or deleted), another user's rows out of
- *        sight, a read key allowed to read but not to mute or make a task,
- *        and the tasks module off. The rows are seeded through RepoRepository
+ *        list at once, another user's rows out of sight, a read key allowed
+ *        to read but not to mute. The rows are seeded through RepoRepository
  *        straight, as the sync would store them.
  */
 
@@ -125,10 +123,7 @@ protected:
     Api::GithubController c;
 
     std::string config_file_name() const override { return "github_repos_api_test_config.json"; }
-    void config_overrides(nlohmann::json& cfg) override {
-        cfg["github"]["enabled"] = true;
-        cfg["tasks"]["enabled"] = true;
-    }
+    void config_overrides(nlohmann::json& cfg) override { cfg["github"]["enabled"] = true; }
 
     void SetUp() override {
         TestHelpers::CoreBackedTest::SetUp();
@@ -140,7 +135,6 @@ protected:
                 txn.exec_params("DELETE FROM github_mutes WHERE owner_id = $1::uuid", o);
                 txn.exec_params("DELETE FROM github_repos WHERE owner_id = $1::uuid", o);
                 txn.exec_params("DELETE FROM github_links WHERE owner_id = $1::uuid", o);
-                txn.exec_params("DELETE FROM task_items WHERE owner_id = $1::uuid", o);
                 txn.exec_params("DELETE FROM day_focus WHERE owner_id = $1::uuid", o);
                 txn.exec_params(
                     "INSERT INTO users (id, email, confirmed, role_id) "
@@ -236,25 +230,6 @@ protected:
         TestHelpers::expect_2xx_matches_schema(r, "DELETE", "/api/v1/github/repos/{owner}/{name}/mutes/{rule}");
         return r;
     }
-
-    HttpResponsePtr task(const Security::Auth::AuthPrincipal& p,
-                         const std::string& owner,
-                         const std::string& name,
-                         const json& body) {
-        auto r = call(p, Post, body, [&](auto req, auto cb) { c.makeTask(req, std::move(cb), owner, name); });
-        TestHelpers::expect_2xx_matches_schema(r, "POST", "/api/v1/github/repos/{owner}/{name}/task");
-        return r;
-    }
-
-    json task_row(const std::string& id) {
-        return Database::get().execute_read([&](auto& txn) {
-            auto r = txn.exec_params(
-                "SELECT json_build_object('title', title, 'note', note, 'status', status, 'source_kind', "
-                "source_kind, 'source_ref', source_ref, 'due', due)::text FROM task_items WHERE id = $1::uuid",
-                id);
-            return json::parse(r[0][0].template as<std::string>());
-        });
-    }
 };
 
 TEST_F(GithubReposApiTest, NotLinkedIs404) {
@@ -266,8 +241,6 @@ TEST_F(GithubReposApiTest, NotLinkedIs404) {
     EXPECT_NE(body_of(o)["message"].get<std::string>().find("github_not_linked"), std::string::npos);
     auto m = mute(principal(kAnna), "moveeeax", "life-os-cpp", "issues");
     EXPECT_EQ(m->statusCode(), k404NotFound);
-    auto t = task(principal(kAnna), "moveeeax", "life-os-cpp", json{{"rule", "issues"}});
-    EXPECT_EQ(t->statusCode(), k404NotFound);
 }
 
 TEST_F(GithubReposApiTest, ViewsCountsAndOwners) {
@@ -387,65 +360,6 @@ TEST_F(GithubReposApiTest, MuteRecomputesAttentionAtOnce) {
     EXPECT_NE(body_of(missing)["message"].get<std::string>().find("github_repo_not_found"), std::string::npos);
 }
 
-TEST_F(GithubReposApiTest, OneTaskPerRepositoryAndRule) {
-    seed(kAnna);
-    auto first = task(principal(kAnna), "moveeeax", "life-os-cpp", json{{"rule", "issues"}});
-    ASSERT_EQ(first->statusCode(), k201Created) << std::string(first->body());
-    EXPECT_EQ(body_of(first)["data"]["created"], true);
-    const std::string id = body_of(first)["data"]["task_id"].get<std::string>();
-    const json row = task_row(id);
-    EXPECT_EQ(row["title"], "moveeeax/life-os-cpp: 3 open issues");
-    EXPECT_NE(row["note"].get<std::string>().find("https://github.com/moveeeax/life-os-cpp"), std::string::npos);
-    EXPECT_NE(row["note"].get<std::string>().find("issues"), std::string::npos);
-    EXPECT_EQ(row["source_kind"], "url");
-    EXPECT_EQ(row["source_ref"], "https://github.com/moveeeax/life-os-cpp");
-    EXPECT_TRUE(row["due"].is_null());
-    EXPECT_EQ(row["status"], "open");
-    EXPECT_EQ(body_of(one(principal(kAnna), "moveeeax", "life-os-cpp"))["data"]["tasks"]["issues"], id);
-
-    // The same rule again: the task made before, not a second one.
-    auto second = task(principal(kAnna), "moveeeax", "life-os-cpp", json{{"rule", "issues"}});
-    ASSERT_EQ(second->statusCode(), k201Created);
-    EXPECT_EQ(body_of(second)["data"]["created"], false);
-    EXPECT_EQ(body_of(second)["data"]["task_id"], id);
-
-    // Another rule, also one not in the verdict, makes its own task with the rule's words.
-    auto other = task(principal(kAnna), "moveeeax", "life-os-cpp", json{{"rule", "hygiene"}});
-    ASSERT_EQ(other->statusCode(), k201Created);
-    EXPECT_EQ(body_of(other)["data"]["created"], true);
-    EXPECT_NE(body_of(other)["data"]["task_id"], id);
-    EXPECT_EQ(task_row(body_of(other)["data"]["task_id"].get<std::string>())["title"],
-              "moveeeax/life-os-cpp: description, license or README");
-
-    // Closed: the next tap makes a new one; deleted: the same.
-    Database::get().execute_write([&](auto& txn) {
-        txn.exec_params("UPDATE task_items SET status = 'done', completed_at = now() WHERE id = $1::uuid", id);
-        return true;
-    });
-    auto third = task(principal(kAnna), "moveeeax", "life-os-cpp", json{{"rule", "issues"}});
-    ASSERT_EQ(third->statusCode(), k201Created);
-    EXPECT_EQ(body_of(third)["data"]["created"], true);
-    const std::string id2 = body_of(third)["data"]["task_id"].get<std::string>();
-    EXPECT_NE(id2, id);
-    Database::get().execute_write([&](auto& txn) {
-        txn.exec_params("DELETE FROM task_items WHERE id = $1::uuid", id2);
-        return true;
-    });
-    auto fourth = task(principal(kAnna), "moveeeax", "life-os-cpp", json{{"rule", "issues"}});
-    ASSERT_EQ(fourth->statusCode(), k201Created);
-    EXPECT_EQ(body_of(fourth)["data"]["created"], true);
-    EXPECT_NE(body_of(fourth)["data"]["task_id"], id2);
-
-    auto bad = task(principal(kAnna), "moveeeax", "life-os-cpp", json{{"rule", "vibes"}});
-    EXPECT_EQ(bad->statusCode(), k400BadRequest);
-    EXPECT_EQ(body_of(bad)["error"], "invalid_rule");
-    auto no_rule = task(principal(kAnna), "moveeeax", "life-os-cpp", json::object());
-    EXPECT_EQ(no_rule->statusCode(), k400BadRequest);
-    auto missing = task(principal(kAnna), "moveeeax", "nope", json{{"rule", "issues"}});
-    EXPECT_EQ(missing->statusCode(), k404NotFound);
-    EXPECT_NE(body_of(missing)["message"].get<std::string>().find("github_repo_not_found"), std::string::npos);
-}
-
 TEST_F(GithubReposApiTest, AnotherUsersRowsStayOutOfSight) {
     seed(kAnna);
     Repositories::Github::LinkRepository().set(kBoris, "boris", "sealed", "nonce", "repo");
@@ -455,12 +369,11 @@ TEST_F(GithubReposApiTest, AnotherUsersRowsStayOutOfSight) {
     EXPECT_EQ(page["counts"], (json{{"attention", 0}, {"all", 0}, {"archived", 0}}));
     EXPECT_EQ(one(principal(kBoris), "moveeeax", "life-os-cpp")->statusCode(), k404NotFound);
     EXPECT_EQ(mute(principal(kBoris), "moveeeax", "life-os-cpp", "issues")->statusCode(), k404NotFound);
-    EXPECT_EQ(task(principal(kBoris), "moveeeax", "life-os-cpp", json{{"rule", "issues"}})->statusCode(), k404NotFound);
     // Anna's row is as it was.
     EXPECT_EQ(body_of(one(principal(kAnna), "moveeeax", "life-os-cpp"))["data"]["muted"], json::array());
 }
 
-TEST_F(GithubReposApiTest, ReadKeyReadsButNeitherMutesNorMakesTasks) {
+TEST_F(GithubReposApiTest, ReadKeyReadsButDoesNotMute) {
     seed(kAnna);
     const auto key = principal(kAnna, true);
     EXPECT_EQ(list(key)->statusCode(), k200OK);
@@ -470,25 +383,5 @@ TEST_F(GithubReposApiTest, ReadKeyReadsButNeitherMutesNorMakesTasks) {
     EXPECT_EQ(body_of(m)["error"], "key_not_allowed");
     auto u = unmute(key, "moveeeax", "life-os-cpp", "issues");
     EXPECT_EQ(u->statusCode(), k401Unauthorized);
-    auto t = task(key, "moveeeax", "life-os-cpp", json{{"rule", "issues"}});
-    EXPECT_EQ(t->statusCode(), k401Unauthorized);
-    EXPECT_EQ(body_of(t)["error"], "key_not_allowed");
     EXPECT_EQ(body_of(one(principal(kAnna), "moveeeax", "life-os-cpp"))["data"]["muted"], json::array());
-}
-
-class GithubReposNoTasksApiTest : public GithubReposApiTest {
-protected:
-    std::string config_file_name() const override { return "github_repos_no_tasks_api_test_config.json"; }
-    void config_overrides(nlohmann::json& cfg) override {
-        cfg["github"]["enabled"] = true;
-        cfg["tasks"]["enabled"] = false;
-    }
-};
-
-TEST_F(GithubReposNoTasksApiTest, TasksModuleOffIs404) {
-    seed(kAnna);
-    auto t = task(principal(kAnna), "moveeeax", "life-os-cpp", json{{"rule", "issues"}});
-    EXPECT_EQ(t->statusCode(), k404NotFound);
-    EXPECT_EQ(body_of(t)["message"], "tasks not found");
-    EXPECT_EQ(one(principal(kAnna), "moveeeax", "life-os-cpp")->statusCode(), k200OK);
 }

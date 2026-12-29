@@ -17,7 +17,6 @@ const PAGE = 50;
 
 /** A mute or a sync moves the lists and the counts; a task made from a repository moves Tasks too. */
 const WRITES = [qk.github.all()] as const;
-const TASK_WRITES = [qk.github.all(), qk.tasks.all()] as const;
 
 /** GET /github: whether the server has an OAuth App and whether the caller linked. */
 export function useGithubStatus(enabled = true) {
@@ -98,19 +97,5 @@ export function useGithubMute(fullName: string) {
       invalidate: WRITES,
       onSuccess: (repo) => qc.setQueryData(qk.github.repo(fullName), repo),
     },
-  );
-}
-
-/** POST /github/repos/{owner}/{name}/task: one task per repository and rule; created says whether this call made it. */
-export function useGithubTask(fullName: string) {
-  return useApiMutation(
-    async (rule: GithubRule) =>
-      (
-        await api.postJson<{ data: { task_id: string; created: boolean } }>(
-          `${BASE}/repos/${fullName}/task`,
-          { body: { rule } },
-        )
-      ).data,
-    { invalidate: TASK_WRITES },
   );
 }

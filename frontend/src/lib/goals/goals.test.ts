@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { axisLabels, formatValue, goalChart, paceWord, shelf, weeklyPace } from './index';
+import { axisLabels, formatValue, goalChart, paceWord, weeklyPace } from './index';
 import type { Goal } from './types';
 
 const base = {
@@ -61,7 +61,7 @@ describe('paceWord', () => {
           } as Goal['progress'],
         }),
       ).text,
-    ).toBe('behind');
+    ).toBe('not tracked');
     expect(
       paceWord(
         goal({
@@ -78,8 +78,7 @@ describe('paceWord', () => {
           } as Goal['progress'],
         }),
       ).text,
-    ).toBe('behind 2');
-    // The server's pace floors expected: 3.2 expected with 2 done is one behind.
+    ).toBe('not tracked');
     expect(
       paceWord(
         goal({
@@ -96,7 +95,7 @@ describe('paceWord', () => {
           } as Goal['progress'],
         }),
       ).text,
-    ).toBe('behind 1');
+    ).toBe('not tracked');
     expect(
       paceWord(
         goal({
@@ -164,14 +163,6 @@ describe('formatValue', () => {
     expect(formatValue(2050000, 'KZT')).toBe('2,050,000 KZT');
     expect(formatValue(91.64, 'kg')).toBe('91.6 kg');
     expect(formatValue(7, '')).toBe('7');
-  });
-});
-
-describe('shelf', () => {
-  it('fills the done cells and dashes the next one', () => {
-    expect(shelf(4, 2)).toEqual(['done', 'done', 'next', 'empty']);
-    expect(shelf(3, 3)).toEqual(['done', 'done', 'done']);
-    expect(shelf(2, 5)).toEqual(['done', 'done']);
   });
 });
 

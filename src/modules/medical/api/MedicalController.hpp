@@ -1,8 +1,7 @@
 /**
  * @file MedicalController.hpp
  * @brief The family medical archive: people, doctors and clinics, visits,
- *        records (their files are FilesController's) and medications. A
- *        visit's follow-up date and a medication's end date can open a task.
+ *        records (their files are FilesController's) and medications.
  *        Owner-scoped like every module; 404 while medical is off. It keeps
  *        an archive and its dates, it never suggests a diagnosis or a dose.
  */
@@ -34,7 +33,6 @@ public:
     ADD_METHOD_TO(MedicalController::getVisit, "/api/v1/health/medical/visits/{id}", Get);
     ADD_METHOD_TO(MedicalController::updateVisit, "/api/v1/health/medical/visits/{id}", Patch);
     ADD_METHOD_TO(MedicalController::deleteVisit, "/api/v1/health/medical/visits/{id}", Delete);
-    ADD_METHOD_TO(MedicalController::visitTask, "/api/v1/health/medical/visits/{id}/task", Post);
     ADD_METHOD_TO(MedicalController::listRecords, "/api/v1/health/medical/records", Get);
     ADD_METHOD_TO(MedicalController::createRecord, "/api/v1/health/medical/records", Post);
     ADD_METHOD_TO(MedicalController::getRecord, "/api/v1/health/medical/records/{id}", Get);
@@ -45,7 +43,6 @@ public:
     ADD_METHOD_TO(MedicalController::getMedication, "/api/v1/health/medical/medications/{id}", Get);
     ADD_METHOD_TO(MedicalController::updateMedication, "/api/v1/health/medical/medications/{id}", Patch);
     ADD_METHOD_TO(MedicalController::deleteMedication, "/api/v1/health/medical/medications/{id}", Delete);
-    ADD_METHOD_TO(MedicalController::medicationTask, "/api/v1/health/medical/medications/{id}/task", Post);
     METHOD_LIST_END
 
     using Callback = std::function<void(const HttpResponsePtr&)>;
@@ -63,7 +60,6 @@ public:
     void getVisit(const HttpRequestPtr& req, Callback&& callback, const std::string& id);
     void updateVisit(const HttpRequestPtr& req, Callback&& callback, const std::string& id);
     void deleteVisit(const HttpRequestPtr& req, Callback&& callback, const std::string& id);
-    void visitTask(const HttpRequestPtr& req, Callback&& callback, const std::string& id);
     void listRecords(const HttpRequestPtr& req, Callback&& callback);
     void createRecord(const HttpRequestPtr& req, Callback&& callback);
     void getRecord(const HttpRequestPtr& req, Callback&& callback, const std::string& id);
@@ -74,7 +70,6 @@ public:
     void getMedication(const HttpRequestPtr& req, Callback&& callback, const std::string& id);
     void updateMedication(const HttpRequestPtr& req, Callback&& callback, const std::string& id);
     void deleteMedication(const HttpRequestPtr& req, Callback&& callback, const std::string& id);
-    void medicationTask(const HttpRequestPtr& req, Callback&& callback, const std::string& id);
 };
 
 }  // namespace Api

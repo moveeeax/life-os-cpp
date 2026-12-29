@@ -17,11 +17,12 @@
 # lease off, missing automountServiceAccountToken, NetworkPolicy off); four
 # for check-config-sync.sh (an unregistered key, a stale doc row, one knob
 # read with two defaults, a chart env missing from compose); three for check-module-deps.sh (two forbidden
-# edges, one declared include cycle); two for check-openapi-breaking.sh (a
+# edges, one declared include cycle); two for check-module-isolation.sh (a
+# cross-module include, cross-module SQL); two for check-openapi-breaking.sh (a
 # removed path, a required response property made optional); one each for
 # check-openapi-gen-fresh.sh (a stale tests/e2e/openapi.gen.json),
 # assemble-changelog.sh --check (the changelog-fragment format gate) and
-# prod-check.sh (the rendered production profile). Thirty-four in all.
+# prod-check.sh (the rendered production profile). Thirty-six in all.
 #
 # Every case follows the same discipline (borrowed from the cyber-accountant
 # service's check-render-selftest.sh, which learned it the expensive way):
@@ -1057,6 +1058,23 @@ run_case config-default-mismatch check-config-sync.sh break_config_default_misma
 run_case config-compose-missing-env check-config-sync.sh break_config_compose_missing_env \
     "$CONFIG_SYNC_PATHS" \
     "sets env 'JOBS_VISIBILITY_TIMEOUT_SEC' but docker/docker-compose.yml service 'worker' does not"
+
+break_module_isolation_include() {
+    printf '#include "modules/money/data/SummaryRepository.hpp"\n' >>"$1/src/modules/notes/data/NoteRepository.hpp"
+}
+break_module_isolation_sql() {
+    printf 'inline const char* kPlanted = "SELECT 1 FROM money_accounts";\n' \
+        >>"$1/src/modules/notes/data/NoteRepository.hpp"
+}
+MODULE_ISOLATION_PATHS="src migrations docs/module-tables.txt"
+
+run_case module-isolation-include check-module-isolation.sh break_module_isolation_include \
+    "$MODULE_ISOLATION_PATHS" \
+    'src/modules/notes/data/NoteRepository.hpp: includes a header of module money'
+
+run_case module-isolation-sql check-module-isolation.sh break_module_isolation_sql \
+    "$MODULE_ISOLATION_PATHS" \
+    'SQL names money_accounts, a table of module money'
 
 # --- verdict -----------------------------------------------------------------
 

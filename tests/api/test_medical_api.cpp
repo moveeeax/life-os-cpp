@@ -2,9 +2,8 @@
  * @file test_medical_api.cpp
  * @brief /api/v1/health/medical: the module switch, the owner scope on every id and
  *        every reference, a person kept while something is on file, the
- *        record and medication filters, and the tasks of a follow-up date and
- *        of a medication end (created once, then the same one), and one
- *        visit, record or medication read by its id.
+ *        record and medication filters, and one visit, record or medication read
+ *        by its id.
  */
 
 #include <string>
@@ -49,8 +48,7 @@ void wipe() {
                                       "medical_records",
                                       "medical_visits",
                                       "medical_providers",
-                                      "medical_people",
-                                      "task_items"}) {
+                                      "medical_people"}) {
                 txn.exec_params(std::string("DELETE FROM ") + table + " WHERE owner_id = $1::uuid", o);
             }
         }
@@ -61,13 +59,9 @@ void wipe() {
 class MedicalApiTest : public TestHelpers::CoreBackedTest {
 protected:
     Api::MedicalController c;
-    bool tasks_on = true;
 
     std::string config_file_name() const override { return "medical_api_test_config.json"; }
-    void config_overrides(nlohmann::json& cfg) override {
-        cfg["medical"]["enabled"] = true;
-        cfg["tasks"]["enabled"] = tasks_on;
-    }
+    void config_overrides(nlohmann::json& cfg) override { cfg["medical"]["enabled"] = true; }
 
     void SetUp() override {
         TestHelpers::CoreBackedTest::SetUp();
@@ -146,12 +140,6 @@ protected:
     std::string config_file_name() const override { return "medical_off_test_config.json"; }
 };
 
-class MedicalNoTasksTest : public MedicalApiTest {
-protected:
-    MedicalNoTasksTest() { tasks_on = false; }
-    std::string config_file_name() const override { return "medical_no_tasks_test_config.json"; }
-};
-
 }  // namespace
 
 TEST_F(MedicalOffTest, EveryRouteIs404WhileTheModuleIsOff) {
@@ -161,11 +149,6 @@ TEST_F(MedicalOffTest, EveryRouteIs404WhileTheModuleIsOff) {
     ASSERT_TRUE(r);
     EXPECT_EQ(r->statusCode(), k404NotFound);
     EXPECT_EQ(body_of(r)["message"], "medical not found") << std::string(r->body());
-    HttpResponsePtr t;
-    c.visitTask(
-        req, [&](const HttpResponsePtr& x) { t = x; }, "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa");
-    ASSERT_TRUE(t);
-    EXPECT_EQ(t->statusCode(), k404NotFound);
 }
 
 TEST_F(MedicalApiTest, PeopleAndProvidersBelongToTheirOwner) {
@@ -341,82 +324,6 @@ TEST_F(MedicalApiTest, MedicationsListTheCurrentOnesFirst) {
                         {{"current", "true"}});
     ASSERT_EQ(body_of(current)["data"].size(), 1u);
     EXPECT_EQ(body_of(current)["data"][0]["name"], "Vitamin D");
-}
-
-TEST_F(MedicalApiTest, AFollowUpDateGetsOneTask) {
-    const json anna = person(kAnna, "Anna");
-    const json none = visit(kAnna, json{{"person_id", anna["id"]}, {"date", "2026-09-01"}, {"reason", "Checkup"}});
-    const std::string none_id = none["id"].get<std::string>();
-    auto no_date =
-        call(kAnna, Post, json::object(), [&](auto req, auto cb) { c.visitTask(req, std::move(cb), none_id); });
-    ASSERT_EQ(no_date->statusCode(), k409Conflict) << std::string(no_date->body());
-    EXPECT_EQ(body_of(no_date)["error"], "no_date");
-
-    const json v = visit(
-        kAnna,
-        json{{"person_id", anna["id"]}, {"date", "2026-09-01"}, {"reason", "Thyroid"}, {"follow_up", "2027-03-01"}});
-    const std::string id = v["id"].get<std::string>();
-    auto first = call(
-        kAnna,
-        Post,
-        json::object(),
-        [&](auto req, auto cb) { c.visitTask(req, std::move(cb), id); },
-        "/api/v1/health/medical/visits/{id}/task");
-    ASSERT_EQ(first->statusCode(), k201Created) << std::string(first->body());
-    const json task = body_of(first)["data"]["task"];
-    EXPECT_EQ(task["due"], "2027-03-01");
-    EXPECT_EQ(task["title"], "Anna: follow-up, Thyroid");
-    EXPECT_EQ(body_of(first)["data"]["visit"]["follow_up_task_id"], task["id"]);
-
-    auto again = call(
-        kAnna,
-        Post,
-        json::object(),
-        [&](auto req, auto cb) { c.visitTask(req, std::move(cb), id); },
-        "/api/v1/health/medical/visits/{id}/task");
-    ASSERT_EQ(again->statusCode(), k200OK);
-    EXPECT_EQ(body_of(again)["data"]["task"]["id"], task["id"]);
-    EXPECT_FALSE(body_of(again)["data"]["created"].get<bool>());
-
-    const long area = Database::get().execute_read([&](auto& txn) {
-        return txn
-            .exec_params("SELECT count(*) FROM task_items WHERE owner_id = $1::uuid AND area = 'health'",
-                         std::string(kAnna))[0][0]
-            .template as<long>();
-    });
-    EXPECT_EQ(area, 1);
-
-    auto theirs = call(kBoris, Post, json::object(), [&](auto req, auto cb) { c.visitTask(req, std::move(cb), id); });
-    EXPECT_EQ(theirs->statusCode(), k404NotFound);
-}
-
-TEST_F(MedicalApiTest, AMedicationEndGetsOneTask) {
-    const json anna = person(kAnna, "Anna");
-    const json m = medication(kAnna, json{{"person_id", anna["id"]}, {"name", "Iron"}, {"end_date", "2026-12-01"}});
-    const std::string id = m["id"].get<std::string>();
-    auto first = call(
-        kAnna,
-        Post,
-        json::object(),
-        [&](auto req, auto cb) { c.medicationTask(req, std::move(cb), id); },
-        "/api/v1/health/medical/medications/{id}/task");
-    ASSERT_EQ(first->statusCode(), k201Created) << std::string(first->body());
-    EXPECT_EQ(body_of(first)["data"]["task"]["due"], "2026-12-01");
-    EXPECT_EQ(body_of(first)["data"]["medication"]["end_task_id"], body_of(first)["data"]["task"]["id"]);
-    auto again =
-        call(kAnna, Post, json::object(), [&](auto req, auto cb) { c.medicationTask(req, std::move(cb), id); });
-    EXPECT_EQ(again->statusCode(), k200OK);
-}
-
-TEST_F(MedicalNoTasksTest, TheTaskRouteIs404WhileTasksIsOff) {
-    const json anna = person(kAnna, "Anna");
-    const json v = visit(
-        kAnna,
-        json{{"person_id", anna["id"]}, {"date", "2026-09-01"}, {"reason", "Thyroid"}, {"follow_up", "2027-03-01"}});
-    const std::string id = v["id"].get<std::string>();
-    auto r = call(kAnna, Post, json::object(), [&](auto req, auto cb) { c.visitTask(req, std::move(cb), id); });
-    ASSERT_EQ(r->statusCode(), k404NotFound);
-    EXPECT_EQ(body_of(r)["message"], "tasks not found");
 }
 
 TEST_F(MedicalApiTest, OneRowReadsLikeAnElementOfItsList) {

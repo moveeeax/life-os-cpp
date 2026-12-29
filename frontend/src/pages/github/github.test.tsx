@@ -216,30 +216,12 @@ describe('GitHub sheet', () => {
     expect(gh.getAttribute('target')).toBe('_blank');
   });
 
-  it('makes a task from an item and opens the one that exists', async () => {
-    const { post } = mockApi();
+  it('opens the task made before and offers to make none', async () => {
+    mockApi();
     mount();
     const dlg = await openSheet();
-    // The checks rule has a task already: the button opens it.
-    const buttons = within(dlg).getAllByRole('button', { name: /task/i });
-    expect(buttons.map((b) => b.textContent)).toEqual(['Open task', 'Make a task']);
-    fireEvent.click(buttons[1]);
-    await waitFor(() =>
-      expect(post).toHaveBeenCalledWith('/api/v1/github/repos/moveeeax/life-os-cpp/task', {
-        body: { rule: 'issues' },
-      }),
-    );
-    expect(await screen.findByText(/Task made/)).toBeTruthy();
-    fireEvent.click(buttons[0]);
-    expect(await screen.findByTestId('later')).toBeTruthy();
-  });
-
-  it('opens the task the server already had when created is false', async () => {
-    const { post } = mockApi();
-    post.mockResolvedValue({ data: { task_id: 't-old', created: false } });
-    mount();
-    const dlg = await openSheet();
-    fireEvent.click(within(dlg).getByRole('button', { name: 'Make a task' }));
+    expect(within(dlg).queryByRole('button', { name: /task/i })).toBeNull();
+    fireEvent.click(within(dlg).getByRole('link', { name: 'Open task' }));
     expect(await screen.findByTestId('later')).toBeTruthy();
   });
 

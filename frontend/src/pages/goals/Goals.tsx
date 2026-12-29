@@ -23,7 +23,7 @@ import { LoadError as KitLoadError, Placeholder } from '@/shell/kit';
 const LoadError = ({ error, onRetry }: { error: unknown; onRetry: () => void }) => (
   <KitLoadError error={error} onRetry={onRetry} module="goals" />
 );
-import { BinaryPart, CountPart, NumberPart, StepsPart } from './parts';
+import { BinaryPart, NumberPart, TasksPart } from './parts';
 
 const TONE: Record<Tone, string> = {
   ok: 'k-pos',
@@ -44,18 +44,6 @@ function Facts({ goal }: { goal: Goal }) {
       [formatValue(p.current ?? 0, goal.unit), 'now'],
       [formatValue(p.expected ?? 0, goal.unit), 'expected today'],
       [pace.value, pace.label],
-    ];
-  } else if (goal.kind === 'steps') {
-    facts = [
-      [`${p.done ?? 0} of ${p.total ?? 0}`, 'tasks done'],
-      [`${Math.round(p.elapsed * 100)}%`, 'of the time gone'],
-      [`${p.days_left} d`, 'left'],
-    ];
-  } else if (goal.kind === 'count') {
-    facts = [
-      [`${p.done ?? 0} of ${p.target ?? 0}`, 'done'],
-      [String(Math.round((p.expected ?? 0) * 10) / 10), 'expected by today'],
-      [`${p.days_left} d`, 'left'],
     ];
   }
   if (!facts.length) return null;
@@ -84,9 +72,9 @@ function GoalMore({ goal, today }: { goal: Goal; today: string }) {
       ) : d.kind === 'number' ? (
         <NumberPart goal={d} today={today} />
       ) : d.kind === 'steps' ? (
-        <StepsPart goal={d} today={today} />
+        <TasksPart goal={d} />
       ) : d.kind === 'count' ? (
-        <CountPart goal={d} today={today} />
+        <TasksPart goal={d} />
       ) : (
         <BinaryPart goal={d} today={today} />
       )}
@@ -323,6 +311,11 @@ export function GoalForm({ goal, onClose }: { goal?: Goal; onClose: () => void }
               />
             </div>
           </>
+        )}
+        {(kind === 'steps' || kind === 'count') && (
+          <p className="k-sub sm:col-span-2">
+            Tasks are not connected to goals for now, so this kind shows no progress.
+          </p>
         )}
         {kind === 'count' && (
           <div>

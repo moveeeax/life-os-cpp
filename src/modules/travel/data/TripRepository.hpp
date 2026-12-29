@@ -1,9 +1,7 @@
 /**
  * @file TripRepository.hpp
  * @brief travel_trips and travel_trip_items: the owner's trips (with a purpose
- *        and what the bookings cost) and their plan by day, plus the links
- *        other modules keep to a trip — packing tasks (task_items.trip_id) and
- *        spends (money_transactions.trip_id).
+ *        and what the bookings cost) and their plan by day.
  */
 
 #pragma once
@@ -172,7 +170,7 @@ public:
             &detail::translate);
     }
 
-    /// The trip and its plan go; its tasks and spends stay, unlinked (ON DELETE SET NULL).
+    /// The trip and its plan go. Tasks and spends of other modules keep their trip_id.
     void remove(const std::string& owner, const std::string& id) {
         Database::get().execute_write([&](auto& txn) {
             auto r = txn.exec_params(
@@ -274,67 +272,6 @@ public:
         });
     }
 
-    // ── links from other modules ───────────────────────────────────────────
-
-    /// Packing: the trip's tasks, done of all.
-    std::pair<int, int> packing(const std::string& owner, const std::string& trip) {
-        return Database::get().execute_read([&](auto& txn) {
-            auto r = txn.exec_params(
-                "SELECT count(*) FILTER (WHERE status = 'done'), count(*) FROM task_items "
-                "WHERE owner_id = $1::uuid AND trip_id = $2::uuid",
-                owner,
-                trip);
-            return std::pair<int, int>{r[0][0].template as<int>(), r[0][1].template as<int>()};
-        });
-    }
-
-    /// The trip's linked spends, oldest first: id, date, name, amount, currency.
-    nlohmann::json spends(const std::string& owner, const std::string& trip) {
-        return spend_rows(owner, trip, "t.trip_id = $2::uuid");
-    }
-
-    /// Posted spends of the trip's dates that belong to no other trip.
-    nlohmann::json candidate_spends(const std::string& owner, const std::string& trip) {
-        return spend_rows(
-            owner,
-            trip,
-            "t.date BETWEEN tr.start_date AND tr.end_date AND (t.trip_id IS NULL OR t.trip_id = $2::uuid)");
-    }
-
-    /// Link (or unlink) the owner's posted spends to the trip; another owner's ids change nothing.
-    /// @returns how many rows changed. @throws NotFound when the trip is not the owner's.
-    int link_spends(const std::string& owner, const std::string& trip, const std::vector<std::string>& ids, bool link) {
-        return Database::get().execute_write([&](auto& txn) {
-            auto mine =
-                txn.exec_params("SELECT 1 FROM travel_trips WHERE owner_id = $1::uuid AND id = $2::uuid", owner, trip);
-            if (mine.empty()) {
-                throw NotFound("trip");
-            }
-            std::string list = "{";
-            for (const auto& id : ids) {
-                if (list.size() > 1) {
-                    list += ',';
-                }
-                list += id;  // checked as uuids by the controller
-            }
-            list += "}";
-            auto r = link ? txn.exec_params(
-                                "UPDATE money_transactions SET trip_id = $2::uuid WHERE owner_id = $1::uuid "
-                                " AND id = ANY($3::uuid[]) AND type = 'expense' AND status = 'posted' "
-                                " AND (trip_id IS NULL OR trip_id = $2::uuid) RETURNING id",
-                                owner,
-                                trip,
-                                list)
-                          : txn.exec_params(
-                                "UPDATE money_transactions SET trip_id = NULL WHERE owner_id = $1::uuid "
-                                " AND id = ANY($3::uuid[]) AND trip_id = $2::uuid RETURNING id",
-                                owner,
-                                trip,
-                                list);
-            return static_cast<int>(r.size());
-        });
-    }
-
 private:
     static constexpr const char* kColumns =
         "id, name, to_char(start_date, 'YYYY-MM-DD') AS start_date, to_char(end_date, 'YYYY-MM-DD') AS end_date, "
@@ -343,22 +280,6 @@ private:
     static constexpr const char* kItemColumns =
         "id, trip_id, kind, to_char(date, 'YYYY-MM-DD') AS date, to_char(time, 'HH24:MI') AS time, title, reference, "
         "link, note, no_crossing, to_char(end_date, 'YYYY-MM-DD') AS end_date";
-
-    nlohmann::json spend_rows(const std::string& owner, const std::string& trip, const std::string& where) {
-        return Database::get().execute_read([&](auto& txn) {
-            auto r = txn.exec_params(
-                "SELECT COALESCE(json_agg(s), '[]'::json) FROM ("
-                " SELECT t.id, to_char(t.date, 'YYYY-MM-DD') AS date, t.name, t.amount::float8 AS amount, "
-                "  a.currency, (t.trip_id IS NOT NULL) AS linked "
-                " FROM money_transactions t JOIN money_accounts a ON a.id = t.account_id "
-                " JOIN travel_trips tr ON tr.id = $2::uuid AND tr.owner_id = $1::uuid "
-                " WHERE t.owner_id = $1::uuid AND t.type = 'expense' AND t.status = 'posted' AND " +
-                    where + " ORDER BY t.date, t.created_at) s",
-                owner,
-                trip);
-            return nlohmann::json::parse(r[0][0].template as<std::string>());
-        });
-    }
 
     template <typename Txn>
     std::optional<nlohmann::json> find_in(Txn& txn, const std::string& owner, const std::string& id) {

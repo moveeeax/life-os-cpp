@@ -1,13 +1,13 @@
 /**
  * @file Register.cpp
- * @brief Body for src/modules/files/jobs/Register.hpp — compiled once into app_core.
+ * @brief Body for src/platform/files/jobs/Register.hpp — compiled once into app_core.
  */
 
-#include "modules/files/jobs/Register.hpp"
+#include "platform/files/jobs/Register.hpp"
 
 #include <nlohmann/json.hpp>
 
-#include "modules/files/jobs/Sweep.hpp"
+#include "platform/files/jobs/Sweep.hpp"
 #include "platform/jobs/Dispatcher.hpp"
 
 namespace Files {

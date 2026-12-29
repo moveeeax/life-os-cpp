@@ -30,11 +30,11 @@
 #include "modules/goals/data/GoalRepository.hpp"
 #include "modules/goals/domain/Fields.hpp"
 #include "modules/goals/domain/Progress.hpp"
-#include "modules/tasks/domain/Fields.hpp"
 #include "platform/database/Zones.hpp"
 #include "platform/security/Auth.hpp"
 #include "platform/utils/ErrorResponse.hpp"
 #include "platform/utils/Modules.hpp"
+#include "platform/utils/TaskAreas.hpp"
 
 namespace Api {
 
@@ -57,7 +57,7 @@ std::vector<std::string> listed(const auto& values) {
     return {values.begin(), values.end()};
 }
 
-const std::vector<std::string> kAreas = listed(::Tasks::Fields::kAreas);
+const std::vector<std::string> kAreas = listed(::Utils::TaskAreas::kAreas);
 const std::vector<std::string> kKinds = listed(::Goals::Fields::kKinds);
 const std::vector<std::string> kStatuses = listed(::Goals::Fields::kStatuses);
 const std::vector<std::string> kResults = {"pass", "fail"};
@@ -82,13 +82,12 @@ json with_progress(GoalRepository& repo,
                    const std::string& owner,
                    json row,
                    const std::string& date,
-                   const std::map<std::string, ::Goals::Progress::Counts>& counts,
                    const std::map<std::string, std::vector<::Goals::Progress::Checkin>>* all_points = nullptr,
                    bool with_points = false) {
     const std::string id = row["id"].get<std::string>();
     const auto goal = GoalRepository::progress_goal(row);
-    const auto it = counts.find(id);
-    const ::Goals::Progress::Counts tasks = it == counts.end() ? ::Goals::Progress::Counts{0, 0} : it->second;
+    // A goal's tasks belong to the tasks module: none are counted here.
+    const ::Goals::Progress::Counts tasks{0, 0};
     std::vector<::Goals::Progress::Checkin> checkins;
     json why;
     if (goal.kind == "number") {
@@ -183,12 +182,11 @@ void GoalsController::listGoals(const HttpRequestPtr& req, Callback&& callback) 
     }
     with_repo_errors(callback, "goals.list", [&] {
         GoalRepository repo;
-        const auto counts = repo.task_counts(owner);
         const auto points = repo.checkin_points_all(owner);
         const json list = repo.list(owner, status);
         json rows = json::array();
         for (const auto& row : list) {
-            rows.push_back(with_progress(repo, owner, row, *date, counts, &points));
+            rows.push_back(with_progress(repo, owner, row, *date, &points));
         }
         callback(Response::ok(json{{"data", rows}, {"count", rows.size()}}));
     });
@@ -253,7 +251,7 @@ void GoalsController::createGoal(const HttpRequestPtr& req, Callback&& callback)
     with_repo_errors(callback, "goals.create", [&] {
         GoalRepository repo;
         const json row = repo.create(owner, in);
-        callback(Response::created(json{{"data", with_progress(repo, owner, row, *date, {})}}));
+        callback(Response::created(json{{"data", with_progress(repo, owner, row, *date)}}));
     });
 }
 
@@ -273,28 +271,16 @@ void GoalsController::getGoal(const HttpRequestPtr& req, Callback&& callback, co
             callback(ErrorResponse::not_found("goal"));
             return;
         }
-        json goal = with_progress(repo, owner, *row, *date, repo.task_counts(owner), nullptr, true);
+        json goal = with_progress(repo, owner, *row, *date, nullptr, true);
         goal["checkins"] = repo.checkins(owner, id);
         goal["milestones"] = repo.milestones(owner, id);
-        // Sections with their tasks; the tasks without a section apart.
+        // The tasks of a goal belong to the tasks module: the lists stay empty.
         json sections = repo.sections(owner, id);
-        json loose = json::array();
-        std::map<std::string, std::size_t> at;
-        for (std::size_t i = 0; i < sections.size(); ++i) {
-            sections[i]["tasks"] = json::array();
-            at[sections[i]["id"].get<std::string>()] = i;
-        }
-        for (const auto& t : repo.tasks_of(owner, id)) {
-            const auto it =
-                t["goal_section_id"].is_string() ? at.find(t["goal_section_id"].get<std::string>()) : at.end();
-            if (it == at.end()) {
-                loose.push_back(t);
-            } else {
-                sections[it->second]["tasks"].push_back(t);
-            }
+        for (auto& section : sections) {
+            section["tasks"] = json::array();
         }
         goal["sections"] = sections;
-        goal["tasks"] = loose;
+        goal["tasks"] = json::array();
         callback(Response::ok(json{{"data", goal}}));
     });
 }
@@ -367,7 +353,7 @@ void GoalsController::updateGoal(const HttpRequestPtr& req, Callback&& callback,
         p.set_source = body.contains("source");
         p.source = source;
         const json row = repo.update(owner, id, p);
-        callback(Response::ok(json{{"data", with_progress(repo, owner, row, *date, repo.task_counts(owner))}}));
+        callback(Response::ok(json{{"data", with_progress(repo, owner, row, *date)}}));
     });
 }
 

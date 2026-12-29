@@ -9,7 +9,7 @@ import { Group, Row } from '@/shell/kit';
 
 import { LoadError, MedicalFrame, NewButton, Placeholder } from './frame';
 import { MedicationSheet } from './Sheets';
-import { DateTaskButton } from './Visits';
+import { DateTask } from './Visits';
 
 /** Medications and supplements: what is taken now, then what was. Nothing here suggests a dose. */
 export function MedicalMedicinesPage() {
@@ -47,7 +47,7 @@ export function MedicalMedicinesPage() {
       {m.end_date && m.end_date >= today && (
         <span className="k-actions">
           <span>A task on the last day</span>
-          <DateTaskButton path="medications" id={m.id} taskId={m.end_task_id} />
+          <DateTask taskId={m.end_task_id} />
         </span>
       )}
       <span className="k-actions">

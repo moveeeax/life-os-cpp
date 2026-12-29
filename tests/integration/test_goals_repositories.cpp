@@ -115,7 +115,7 @@ TEST_F(GoalsRepositoryTest, ABinaryResultClosesTheGoal) {
     EXPECT_FALSE(goals.get(kBoris, id).has_value());
 }
 
-TEST_F(GoalsRepositoryTest, DeletingAGoalUnlinksItsTasks) {
+TEST_F(GoalsRepositoryTest, DeletingAGoalKeepsTheTaskLinks) {
     const std::string id = goals.create(kAnna, input("steps"))["id"];
     const std::string section = goals.add_section(kAnna, id, "Lectures", std::nullopt)["id"];
     Repositories::Tasks::TaskRepository tasks;
@@ -126,16 +126,11 @@ TEST_F(GoalsRepositoryTest, DeletingAGoalUnlinksItsTasks) {
     t.goal_id = id;
     t.goal_section_id = section;
     const json task = tasks.create(kAnna, t);
-    EXPECT_EQ(task["goal_title"], "A goal");
-    const auto counts = goals.task_counts(kAnna);
-    ASSERT_EQ(counts.count(id), 1u);
-    EXPECT_EQ(counts.at(id).total, 1);
-    EXPECT_EQ(counts.at(id).done, 0);
-    EXPECT_EQ(goals.tasks_of(kAnna, id).size(), 1u);
+    EXPECT_TRUE(task["goal_title"].is_null());
     goals.remove(kAnna, id);
     const json after = *tasks.get(kAnna, task["id"]);
-    EXPECT_TRUE(after["goal_id"].is_null());
-    EXPECT_TRUE(after["goal_section_id"].is_null());
+    EXPECT_EQ(after["goal_id"], id);
+    EXPECT_EQ(after["goal_section_id"], section);
     EXPECT_EQ(after["status"], "in_progress");
 }
 

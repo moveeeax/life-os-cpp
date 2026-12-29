@@ -8,7 +8,6 @@
 #include "modules/travel/api/TravelController.hpp"
 
 #include <algorithm>
-#include <map>
 #include <optional>
 #include <regex>
 #include <set>
@@ -24,8 +23,6 @@
 #include "http/HandlerSupport.hpp"
 #include "http/RequestUtils.hpp"
 #include "http/Validation.hpp"
-#include "modules/money/data/SummaryRepository.hpp"
-#include "modules/money/domain/Summary.hpp"
 #include "modules/travel/data/ContactRepository.hpp"
 #include "modules/travel/data/Counters.hpp"
 #include "modules/travel/data/CrossingRepository.hpp"
@@ -57,7 +54,6 @@ using Repositories::Travel::SettingsRepository;
 using Repositories::Travel::TripRepository;
 
 constexpr int kDaysMax = 800;
-constexpr int kLinkMax = 500;
 
 const std::vector<std::string> kWindows = {
     "rolling_days", "rolling_12_months_in_year", "calendar_year", "since_last_entry"};
@@ -347,39 +343,6 @@ std::optional<Repositories::Travel::DocumentRepository::Input> document_input(
                                                            Validation::opt_string(body, "note").value_or("")};
 }
 
-/// The trip's spends in each currency and in @p target at each spend's day rate.
-json spends_summary(const json& spends, const std::string& target) {
-    std::map<std::string, double> by_currency;
-    std::set<std::string> currencies{target};
-    std::vector<::Money::Summary::Spend> rows;
-    std::string first;
-    std::string last;
-    for (const auto& s : spends) {
-        const std::string c = s["currency"].get<std::string>();
-        const double amount = s["amount"].get<double>();
-        by_currency[c] += amount;
-        currencies.insert(c);
-        const std::string d = s["date"].get<std::string>();
-        first = first.empty() ? d : std::min(first, d);
-        last = std::max(last, d);
-        rows.push_back(::Money::Summary::Spend{c, d, amount});
-    }
-    json list = json::array();
-    for (const auto& [c, amount] : by_currency) {
-        list.push_back({{"currency", c}, {"amount", amount}});
-    }
-    json total = {{"currency", target}, {"amount", 0.0}, {"partial", false}, {"rate_date", nullptr}};
-    if (spends.empty()) {
-        return {{"by_currency", list}, {"total", total}, {"count", 0}};
-    }
-    const auto quotes = Repositories::Money::SummaryRepository().quotes(currencies, first, last);
-    const auto sum = ::Money::Summary::total_in(rows, quotes, target);
-    total["amount"] = sum.amount;
-    total["partial"] = sum.partial;
-    total["rate_date"] = sum.rate_date.empty() ? json() : json(sum.rate_date);
-    return {{"by_currency", list}, {"total", total}, {"count", spends.size()}};
-}
-
 /// The target currency of a trip summary: ?currency=, USD by default; nullopt (answered) when bad.
 std::optional<std::string> target_currency(const HttpRequestPtr& req, const TravelController::Callback& callback) {
     const std::string c = req->getParameter("currency").empty() ? "USD" : req->getParameter("currency");
@@ -391,15 +354,17 @@ std::optional<std::string> target_currency(const HttpRequestPtr& req, const Trav
     return c;
 }
 
+/// The trip row as the API answers it. Packing and spends stay in the answer, empty: they
+/// came from the tasks and money modules (docs/REFACTORING.md §5).
 json trip_view(TripRepository& repo, const std::string& owner, json row, const std::string& currency, bool full) {
     const std::string id = row["id"].get<std::string>();
-    const auto [done, all] = repo.packing(owner, id);
-    row["packing"] = {{"done", done}, {"total", all}};
-    const auto spends = repo.spends(owner, id);
-    row["spends"] = spends_summary(spends, currency);
+    row["packing"] = {{"done", 0}, {"total", 0}};
+    row["spends"] = {{"by_currency", json::array()},
+                     {"total", {{"currency", currency}, {"amount", 0.0}, {"partial", false}, {"rate_date", nullptr}}},
+                     {"count", 0}};
     if (full) {
         row["items"] = repo.items(owner, id);
-        row["spend_rows"] = spends;
+        row["spend_rows"] = json::array();
         row["contacts"] = ContactRepository().list(owner, id);
         row["moments"] = MomentRepository().list(owner, id);
     }
@@ -808,68 +773,6 @@ void TravelController::deleteItem(const HttpRequestPtr& req,
     with_repo_errors(callback, "travel.items.delete", [&] {
         TripRepository().remove_item(owner, id, child);
         no_content(callback);
-    });
-}
-
-void TravelController::candidateSpends(const HttpRequestPtr& req, Callback&& callback, const std::string& id) {
-    API_MODULE_USER_GUARD(Core::travel_enabled(), "travel", req, callback, owner);
-    if (!require_valid_uuid(id, callback)) {
-        return;
-    }
-    with_repo_errors(callback, "travel.spends.candidates", [&] {
-        TripRepository repo;
-        if (!repo.get(owner, id)) {
-            throw Repositories::Travel::NotFound("trip");
-        }
-        callback(Response::ok(json{{"data", repo.candidate_spends(owner, id)}}));
-    });
-}
-
-void TravelController::linkSpends(const HttpRequestPtr& req, Callback&& callback, const std::string& id) {
-    API_MODULE_USER_GUARD(Core::travel_enabled(), "travel", req, callback, owner);
-    if (!require_valid_uuid(id, callback)) {
-        return;
-    }
-    json body;
-    if (!parse_object(req, body, callback)) {
-        return;
-    }
-    Validation::Errors errs;
-    std::vector<std::string> link;
-    std::vector<std::string> unlink;
-    for (const auto* field : {"link", "unlink"}) {
-        if (!body.contains(field) || body[field].is_null()) {
-            continue;
-        }
-        if (!body[field].is_array() || body[field].size() > kLinkMax) {
-            errs.add(field, "invalid", "must be a list of at most 500 transaction ids");
-            continue;
-        }
-        for (const auto& v : body[field]) {
-            if (!v.is_string() || !is_valid_uuid(v.get<std::string>())) {
-                errs.add(field, "invalid", "every entry must be a transaction id");
-                break;
-            }
-            (std::string(field) == "link" ? link : unlink).push_back(v.get<std::string>());
-        }
-    }
-    if (errs.any()) {
-        callback(Validation::response_400(errs));
-        return;
-    }
-    with_repo_errors(callback, "travel.spends.link", [&] {
-        TripRepository repo;
-        int changed = 0;
-        if (!link.empty()) {
-            changed += repo.link_spends(owner, id, link, true);
-        }
-        if (!unlink.empty()) {
-            changed += repo.link_spends(owner, id, unlink, false);
-        }
-        if (link.empty() && unlink.empty() && !repo.get(owner, id)) {
-            throw Repositories::Travel::NotFound("trip");
-        }
-        callback(Response::ok(json{{"data", {{"changed", changed}}}}));
     });
 }
 

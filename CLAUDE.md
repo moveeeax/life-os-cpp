@@ -36,6 +36,7 @@ fragments and docs in this repository are in English.
   `gen-openapi-json.sh`), `check-module-deps.sh` (add edges to
   `docs/module-deps.txt` minimally, never re-sort it; no new include cycle),
   `check-test-buckets.sh`,
+  `check-module-isolation.sh` (no cross-module include or SQL, no allowlist),
   `check-config-sync.sh`, `check-helm-render.sh`, `check-version-sync.sh`,
   `check-selftest.sh`, `lint-openapi.sh`, `assemble-changelog.sh --check`.
 - A new config key goes everywhere `check-config-sync.sh` looks:

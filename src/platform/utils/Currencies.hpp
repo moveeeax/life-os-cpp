@@ -15,7 +15,7 @@
 #include <string>
 #include <string_view>
 
-namespace Money::Currencies {
+namespace Utils::Currencies {
 
 struct MinorUnit {
     std::string_view code;
@@ -54,4 +54,4 @@ inline bool fits(double amount, int decimals) {
     return std::abs(scaled - std::round(scaled)) <= tolerance;
 }
 
-}  // namespace Money::Currencies
+}  // namespace Utils::Currencies

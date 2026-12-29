@@ -13,8 +13,8 @@
 #include <nlohmann/json.hpp>
 
 #include "modules/money/data/Errors.hpp"
-#include "modules/money/domain/Currencies.hpp"
 #include "platform/database/Database.hpp"
+#include "platform/utils/Currencies.hpp"
 
 namespace Repositories::Money {
 
@@ -164,7 +164,7 @@ public:
                     std::string(d.name),
                     d.role ? std::optional<std::string>(d.role) : std::optional<std::string>(),
                     d.decimals,
-                    std::string(::Money::Currencies::known(d.code)->unit));
+                    std::string(::Utils::Currencies::known(d.code)->unit));
             }
             return true;
         });
@@ -184,7 +184,7 @@ public:
             return;
         }
         const int decimals = r[0][0].template as<int>();
-        if (!::Money::Currencies::fits(amount, decimals)) {
+        if (!::Utils::Currencies::fits(amount, decimals)) {
             const std::string unit = r[0][1].template as<std::string>();
             throw Invariant(std::string(field) + ": " + code + " has " + std::to_string(decimals) +
                             " decimal(s); the smallest amount is one " + (unit.empty() ? code : unit));

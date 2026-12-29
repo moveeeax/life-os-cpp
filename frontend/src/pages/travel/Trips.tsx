@@ -17,8 +17,7 @@ import {
   todayLocal,
   yearSummary,
 } from '@/lib/travel';
-import { formatTotal } from '@/lib/networth';
-import { Num, Row } from '@/shell/kit';
+import { Row } from '@/shell/kit';
 
 import { LoadError, Placeholder, TravelFrame } from './frame';
 import { TripSheet } from './Sheets';
@@ -58,7 +57,6 @@ function TripRow({
 }) {
   const d = tripDays(trip, today, year);
   const places = trip.countries.map(countryName).join(', ');
-  const total = trip.spends.total;
   return (
     <Row
       dot={d.live ? 'var(--g-brand)' : d.future ? 'transparent' : 'rgba(255, 255, 255, 0.45)'}
@@ -74,19 +72,6 @@ function TripRow({
       onToggle={onToggle}
     >
       {places && <span>{places}</span>}
-      <span>
-        Packing <Num>{trip.packing.done}</Num> of <Num>{trip.packing.total}</Num>
-        {trip.spends.count > 0 && (
-          <>
-            {' '}
-            · spends{' '}
-            <Num>
-              {formatTotal(total.amount)} {total.currency}
-            </Num>
-            {total.partial ? ' (some without a rate)' : ''}
-          </>
-        )}
-      </span>
       {trip.note && <span>{trip.note}</span>}
       <span className="k-actions">
         <Link to={`/travel/trips/${trip.id}`} className="k-link">
@@ -183,14 +168,7 @@ export function TravelTripsPage() {
           'Travel'
         )
       }
-      sub={
-        next ? (
-          <>
-            {dates(next, today)} · <Num>{next.packing.done}</Num> of <Num>{next.packing.total}</Num>{' '}
-            things packed
-          </>
-        ) : undefined
-      }
+      sub={next ? dates(next, today) : undefined}
       actions={
         <>
           <span className="k-grow" />
@@ -205,9 +183,7 @@ export function TravelTripsPage() {
       ) : trips.isError ? (
         <LoadError error={trips.error} onRetry={() => void trips.refetch()} />
       ) : all.length === 0 ? (
-        <p className="k-empty">
-          No trips yet. A trip keeps its plan by day, its packing and its spends.
-        </p>
+        <p className="k-empty">No trips yet. A trip keeps its plan by day, and its packing.</p>
       ) : (
         <>
           <div className="t-ctl">

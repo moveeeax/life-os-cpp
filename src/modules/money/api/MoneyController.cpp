@@ -44,7 +44,6 @@
 #include "modules/money/data/SummaryRepository.hpp"
 #include "modules/money/data/TransactionRepository.hpp"
 #include "modules/money/data/TransferRepository.hpp"
-#include "modules/money/domain/Currencies.hpp"
 #include "modules/money/domain/DigestCache.hpp"
 #include "modules/money/domain/Llm.hpp"
 #include "modules/money/domain/Period.hpp"
@@ -57,6 +56,7 @@
 #include "platform/database/Zones.hpp"
 #include "platform/jobs/Jobs.hpp"
 #include "platform/jobs/Outbox.hpp"
+#include "platform/utils/Currencies.hpp"
 #include "platform/utils/ErrorResponse.hpp"
 #include "platform/utils/Modules.hpp"
 
@@ -299,9 +299,9 @@ void MoneyController::upsertCurrency(const HttpRequestPtr& req, Callback&& callb
     text_length(errs, body, "minor_unit", 0, 30);
     Validation::boolean(errs, body, "archived");
     // A code the table knows takes its smallest unit from it; another code names its own.
-    std::optional<Money::Currencies::MinorUnit> iso;
+    std::optional<Utils::Currencies::MinorUnit> iso;
     if (!errs.any()) {
-        iso = Money::Currencies::known(body["code"].get<std::string>());
+        iso = Utils::Currencies::known(body["code"].get<std::string>());
     }
     if (iso.has_value()) {
         if (opt_int(body, "decimals").value_or(iso->decimals) != iso->decimals) {
@@ -340,7 +340,7 @@ void MoneyController::patchCurrency(const HttpRequestPtr& req, Callback&& callba
     Validation::int_range(errs, body, "decimals", 0, 8);
     text_length(errs, body, "minor_unit", 0, 30);
     Validation::boolean(errs, body, "archived");
-    if (const auto iso = Money::Currencies::known(code);
+    if (const auto iso = Utils::Currencies::known(code);
         iso.has_value() && !errs.any() &&
         (opt_int(body, "decimals").value_or(iso->decimals) != iso->decimals ||
          Validation::opt_string(body, "minor_unit").value_or(std::string(iso->unit)) != iso->unit)) {

@@ -22,10 +22,10 @@
 
 #include <nlohmann/json.hpp>
 
+#include "account/files/api/FilesController.hpp"
 #include "account/model/Role.hpp"
-#include "modules/files/api/FilesController.hpp"
-#include "modules/files/jobs/Sweep.hpp"
 #include "platform/database/Database.hpp"
+#include "platform/files/jobs/Sweep.hpp"
 #include "platform/storage/ObjectStore.hpp"
 #include "test_helpers.hpp"
 
