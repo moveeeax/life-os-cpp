@@ -3,7 +3,7 @@
 # Scaffold a module's background-job handler in the current layout
 # (docs/ARCHITECTURE.md §4): the handler lives next to its module in
 # src/<module>/jobs/, the module registers it through <Module>::register_jobs()
-# and Core::register_job_handlers() (src/core/JobHandlers.cpp) calls that once
+# and Core::register_job_handlers() (src/app/JobHandlers.cpp) calls that once
 # at worker startup. src/jobs/ holds only the queue, the dispatcher, the
 # outbox and the queue's own built-ins; it includes no module.
 #
@@ -20,7 +20,7 @@
 #      namespace Jobs::<Name> the existing handlers use.
 #   2. Wires d.register_handler(...) into src/<module>/jobs/Register.cpp; for
 #      a module's first handler it creates Register.hpp/.cpp
-#      (<Module>::register_jobs) and adds the call to src/core/JobHandlers.cpp.
+#      (<Module>::register_jobs) and adds the call to src/app/JobHandlers.cpp.
 #   3. Declares the include edges the new files need in docs/module-deps.txt
 #      (appended, never re-sorted; scripts/check-module-deps.sh verifies).
 #
@@ -73,7 +73,7 @@ DIR="$MODULE_DIR/jobs"
 FILE="$DIR/${NAME}Job.hpp"
 REG_HPP="$DIR/Register.hpp"
 REG_CPP="$DIR/Register.cpp"
-CORE_CPP="$ROOT/src/core/JobHandlers.cpp"
+CORE_CPP="$ROOT/src/app/JobHandlers.cpp"
 DEPS="$ROOT/docs/module-deps.txt"
 
 if [[ ! -d "$MODULE_DIR" ]]; then
@@ -163,7 +163,7 @@ if [[ ! -e "$REG_CPP" ]]; then
 /**
  * @file Register.hpp
  * @brief The ${MODULE} module's job handlers, registered into the dispatcher
- *        by Core::register_job_handlers() (src/core/JobHandlers.cpp). The
+ *        by Core::register_job_handlers() (src/app/JobHandlers.cpp). The
  *        handlers are the other headers of ${MODULE}/jobs/; this declaration
  *        keeps the registration call free of their includes.
  */

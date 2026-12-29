@@ -2,7 +2,7 @@
  * @file UsedTokenRepository.hpp
  * @brief The used_tokens table (migration 002): one row per one-shot token
  *        already spent, kept until it would have expired anyway. The hourly
- *        used_tokens_reaper in core/Core.cpp deletes the expired rows.
+ *        used_tokens_reaper in app/Core.cpp deletes the expired rows.
  */
 
 #pragma once

@@ -4,7 +4,7 @@
 
 #include <gtest/gtest.h>
 
-#include "core/Core.hpp"
+#include "app/Core.hpp"
 #include "test_helpers.hpp"
 
 // --- "passes silently" path -------------------------------------------------

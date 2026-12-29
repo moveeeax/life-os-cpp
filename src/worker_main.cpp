@@ -27,8 +27,8 @@
 #include <nlohmann/json.hpp>
 
 #include "ani/pods/ProxyRoute.hpp"
-#include "core/Core.hpp"
-#include "core/JobHandlers.hpp"
+#include "app/Core.hpp"
+#include "app/JobHandlers.hpp"
 #include "platform/cache/Cache.hpp"
 #include "platform/jobs/Dispatcher.hpp"
 #include "platform/jobs/Jobs.hpp"
@@ -63,7 +63,7 @@ void signal_handler(int /*signal*/) {
     shutdown_requested.store(true);
 }
 
-// Core::register_job_handlers() (core/JobHandlers.hpp) wires every module's
+// Core::register_job_handlers() (app/JobHandlers.hpp) wires every module's
 // handlers; it lives in app_core so it's unit-testable (see
 // tests/unit/test_job_dispatch.cpp).
 

@@ -21,7 +21,7 @@
 
 // kept here because check-module-deps.sh's CORE_HPP_ALLOWED lists only this header; the body file receives it
 // transitively.
-#include "core/Core.hpp"
+#include "app/Core.hpp"
 
 namespace Api {
 

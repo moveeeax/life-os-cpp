@@ -22,7 +22,7 @@
 #include <nlohmann/json.hpp>
 
 #include "account/model/Role.hpp"
-#include "core/Core.hpp"
+#include "app/Core.hpp"
 #include "e2e/openapi_check.hpp"
 #include "modules/tasks/domain/Tasks.hpp"
 #include "platform/cache/Cache.hpp"

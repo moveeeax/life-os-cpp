@@ -2,7 +2,7 @@
  * @file Register.hpp
  * @brief The fitness module's job handler (fitness_sync), registered into
  *        the dispatcher by Core::register_job_handlers()
- *        (src/core/JobHandlers.cpp). The handler itself is
+ *        (src/app/JobHandlers.cpp). The handler itself is
  *        modules/fitness/jobs/SyncJob.hpp; this declaration keeps the registration
  *        call free of its includes.
  */

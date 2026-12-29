@@ -246,7 +246,7 @@ services:
       <<: [*data-env, *auth-env, *mail-env]
       JOBS_ENABLED: "true"
       # Same retry budget and result TTL as the app: both processes read them
-      # when the job queue starts (src/core/Core.cpp).
+      # when the job queue starts (src/app/Core.cpp).
       JOBS_RESULT_TTL: ${JOBS_RESULT_TTL:-86400}
       JOBS_MAX_RETRIES: ${JOBS_MAX_RETRIES:-3}
       # A failed job waits 2 s, 4 s, ... before its retry instead of spending

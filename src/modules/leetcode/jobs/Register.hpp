@@ -1,6 +1,6 @@
 /**
  * @file Register.hpp
- * @brief The LeetCode job handlers (core/JobHandlers.cpp calls this once).
+ * @brief The LeetCode job handlers (app/JobHandlers.cpp calls this once).
  */
 
 #pragma once

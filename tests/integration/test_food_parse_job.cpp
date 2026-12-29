@@ -13,7 +13,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "core/JobHandlers.hpp"
+#include "app/JobHandlers.hpp"
 #include "modules/food/data/ItemRepository.hpp"
 #include "modules/food/data/ParseJobRepository.hpp"
 #include "modules/food/domain/Http.hpp"

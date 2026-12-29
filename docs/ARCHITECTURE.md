@@ -36,7 +36,8 @@ Each feature module keeps its code in `src/modules/<name>/`: `api/`
 of the Now digest). Fitness also has `model/` (the record types its repositories
 share) and its `xiaomi/` and `sync/` subsystems. A module's controllers are
 linked through `src/app/ModuleControllers.hpp`; the helpers controllers share
-are in `src/http/`.
+are in `src/http/`. The composition root and job registration are in
+`src/app/`.
 
 Infrastructure (database, cache, jobs, security, storage, net, llm, email,
 webhooks, observability, utils) lives in `src/platform/` and includes nothing
@@ -46,7 +47,7 @@ billing are in `src/account/`.
 Allowed include edges between `src/` directories are declared in
 `docs/module-deps.txt` and enforced by `scripts/check-module-deps.sh`. Three
 rules are hard-coded in the gate: `utils/` includes nothing outside itself,
-`core/Core.hpp` is included only by the entry points (everything else uses
+`app/Core.hpp` is included only by the entry points (everything else uses
 `platform/utils/Modules.hpp`, which keeps the `Core::` namespace), and `webhooks`
 never includes `email`. The directory graph is a DAG: `core/` is the
 composition root and may name every module, a module never names `core/`.
@@ -136,7 +137,7 @@ the include graph (`docs/module-deps.txt`):
   outbox and the queue's own built-ins (`webhook.deliver`, the echo / slow
   / fail demo handlers); it includes no module. The email handlers
   (`account_email`, `email.send`) register from `src/email/jobs/`.
-  `Core::register_job_handlers()` (`src/core/JobHandlers.cpp`) calls every
+  `Core::register_job_handlers()` (`src/app/JobHandlers.cpp`) calls every
   `register_jobs()` once at worker startup; a new module's handlers are one
   more call there. `scripts/new-job.sh <module> <job-type>` scaffolds a
   handler in this shape.
@@ -208,7 +209,7 @@ void shutdown();
 }
 ```
 
-`Core::initialize()` (`src/core/Core.cpp`) is the only production call site
+`Core::initialize()` (`src/app/Core.cpp`) is the only production call site
 and fixes the order:
 
 Config, Observability, config validation, Database, Migrations, Cache,

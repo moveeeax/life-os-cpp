@@ -1,6 +1,6 @@
 /**
  * @file Core.cpp
- * @brief Bodies for src/core/Core.hpp — compiled once into app_core. This is
+ * @brief Bodies for src/app/Core.hpp — compiled once into app_core. This is
  *        the only core TU that sees the 13 subsystem headers (database/pqxx,
  *        cache, jobs, PayPal, mailer, storage, OTel/prometheus, ...);
  *        the header no longer exposes them to including TUs. Every contract
@@ -8,7 +8,7 @@
  *        explain the boot/teardown mechanics in place.
  */
 
-#include "core/Core.hpp"
+#include "app/Core.hpp"
 
 #include <algorithm>
 #include <chrono>

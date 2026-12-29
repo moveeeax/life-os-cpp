@@ -7,7 +7,7 @@
  *          without an edge to core/: core/ is the composition root and
  *          includes the modules, so a module including core/ would close a
  *          cycle. Including a switch costs only platform/utils/Config.hpp. The
- *          namespace stays Core: core/Core.hpp includes this header, so the
+ *          namespace stays Core: app/Core.hpp includes this header, so the
  *          names below are usable as Core::* from either include.
  */
 
