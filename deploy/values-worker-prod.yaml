@@ -7,7 +7,7 @@ secretsVersion: ""
 
 image:
   repository: ghcr.io/moveeeax/life-os-cpp-worker
-  tag: "1.69.1"
+  tag: "2.0.0"
 
 replicaCount: 1
 

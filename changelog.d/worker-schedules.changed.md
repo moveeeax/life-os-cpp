@@ -1,1 +1,0 @@
-Every schedule runs in the worker, under a Redis lock that lets one replica run each period; the API registers none (stage 6 of the refactoring). The worker chart gains `outbox.drainIntervalSec`, which must equal the API chart's. Upgrade note: `docs/RUNBOOK.md`, "Upgrading to 2.0.0".
