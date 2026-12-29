@@ -83,7 +83,7 @@ protected:
             return;
         Net::Http::install_for_testing(&provider);
         Database::get().execute_write([](auto& txn) {
-            txn.exec("TRUNCATE TABLE notes, task_parse_jobs, task_notes, task_items CASCADE");
+            txn.exec("TRUNCATE TABLE notes.notes, tasks.parse_jobs, tasks.notes, tasks.items CASCADE");
             txn.exec_params(
                 "INSERT INTO users (id, email, confirmed, role_id) "
                 "VALUES ($1::uuid, $2, TRUE, (SELECT id FROM roles ORDER BY id LIMIT 1)) ON CONFLICT DO NOTHING",
@@ -177,7 +177,7 @@ TEST_F(TasksParseJobTest, ApplyCreatesOpenTasksOnceAndArchivesTheNote) {
     EXPECT_EQ((*task)["status"], "open");
     EXPECT_EQ((*task)["due"], "2026-10-08");
     const long tasks = Database::get().execute_read([&](auto& txn) {
-        return txn.exec_params("SELECT count(*) FROM task_items WHERE owner_id = $1::uuid", std::string(kAnna))[0][0]
+        return txn.exec_params("SELECT count(*) FROM tasks.items WHERE owner_id = $1::uuid", std::string(kAnna))[0][0]
             .template as<long>();
     });
     EXPECT_EQ(tasks, 1) << "one task, not two";
@@ -222,7 +222,7 @@ TEST_F(TasksParseJobTest, AStaleRunningRowReadsAsFailedUntilItIsClaimedAgain) {
     const std::string id = job("buy water");
     ASSERT_EQ(jobs.start(id), 1);
     Database::get().execute_write([&](auto& txn) {
-        txn.exec_params("UPDATE task_parse_jobs SET started_at = now() - interval '11 minutes' WHERE id = $1::uuid",
+        txn.exec_params("UPDATE tasks.parse_jobs SET started_at = now() - interval '11 minutes' WHERE id = $1::uuid",
                         id);
         return true;
     });
@@ -241,7 +241,7 @@ TEST_F(TasksParseJobTest, OnlyTheCurrentClaimWritesTheRow) {
     const int first = jobs.start(id);
     ASSERT_EQ(first, 1);
     Database::get().execute_write([&](auto& txn) {
-        txn.exec_params("UPDATE task_parse_jobs SET started_at = now() - interval '11 minutes' WHERE id = $1::uuid",
+        txn.exec_params("UPDATE tasks.parse_jobs SET started_at = now() - interval '11 minutes' WHERE id = $1::uuid",
                         id);
         return true;
     });
@@ -271,7 +271,7 @@ TEST_F(TasksParseJobTest, AFailBeforeTheClaimClosesAQueuedRow) {
 TEST_F(TasksParseJobTest, AQueuedRowTheQueueLostReadsAsFailedUntilADeliveryClaimsIt) {
     const std::string id = job("buy water");
     Database::get().execute_write([&](auto& txn) {
-        txn.exec_params("UPDATE task_parse_jobs SET created_at = now() - interval '11 minutes' WHERE id = $1::uuid",
+        txn.exec_params("UPDATE tasks.parse_jobs SET created_at = now() - interval '11 minutes' WHERE id = $1::uuid",
                         id);
         return true;
     });
@@ -301,7 +301,7 @@ TEST_F(TasksParseJobTest, AFailBeforeTheClaimLeavesALiveRunningRowAlone) {
     const std::string stale = job("call parents");
     ASSERT_EQ(jobs.start(stale), 1);
     Database::get().execute_write([&](auto& txn) {
-        txn.exec_params("UPDATE task_parse_jobs SET started_at = now() - interval '11 minutes' WHERE id = $1::uuid",
+        txn.exec_params("UPDATE tasks.parse_jobs SET started_at = now() - interval '11 minutes' WHERE id = $1::uuid",
                         stale);
         return true;
     });
@@ -317,7 +317,7 @@ TEST_F(TasksParseJobTest, AQueuedRowTheQueueLostDoesNotHoldAParseSlot) {
     }
     EXPECT_EQ(jobs.open_count(kAnna), 3);
     Database::get().execute_write([](auto& txn) {
-        txn.exec("UPDATE task_parse_jobs SET created_at = now() - interval '11 minutes'");
+        txn.exec("UPDATE tasks.parse_jobs SET created_at = now() - interval '11 minutes'");
         return true;
     });
     EXPECT_EQ(jobs.open_count(kAnna), 0) << "queued rows nobody picked for the whole window must not lock the user out";
@@ -352,7 +352,7 @@ TEST_F(TasksParseJobTest, AStaleRunningRowDoesNotHoldAParseSlot) {
     }
     EXPECT_EQ(jobs.open_count(kAnna), 3);
     Database::get().execute_write([](auto& txn) {
-        txn.exec("UPDATE task_parse_jobs SET status = 'running', started_at = now() - interval '11 minutes'");
+        txn.exec("UPDATE tasks.parse_jobs SET status = 'running', started_at = now() - interval '11 minutes'");
         return true;
     });
     EXPECT_EQ(jobs.open_count(kAnna), 0) << "rows a dead worker left must not lock the user out";

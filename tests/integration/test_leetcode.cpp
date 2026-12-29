@@ -79,8 +79,8 @@ protected:
         if (::testing::Test::IsSkipped())
             return;
         Database::get().execute_write([](auto& txn) {
-            txn.exec("DELETE FROM leetcode_snapshots");
-            txn.exec("DELETE FROM leetcode_profiles");
+            txn.exec("DELETE FROM leetcode.snapshots");
+            txn.exec("DELETE FROM leetcode.profiles");
             return true;
         });
         Net::Http::install_for_testing(&leetcode);
@@ -93,7 +93,7 @@ protected:
     static void snapshot(const std::string& day, int total) {
         Database::get().execute_write([&](auto& txn) {
             txn.exec_params(
-                "INSERT INTO leetcode_snapshots (owner_id, day, total, easy, medium, hard) VALUES ($1::uuid, "
+                "INSERT INTO leetcode.snapshots (owner_id, day, total, easy, medium, hard) VALUES ($1::uuid, "
                 "$2::date, $3, 0, 0, 0) ON CONFLICT (owner_id, day) DO UPDATE SET total = EXCLUDED.total",
                 std::string(kAnna),
                 day,

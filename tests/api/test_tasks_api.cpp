@@ -48,7 +48,7 @@ protected:
         if (::testing::Test::IsSkipped())
             return;
         Database::get().execute_write([](auto& txn) {
-            txn.exec("TRUNCATE TABLE notes, task_parse_jobs, task_notes, task_items CASCADE");
+            txn.exec("TRUNCATE TABLE notes.notes, tasks.parse_jobs, tasks.notes, tasks.items CASCADE");
             for (const char* id : {kAnna, kBoris}) {
                 txn.exec_params(
                     "INSERT INTO users (id, email, confirmed, role_id) "
@@ -210,7 +210,7 @@ TEST_F(TasksApiTest, DoneSinceReadsTheDayInTheGivenZoneAndInProgressIsAStatus) {
         created(&Api::TasksController::createItem, kAnna, json{{"title", "Closed"}, {"area", "projects"}});
     Database::get().execute_write([&](auto& txn) {
         txn.exec_params(
-            "UPDATE task_items SET status = 'done', completed_at = '2026-10-06 23:30:00+00' WHERE id = $1::uuid",
+            "UPDATE tasks.items SET status = 'done', completed_at = '2026-10-06 23:30:00+00' WHERE id = $1::uuid",
             closed["id"].get<std::string>());
         return true;
     });
@@ -244,7 +244,7 @@ TEST_F(TasksApiTest, TheAgendaReadsTheDayInTheGivenZone) {
         created(&Api::TasksController::createItem, kAnna, json{{"title", "Closed"}, {"area", "projects"}});
     Database::get().execute_write([&](auto& txn) {
         txn.exec_params(
-            "UPDATE task_items SET status = 'done', completed_at = '2026-10-06 23:30:00+00' WHERE id = $1::uuid",
+            "UPDATE tasks.items SET status = 'done', completed_at = '2026-10-06 23:30:00+00' WHERE id = $1::uuid",
             closed["id"].get<std::string>());
         return true;
     });
@@ -463,7 +463,7 @@ TEST_F(TasksApiTest, SearchTakesPercentLiterallyAndSomedayIsNewestFirst) {
     created(&Api::TasksController::createItem, kAnna, json{{"title", "Old someday"}, {"area", "projects"}});
     created(&Api::TasksController::createItem, kAnna, json{{"title", "Save 100% of it"}, {"area", "finance"}});
     Database::get().execute_write([](auto& txn) {
-        txn.exec("UPDATE task_items SET created_at = now() - interval '3 days' WHERE title = 'Old someday'");
+        txn.exec("UPDATE tasks.items SET created_at = now() - interval '3 days' WHERE title = 'Old someday'");
         return true;
     });
     const json found = body_of(call(&Api::TasksController::listItems, user(kAnna), Get, {{"q", "100%"}}));

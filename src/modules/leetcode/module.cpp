@@ -56,7 +56,7 @@ void register_schedules(Config::AppConfig&) {
 
 const Account::Module& leetcode() {
     static const Account::Module module{
-        "leetcode", nullptr, register_jobs, register_schedules, {"leetcode_snapshots", "leetcode_profiles"}, nullptr};
+        "leetcode", nullptr, register_jobs, register_schedules, {"leetcode.snapshots", "leetcode.profiles"}, nullptr};
     return module;
 }
 

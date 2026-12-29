@@ -22,7 +22,7 @@ namespace Repositories::Money {
 
 class AdvisorReportRepository : public JobRows::JobTable<AdvisorReportRepository> {
 public:
-    static constexpr const char* kTable = "money_advisor_reports";
+    static constexpr const char* kTable = "money.advisor_reports";
 
     /**
      * The owner's review of the period, created queued when there is none.
@@ -55,17 +55,17 @@ public:
                     // A re-queue restarts the row's clock (started_at): the old one would read
                     // the row as lost again (JobRows::shown_status) before any worker saw it.
                     auto r = txn.exec_params(
-                        "INSERT INTO money_advisor_reports (owner_id, period, period_start, period_end) "
+                        "INSERT INTO money.advisor_reports (owner_id, period, period_start, period_end) "
                         "VALUES ($1::uuid, $2, $3::date, $4::date) "
                         "ON CONFLICT (owner_id, period, period_start) DO UPDATE SET status = 'queued', attempts = 0, "
                         " error = NULL, finished_at = NULL, started_at = now() "
-                        "WHERE money_advisor_reports.status = 'failed' "
-                        " OR (money_advisor_reports.status = 'done' AND money_advisor_reports.period_end >= "
-                        "  (money_advisor_reports.finished_at AT TIME ZONE 'UTC')::date) "
+                        "WHERE advisor_reports.status = 'failed' "
+                        " OR (advisor_reports.status = 'done' AND advisor_reports.period_end >= "
+                        "  (advisor_reports.finished_at AT TIME ZONE 'UTC')::date) "
                         // A review whose worker died, or one the queue lost, reads as failed
                         // (JobRows::shown_status): it can be asked again.
-                        " OR (money_advisor_reports.status IN ('queued', 'running') AND "
-                        "  COALESCE(money_advisor_reports.started_at, money_advisor_reports.created_at) < "
+                        " OR (advisor_reports.status IN ('queued', 'running') AND "
+                        "  COALESCE(advisor_reports.started_at, advisor_reports.created_at) < "
                         "  now() - $5::interval) "
                         "RETURNING id::text",
                         owner,
@@ -79,7 +79,7 @@ public:
                         return {*find_in(txn, owner, id), true};
                     }
                     auto existing = txn.exec_params(
-                        "SELECT id::text FROM money_advisor_reports WHERE owner_id = $1::uuid AND period = $2 "
+                        "SELECT id::text FROM money.advisor_reports WHERE owner_id = $1::uuid AND period = $2 "
                         " AND period_start = $3::date",
                         owner,
                         period,
@@ -106,7 +106,7 @@ public:
                     " AS error, model, "
                     " " SQL_ISO_UTC("created_at") " AS created_at, "
                     " " SQL_ISO_UTC("finished_at") " AS finished_at "
-                    " FROM money_advisor_reports WHERE owner_id = $1::uuid ORDER BY period_start DESC, created_at DESC "
+                    " FROM money.advisor_reports WHERE owner_id = $1::uuid ORDER BY period_start DESC, created_at DESC "
                     " LIMIT $2) t",
                 owner,
                 limit);
@@ -120,7 +120,7 @@ public:
             auto r = txn.exec_params(
                 "SELECT json_build_object('owner_id', owner_id, 'period', period, "
                 " 'period_start', period_start::text, 'period_end', period_end::text, 'status', status) "
-                "FROM money_advisor_reports WHERE id = $1::uuid",
+                "FROM money.advisor_reports WHERE id = $1::uuid",
                 id);
             if (r.empty()) {
                 return std::nullopt;
@@ -139,7 +139,7 @@ public:
                 std::optional<int> completion_tokens) {
         Database::get().execute_write([&](auto& txn) {
             txn.exec_params(
-                "UPDATE money_advisor_reports SET status = 'done', facts = $2::jsonb, content = $3, error = NULL, "
+                "UPDATE money.advisor_reports SET status = 'done', facts = $2::jsonb, content = $3, error = NULL, "
                 " model = $4, prompt_tokens = $5, completion_tokens = $6, finished_at = now() WHERE id = $1::uuid" +
                     JobRows::while_claimed(7),
                 id,
@@ -164,7 +164,7 @@ private:
                 " completion_tokens, "
                 " " SQL_ISO_UTC("created_at") " AS created_at, "
                 " " SQL_ISO_UTC("finished_at") " AS finished_at "
-                " FROM money_advisor_reports WHERE owner_id = $1::uuid AND id = $2::uuid) t",
+                " FROM money.advisor_reports WHERE owner_id = $1::uuid AND id = $2::uuid) t",
             owner,
             id);
         if (r.empty()) {

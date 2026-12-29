@@ -59,8 +59,8 @@ protected:
             return;
         Database::get().execute_write([](auto& txn) {
             txn.exec(
-                "TRUNCATE TABLE money_settings, money_fx_rates, money_merchants, money_transfers, money_transactions, "
-                "money_categories, money_accounts, money_currencies");
+                "TRUNCATE TABLE money.settings, money.fx_rates, money.merchants, money.transfers, money.transactions, "
+                "money.categories, money.accounts, money.currencies");
             for (const char* id : {kAnna, kBoris}) {
                 txn.exec_params(
                     "INSERT INTO users (id, email, confirmed, role_id) "
@@ -445,7 +445,7 @@ std::thread insert_late(const std::string& owner,
         pqxx::connection conn(TestHelpers::pg_conn_string());
         pqxx::work w(conn);
         w.exec(
-            "INSERT INTO money_transactions (owner_id, type, date, account_id, amount, name, category_id) "
+            "INSERT INTO money.transactions (owner_id, type, date, account_id, amount, name, category_id) "
             "VALUES ($1::uuid, 'expense', '2026-10-05', $2::uuid, 10, 'Late', $3::uuid)",
             pqxx::params{owner, account, category});
         inserted.set_value();
@@ -547,7 +547,7 @@ constexpr const char* kUpdatedAtFormat = "to_char(updated_at, 'YYYY-MM-DD HH24:M
 // The trigger of migration 042 bumps updated_at; AccountRepository::update no
 // longer sets the column by hand.
 TEST_F(MoneyRepositoriesTest, UpdatedAtMovesByTheTriggerAlone) {
-    const std::string sql = std::string("SELECT ") + kUpdatedAtFormat + " FROM money_accounts WHERE id = $1::uuid";
+    const std::string sql = std::string("SELECT ") + kUpdatedAtFormat + " FROM money.accounts WHERE id = $1::uuid";
     const std::string before = updated_at_of(sql, kaspi["id"]);
     std::this_thread::sleep_for(std::chrono::milliseconds(2));
     AccountRepository::Patch p;

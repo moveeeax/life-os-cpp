@@ -35,7 +35,7 @@ public:
             [&] {
                 return Database::get().execute_write([&](auto& txn) {
                     auto r = txn.exec_params(
-                        "INSERT INTO travel_crossings (owner_id, date, from_country, to_country, time, place, note) "
+                        "INSERT INTO travel.crossings (owner_id, date, from_country, to_country, time, place, note) "
                         "VALUES ($1::uuid, $2::date, $3, $4, $5::time, $6, $7) RETURNING id::text",
                         owner,
                         in.date,
@@ -56,7 +56,7 @@ public:
             [&] {
                 return Database::get().execute_write([&](auto& txn) {
                     auto r = txn.exec_params(
-                        "UPDATE travel_crossings SET date = $3::date, from_country = $4, to_country = $5, "
+                        "UPDATE travel.crossings SET date = $3::date, from_country = $4, to_country = $5, "
                         " time = $6::time, place = $7, note = $8 "
                         "WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id",
                         owner,
@@ -80,7 +80,7 @@ public:
     void remove(const std::string& owner, const std::string& id) {
         Database::get().execute_write([&](auto& txn) {
             auto r = txn.exec_params(
-                "DELETE FROM travel_crossings WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id", owner, id);
+                "DELETE FROM travel.crossings WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id", owner, id);
             if (r.empty()) {
                 throw NotFound("crossing");
             }
@@ -93,7 +93,7 @@ public:
             return Repositories::JsonRows::many(
                 txn,
                 "SELECT " + std::string(kColumns) +
-                    " FROM travel_crossings WHERE owner_id = $1::uuid "
+                    " FROM travel.crossings WHERE owner_id = $1::uuid "
                     " ORDER BY date DESC, time DESC NULLS LAST, created_at DESC LIMIT $2 OFFSET $3",
                 owner,
                 limit,
@@ -103,7 +103,7 @@ public:
 
     long long total(const std::string& owner) {
         return Database::get().execute_read([&](auto& txn) {
-            return txn.exec_params("SELECT count(*) FROM travel_crossings WHERE owner_id = $1::uuid", owner)[0][0]
+            return txn.exec_params("SELECT count(*) FROM travel.crossings WHERE owner_id = $1::uuid", owner)[0][0]
                 .template as<long long>();
         });
     }
@@ -112,7 +112,7 @@ public:
     std::vector<::Travel::Crossing> all(const std::string& owner) {
         return Database::get().execute_read([&](auto& txn) {
             auto r = txn.exec_params(
-                "SELECT to_char(date, 'YYYY-MM-DD'), from_country, to_country FROM travel_crossings "
+                "SELECT to_char(date, 'YYYY-MM-DD'), from_country, to_country FROM travel.crossings "
                 "WHERE owner_id = $1::uuid ORDER BY date, time NULLS FIRST, created_at",
                 owner);
             std::vector<::Travel::Crossing> out;
@@ -135,7 +135,7 @@ private:
     std::optional<nlohmann::json> find_in(Txn& txn, const std::string& owner, const std::string& id) {
         return Repositories::JsonRows::one(
             txn,
-            "SELECT " + std::string(kColumns) + " FROM travel_crossings WHERE owner_id = $1::uuid AND id = $2::uuid",
+            "SELECT " + std::string(kColumns) + " FROM travel.crossings WHERE owner_id = $1::uuid AND id = $2::uuid",
             owner,
             id);
     }

@@ -647,6 +647,13 @@ old page gets 404 from the new API.
   stay, and account deletion still empties them.
 - Migration 090 drops the foreign keys between modules; deleting a goal, a
   trip or a deal no longer clears the links that point at it.
+- The modules' tables move into schemas named after the modules
+  (`public.task_items` becomes `tasks.items`; no data is copied). Views stay
+  under the old names for this release, so the previous pods keep working while
+  the new ones start. Take a database backup first: the old release can read
+  the new schema through the views, but nothing moves the tables back.
+  Ad-hoc SQL and dashboards should use the new names; a later release drops
+  the views.
 - Clients of the API (the Claude skills among them) must move to
   `/api/v1/health/{metrics,workout,nutrition,medical}` and `/api/v1/freelance`.
 

@@ -26,7 +26,7 @@ public:
     /// primary (read-after-write: the answer to a PUT).
     std::optional<int> steps_set(const std::string& owner, bool from_primary = false) {
         auto query = [&](auto& txn) -> std::optional<int> {
-            auto r = txn.exec_params("SELECT steps FROM fitness_goals WHERE owner_id = $1::uuid", owner);
+            auto r = txn.exec_params("SELECT steps FROM health.fitness_goals WHERE owner_id = $1::uuid", owner);
             if (r.empty() || r[0][0].is_null()) {
                 return std::nullopt;
             }
@@ -49,12 +49,13 @@ public:
         Database::get().execute_write([&](auto& txn) {
             if (steps) {
                 txn.exec_params(
-                    "INSERT INTO fitness_goals (owner_id, steps) VALUES ($1::uuid, $2) ON CONFLICT (owner_id) DO "
+                    "INSERT INTO health.fitness_goals (owner_id, steps) VALUES ($1::uuid, $2) ON CONFLICT (owner_id) "
+                    "DO "
                     "UPDATE SET steps = EXCLUDED.steps",
                     owner,
                     *steps);
             } else {
-                txn.exec_params("UPDATE fitness_goals SET steps = NULL WHERE owner_id = $1::uuid", owner);
+                txn.exec_params("UPDATE health.fitness_goals SET steps = NULL WHERE owner_id = $1::uuid", owner);
             }
         });
     }

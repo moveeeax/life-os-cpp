@@ -16,14 +16,14 @@ const Account::Module& travel() {
                                         &Core::travel_enabled,
                                         nullptr,
                                         nullptr,
-                                        {"travel_trip_items",
-                                         "travel_trip_contacts",
-                                         "travel_trip_moments",
-                                         "travel_trips",
-                                         "travel_rules",
-                                         "travel_crossings",
-                                         "travel_settings",
-                                         "travel_documents"},
+                                        {"travel.trip_items",
+                                         "travel.trip_contacts",
+                                         "travel.trip_moments",
+                                         "travel.trips",
+                                         "travel.rules",
+                                         "travel.crossings",
+                                         "travel.settings",
+                                         "travel.documents"},
                                         nullptr};
     return module;
 }

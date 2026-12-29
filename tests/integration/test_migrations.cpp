@@ -5,8 +5,9 @@
  * Covers the behaviours that silently corrupt schema state if broken:
  * apply-pending, idempotent re-run (skip already-applied — the loser of a
  * concurrent boot relies on this), and the read-only list_pending tracker.
- * Uses a private temp migrations dir + a private tracking table-free schema
- * so it doesn't collide with the real 001_users_and_roles migration.
+ * Uses a private temp migrations dir. The real tracking tables are renamed
+ * aside for the test: dropping them would make a later suite run the base
+ * migrations again over tables that have moved to their module schemas.
  */
 
 #include <filesystem>
@@ -27,6 +28,7 @@ namespace {
 
 class MigrationsTest : public ::testing::Test {
 protected:
+    fs::path root_;
     fs::path dir_;
 
     void SetUp() override {
@@ -38,11 +40,19 @@ protected:
         // Clean slate: drop the test artifacts a previous run may have left.
         Database::get().execute_write([](auto& txn) {
             txn.exec("DROP TABLE IF EXISTS mig_test_widget");
-            txn.exec("DROP TABLE IF EXISTS schema_migrations");
+            for (const std::string table : {"schema_migrations", "module_migrations"}) {
+                // A saved table left by a crashed run is the real one; what stands now is the test's.
+                if (txn.exec("SELECT to_regclass('" + table + "_saved') IS NOT NULL")[0][0].template as<bool>()) {
+                    txn.exec("DROP TABLE IF EXISTS " + table);
+                } else {
+                    txn.exec("ALTER TABLE IF EXISTS " + table + " RENAME TO " + table + "_saved");
+                }
+            }
             return 0;
         });
 
-        dir_ = fs::temp_directory_path() / "mig_test";
+        root_ = fs::temp_directory_path() / "mig_test";
+        dir_ = root_ / "migrations";
         fs::create_directories(dir_);
         std::ofstream(dir_ / "001_widget.sql")
             << "CREATE TABLE IF NOT EXISTS mig_test_widget (id serial primary key);\n";
@@ -53,14 +63,19 @@ protected:
             try {
                 Database::get().execute_write([](auto& txn) {
                     txn.exec("DROP TABLE IF EXISTS mig_test_widget");
-                    txn.exec("DROP TABLE IF EXISTS schema_migrations");
+                    txn.exec("DROP TABLE IF EXISTS mig_test_module.note");
+                    txn.exec("DROP SCHEMA IF EXISTS mig_test_module");
+                    for (const std::string table : {"schema_migrations", "module_migrations"}) {
+                        txn.exec("DROP TABLE IF EXISTS " + table);
+                        txn.exec("ALTER TABLE IF EXISTS " + table + "_saved RENAME TO " + table);
+                    }
                     return 0;
                 });
             } catch (...) {}
         }
         TestHelpers::reset_all_globals();
         std::error_code ec;
-        fs::remove_all(dir_, ec);
+        fs::remove_all(root_, ec);
     }
 
     long applied_count() {
@@ -104,6 +119,30 @@ TEST_F(MigrationsTest, NewMigrationAppliedOnNextRun) {
 
     Migrations::MigrationRunner().initialize(dir_.string());
     EXPECT_EQ(applied_count(), 2);
+    EXPECT_TRUE(Migrations::MigrationRunner::list_pending(dir_.string()).empty());
+}
+
+TEST_F(MigrationsTest, AppliesModuleMigrationsUnderTheirModule) {
+    const fs::path module_dir = root_ / "src" / "modules" / "sample" / "migrations";
+    fs::create_directories(module_dir);
+    // The same number as the base file: the two are tracked apart.
+    std::ofstream(module_dir / "001_note.sql")
+        << "CREATE SCHEMA IF NOT EXISTS mig_test_module;\n"
+           "CREATE TABLE IF NOT EXISTS mig_test_module.note (id serial primary key);\n";
+
+    const auto pending = Migrations::MigrationRunner::list_pending(dir_.string());
+    ASSERT_EQ(pending.size(), 2u);
+    EXPECT_EQ(pending[0].module, "");
+    EXPECT_EQ(pending[1].module, "sample");
+
+    Migrations::MigrationRunner().initialize(dir_.string());
+    Migrations::MigrationRunner().initialize(dir_.string());
+
+    EXPECT_EQ(applied_count(), 1);
+    const auto tracked = Database::get().execute_read([](auto& txn) {
+        return txn.exec("SELECT COUNT(*) FROM module_migrations WHERE module = 'sample'")[0][0].template as<long>();
+    });
+    EXPECT_EQ(tracked, 1);
     EXPECT_TRUE(Migrations::MigrationRunner::list_pending(dir_.string()).empty());
 }
 

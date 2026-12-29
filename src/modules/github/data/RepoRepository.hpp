@@ -70,13 +70,13 @@ public:
                 ids.push_back(r.node_id);
             }
             txn.exec_params(
-                "DELETE FROM github_repos WHERE owner_id = $1::uuid AND NOT (gh_node_id = ANY(ARRAY(SELECT "
+                "DELETE FROM github.repos WHERE owner_id = $1::uuid AND NOT (gh_node_id = ANY(ARRAY(SELECT "
                 "jsonb_array_elements_text($2::jsonb))))",
                 owner,
                 ids.dump());
             for (const auto& r : repos) {
                 txn.exec_params(
-                    "INSERT INTO github_repos (owner_id, gh_node_id, full_name, repo_owner, name, visibility, fork, "
+                    "INSERT INTO github.repos (owner_id, gh_node_id, full_name, repo_owner, name, visibility, fork, "
                     "archived, description, topics, license, stars, pushed_at, default_branch, open_issues, open_prs, "
                     "open_alerts, checks, has_readme, attention, synced_at) VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, "
                     "$8, $9, ARRAY(SELECT jsonb_array_elements_text($10::jsonb)), $11, $12, NULLIF($13, "
@@ -123,7 +123,7 @@ public:
                 "EXISTS (SELECT 1 FROM unnest(r.topics) t WHERE t ILIKE '%' || $4 || '%' ESCAPE '\\')) ";
             const std::string q = Repositories::escape_like(f.q);
             auto total =
-                txn.exec_params("SELECT count(*) FROM github_repos r" + where + " AND $5::int >= 0 AND $6::int >= 0",
+                txn.exec_params("SELECT count(*) FROM github.repos r" + where + " AND $5::int >= 0 AND $6::int >= 0",
                                 owner,
                                 f.view,
                                 f.owner,
@@ -131,7 +131,7 @@ public:
                                 f.limit,
                                 f.offset);
             auto rows = txn.exec_params("SELECT COALESCE(json_agg(t), '[]'::json)::text FROM (SELECT " +
-                                            std::string(kRowColumns) + " FROM github_repos r" + where +
+                                            std::string(kRowColumns) + " FROM github.repos r" + where +
                                             " ORDER BY r.pushed_at DESC NULLS LAST, r.full_name LIMIT $5 OFFSET $6) t",
                                         owner,
                                         f.view,
@@ -141,12 +141,12 @@ public:
                                         f.offset);
             auto owners = txn.exec_params(
                 "SELECT COALESCE(json_agg(o), '[]'::json)::text FROM (SELECT DISTINCT repo_owner AS o FROM "
-                "github_repos WHERE owner_id = $1::uuid ORDER BY 1) s",
+                "github.repos WHERE owner_id = $1::uuid ORDER BY 1) s",
                 owner);
             auto counts = txn.exec_params(
                 "SELECT json_build_object('attention', count(*) FILTER (WHERE NOT archived AND "
                 "jsonb_array_length(attention) > 0), 'all', count(*) FILTER (WHERE NOT archived), 'archived', "
-                "count(*) FILTER (WHERE archived))::text FROM github_repos WHERE owner_id = $1::uuid",
+                "count(*) FILTER (WHERE archived))::text FROM github.repos WHERE owner_id = $1::uuid",
                 owner);
             return nlohmann::json{{"data", nlohmann::json::parse(rows[0][0].template as<std::string>())},
                                   {"total", total[0][0].template as<long>()},
@@ -159,7 +159,7 @@ public:
     std::optional<nlohmann::json> one(const std::string& owner, const std::string& full_name) {
         return Database::get().execute_read([&](auto& txn) -> std::optional<nlohmann::json> {
             auto r = txn.exec_params("SELECT row_to_json(t)::text FROM (SELECT " + std::string(kRowColumns) +
-                                         " FROM github_repos r WHERE r.owner_id = $1::uuid AND r.full_name = $2 "
+                                         " FROM github.repos r WHERE r.owner_id = $1::uuid AND r.full_name = $2 "
                                          "ORDER BY r.synced_at DESC LIMIT 1) t",
                                      owner,
                                      full_name);
@@ -176,7 +176,7 @@ public:
             auto r = txn.exec_params(
                 "SELECT full_name, visibility = 'public', fork, archived, description, license, has_readme, "
                 "open_issues, open_prs, open_alerts, checks, default_branch, extract(epoch FROM pushed_at)::bigint "
-                "FROM github_repos WHERE owner_id = $1::uuid AND full_name = $2 ORDER BY synced_at DESC LIMIT 1",
+                "FROM github.repos WHERE owner_id = $1::uuid AND full_name = $2 ORDER BY synced_at DESC LIMIT 1",
                 owner,
                 full_name);
             if (r.empty()) {
@@ -206,7 +206,7 @@ public:
     bool set_attention(const std::string& owner, const std::string& full_name, const nlohmann::json& attention) {
         return Database::get().execute_write([&](auto& txn) {
             return txn.exec_params(
-                          "UPDATE github_repos SET attention = $3::jsonb WHERE owner_id = $1::uuid AND full_name = $2",
+                          "UPDATE github.repos SET attention = $3::jsonb WHERE owner_id = $1::uuid AND full_name = $2",
                           owner,
                           full_name,
                           attention.dump())
@@ -218,9 +218,9 @@ public:
     nlohmann::json attention_summary(const std::string& owner, int top) {
         return Database::get().execute_read([&](auto& txn) {
             auto r = txn.exec_params(
-                "SELECT json_build_object('count', (SELECT count(*) FROM github_repos WHERE owner_id = $1::uuid AND "
+                "SELECT json_build_object('count', (SELECT count(*) FROM github.repos WHERE owner_id = $1::uuid AND "
                 "NOT archived AND jsonb_array_length(attention) > 0), 'top', COALESCE((SELECT json_agg(full_name) "
-                "FROM (SELECT full_name FROM github_repos WHERE owner_id = $1::uuid AND NOT archived AND "
+                "FROM (SELECT full_name FROM github.repos WHERE owner_id = $1::uuid AND NOT archived AND "
                 "jsonb_array_length(attention) > 0 ORDER BY pushed_at DESC NULLS LAST, full_name LIMIT $2) s), "
                 "'[]'::json))::text",
                 owner,
@@ -234,7 +234,7 @@ private:
         "r.full_name, r.repo_owner AS owner, r.name, r.visibility, r.fork, r.archived, r.description, r.topics, "
         "r.license, r.stars, " SQL_ISO_UTC("r.pushed_at") " AS pushed_at, r.default_branch, r.open_issues, "
         "r.open_prs, r.open_alerts, r.checks, r.has_readme, r.attention, COALESCE((SELECT array_agg(m.rule ORDER BY "
-        "m.rule) FROM github_mutes m WHERE m.owner_id = r.owner_id AND m.full_name = r.full_name), '{}'::text[]) AS "
+        "m.rule) FROM github.mutes m WHERE m.owner_id = r.owner_id AND m.full_name = r.full_name), '{}'::text[]) AS "
         "muted, r.task_ids AS tasks, " SQL_ISO_UTC("r.synced_at") " AS synced_at";
 };
 

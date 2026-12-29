@@ -1,8 +1,10 @@
 /**
  * @file Migrations.hpp
  * @brief SQL migration runner module
- * @details Scans migrations directory for .sql files, tracks applied migrations
- *          in a schema_migrations table, and applies new ones on startup
+ * @details Applies the .sql files of the migrations directory, then those of each
+ *          module (src/modules/<name>/migrations next to it), on startup. The
+ *          first are tracked by number in schema_migrations, the second by
+ *          module and number in module_migrations.
  *
  * Non-template bodies (directory scan, checksum verification, the
  * transactional/no-transaction apply paths and the global-instance
@@ -17,6 +19,7 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace Migrations {
@@ -27,6 +30,8 @@ struct MigrationFile {
     int version;
     std::string name;
     fs::path path;
+    /// Empty for a file of the migrations directory itself.
+    std::string module;
 };
 
 /// A migration opts out of the wrapping transaction with a `-- migrate:no-transaction`
@@ -46,7 +51,7 @@ public:
      * @brief Scan a migrations directory and report which files haven't yet
      *        been applied to the database. Read-only — does not create the
      *        tracking table, does not apply anything. Caller must have
-     *        initialized Database. Returns the sorted pending list by version.
+     *        initialized Database. Returns the pending list in the order it would apply.
      */
     static std::vector<MigrationFile> list_pending(const std::string& dir);
 
@@ -56,13 +61,15 @@ private:
 
     void ensure_tracking_table();
 
+    /// The base files, then each module's, every group by number.
     std::vector<MigrationFile> scan_migrations();
 
-    /// version → recorded checksum ("" for rows that predate the checksum
-    /// column). Read-only SELECT — use a read txn on the primary (not a write
-    /// slot), consistent with list_pending. Must be the primary: migrations
-    /// are written there and a replica could lag.
-    std::map<int, std::string> get_applied();
+    static void scan_directory(const fs::path& dir, const std::string& module, std::vector<MigrationFile>& out);
+
+    /// (module, version) → recorded checksum ("" for rows that predate the
+    /// checksum column). Read from the primary: migrations are written there and
+    /// a replica could lag.
+    std::map<std::pair<std::string, int>, std::string> get_applied();
 
     std::string read_file(const fs::path& path);
 

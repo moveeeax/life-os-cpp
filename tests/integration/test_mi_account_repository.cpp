@@ -31,10 +31,10 @@ protected:
         if (::testing::Test::IsSkipped())
             return;
         Database::get().execute_write([](auto& txn) {
-            txn.exec("TRUNCATE TABLE mi_accounts, sync_runs, sync_state");
+            txn.exec("TRUNCATE TABLE health.mi_accounts, health.sync_runs, health.sync_state");
             txn.exec("TRUNCATE TABLE health.source CASCADE");
-            txn.exec("TRUNCATE TABLE mi.raw_record");
-            txn.exec("TRUNCATE TABLE workout_sessions CASCADE");
+            txn.exec("TRUNCATE TABLE health.raw_record");
+            txn.exec("TRUNCATE TABLE health.workout_sessions CASCADE");
             for (const char* id : {kAnna, kBoris}) {
                 txn.exec_params(
                     "INSERT INTO users (id, email, confirmed, role_id) "
@@ -94,7 +94,7 @@ TEST_F(MiAccountRepositoryTest, LinkRoundTripsAndSealsTheToken) {
     EXPECT_EQ(repo.xiaomi_id_of(kAnna).value_or(""), "1111111111");
 
     const std::string stored = Database::get().execute_read([](auto& txn) {
-        return txn.exec("SELECT pass_token_sealed FROM mi_accounts")[0][0].template as<std::string>();
+        return txn.exec("SELECT pass_token_sealed FROM health.mi_accounts")[0][0].template as<std::string>();
     });
     EXPECT_EQ(stored.find(std::string(20, 'S')), std::string::npos);
 
@@ -117,7 +117,7 @@ TEST_F(MiAccountRepositoryTest, SecondUserCannotLinkTheSameXiaomiAccount) {
     repo.link(kAnna, creds("1111111111"), true);
     EXPECT_THROW(repo.link(kBoris, creds("1111111111"), true), Repositories::AccountLinkedElsewhere);
     EXPECT_FALSE(repo.load(kBoris).has_value());
-    EXPECT_EQ(count("SELECT COUNT(*) FROM mi_accounts"), 1);
+    EXPECT_EQ(count("SELECT COUNT(*) FROM health.mi_accounts"), 1);
 }
 
 TEST_F(MiAccountRepositoryTest, RelinkOfAnotherXiaomiAccountIsRefused) {
@@ -140,7 +140,7 @@ TEST_F(MiAccountRepositoryTest, RelinkOfTheSameAccountReplacesTheTokenAndClearsR
     EXPECT_EQ(status["status"], "ok");
     EXPECT_TRUE(status["last_error"].is_null());
     EXPECT_EQ(status["region_detected"], false);
-    EXPECT_EQ(count("SELECT COUNT(*) FROM mi_accounts"), 1);
+    EXPECT_EQ(count("SELECT COUNT(*) FROM health.mi_accounts"), 1);
 }
 
 TEST_F(MiAccountRepositoryTest, StoreRotatedKeepsStatusAndOwner) {
@@ -209,7 +209,7 @@ TEST_F(MiAccountRepositoryTest, StatusShowsTheLastFinishedSyncOfTheAccount) {
     Repositories::MiAccountRepository repo(kTestKeyB64);
     repo.link(kAnna, creds("1111111111"), true);
     exec(
-        "INSERT INTO sync_runs (status, finished_at, xiaomi_user_id) VALUES "
+        "INSERT INTO health.sync_runs (status, finished_at, xiaomi_user_id) VALUES "
         "('succeeded', now() - interval '2 hours', '1111111111'), "
         "('failed', now() - interval '1 hour', '1111111111'), "
         "('running', NULL, '1111111111'), "
@@ -240,9 +240,9 @@ TEST_F(MiAccountRepositoryTest, UnlinkWithDataRemovesOnlyThisAccountsRows) {
         "('1111111111', now(), 60, 'passive'), ('2222222222', now(), 70, 'passive')");
     exec("INSERT INTO health.body_measurements (user_id, timestamp, weight_kg) VALUES ('1111111111', now(), 80)");
     exec(
-        "INSERT INTO sync_runs (status, finished_at, xiaomi_user_id) VALUES "
+        "INSERT INTO health.sync_runs (status, finished_at, xiaomi_user_id) VALUES "
         "('succeeded', now(), '1111111111'), ('succeeded', now(), '2222222222')");
-    exec(std::string("INSERT INTO workout_sessions (owner_id, started_at, finished_at, health_status, hr_avg, "
+    exec(std::string("INSERT INTO health.workout_sessions (owner_id, started_at, finished_at, health_status, hr_avg, "
                      "hr_samples) VALUES ('") +
          kAnna + "', now() - interval '1 hour', now(), 'matched', 120, 6), ('" + kBoris +
          "', now() - interval '1 hour', now(), 'matched', 130, 6)");
@@ -252,11 +252,11 @@ TEST_F(MiAccountRepositoryTest, UnlinkWithDataRemovesOnlyThisAccountsRows) {
     EXPECT_EQ(count("SELECT COUNT(*) FROM health.heart_rate_samples WHERE user_id = '1111111111'"), 0);
     EXPECT_EQ(count("SELECT COUNT(*) FROM health.heart_rate_samples WHERE user_id = '2222222222'"), 1);
     EXPECT_EQ(count("SELECT COUNT(*) FROM health.body_measurements"), 0);
-    EXPECT_EQ(count("SELECT COUNT(*) FROM sync_runs"), 1);
-    EXPECT_EQ(count(std::string("SELECT COUNT(*) FROM workout_sessions WHERE owner_id = '") + kAnna +
+    EXPECT_EQ(count("SELECT COUNT(*) FROM health.sync_runs"), 1);
+    EXPECT_EQ(count(std::string("SELECT COUNT(*) FROM health.workout_sessions WHERE owner_id = '") + kAnna +
                     "' AND health_status = 'pending' AND hr_avg IS NULL AND hr_samples = 0"),
               1);
-    EXPECT_EQ(count(std::string("SELECT COUNT(*) FROM workout_sessions WHERE owner_id = '") + kBoris +
+    EXPECT_EQ(count(std::string("SELECT COUNT(*) FROM health.workout_sessions WHERE owner_id = '") + kBoris +
                     "' AND health_status = 'matched' AND hr_avg = 130"),
               1);
     EXPECT_TRUE(repo.load(kBoris).has_value());
@@ -268,7 +268,7 @@ TEST_F(MiAccountRepositoryTest, RejectsHeaderInjectionAndUnknownRegion) {
     EXPECT_THROW(repo.link(kAnna, {"1111111111", std::string(347, 'S'), "evil.example"}, true),
                  Xiaomi::MiFitnessAuthError);
     EXPECT_THROW(repo.link(kAnna, {"1111111111", "bad token;", "cn"}, true), Xiaomi::MiFitnessAuthError);
-    EXPECT_EQ(count("SELECT COUNT(*) FROM mi_accounts"), 0);
+    EXPECT_EQ(count("SELECT COUNT(*) FROM health.mi_accounts"), 0);
 }
 
 TEST_F(MiAccountRepositoryTest, XiaomiIdIsReadWithoutTheKey) {

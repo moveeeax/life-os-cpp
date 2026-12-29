@@ -34,7 +34,7 @@ public:
             [&] {
                 return Database::get().execute_write([&](auto& txn) {
                     auto r = txn.exec_params(
-                        "INSERT INTO travel_documents (owner_id, holder, kind, number, valid_until, note) "
+                        "INSERT INTO travel.documents (owner_id, holder, kind, number, valid_until, note) "
                         "VALUES ($1::uuid, $2, $3, $4, $5::date, $6) RETURNING id::text",
                         owner,
                         in.holder,
@@ -54,7 +54,7 @@ public:
             [&] {
                 return Database::get().execute_write([&](auto& txn) {
                     auto r = txn.exec_params(
-                        "UPDATE travel_documents SET holder = $3, kind = $4, number = $5, valid_until = $6::date, "
+                        "UPDATE travel.documents SET holder = $3, kind = $4, number = $5, valid_until = $6::date, "
                         " note = $7 WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id",
                         owner,
                         id,
@@ -76,7 +76,7 @@ public:
     void remove(const std::string& owner, const std::string& id) {
         Database::get().execute_write([&](auto& txn) {
             auto r = txn.exec_params(
-                "DELETE FROM travel_documents WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id", owner, id);
+                "DELETE FROM travel.documents WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id", owner, id);
             if (r.empty()) {
                 throw NotFound("document");
             }
@@ -88,7 +88,7 @@ public:
         return Database::get().execute_read([&](auto& txn) {
             return Repositories::JsonRows::many(txn,
                                                 "SELECT " + std::string(kColumns) +
-                                                    " FROM travel_documents WHERE owner_id = $1::uuid "
+                                                    " FROM travel.documents WHERE owner_id = $1::uuid "
                                                     " ORDER BY valid_until, holder, created_at",
                                                 owner);
         });
@@ -153,7 +153,7 @@ private:
     static std::optional<nlohmann::json> find_in(Txn& txn, const std::string& owner, const std::string& id) {
         return Repositories::JsonRows::one(
             txn,
-            "SELECT " + std::string(kColumns) + " FROM travel_documents WHERE owner_id = $1::uuid AND id = $2::uuid",
+            "SELECT " + std::string(kColumns) + " FROM travel.documents WHERE owner_id = $1::uuid AND id = $2::uuid",
             owner,
             id);
     }

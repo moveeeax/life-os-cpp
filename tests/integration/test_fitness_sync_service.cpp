@@ -44,9 +44,9 @@ protected:
         if (::testing::Test::IsSkipped())
             return;
         Database::get().execute_write([](auto& txn) {
-            txn.exec("TRUNCATE TABLE sync_state, sync_runs");
+            txn.exec("TRUNCATE TABLE health.sync_state, health.sync_runs");
             txn.exec("TRUNCATE TABLE health.source CASCADE");
-            txn.exec("TRUNCATE TABLE mi.raw_record");
+            txn.exec("TRUNCATE TABLE health.raw_record");
             return true;
         });
     }
@@ -174,7 +174,8 @@ TEST_F(SyncServiceTest, StaleRunningRunIsInterruptedAndReleasesTheMutex) {
     Repositories::SyncRunRepository runs;
     Database::get().execute_write([](auto& txn) {
         txn.exec(
-            "INSERT INTO sync_runs (status, started_at, requested_start, requested_end, data_types, xiaomi_user_id) "
+            "INSERT INTO health.sync_runs (status, started_at, requested_start, requested_end, data_types, "
+            "xiaomi_user_id) "
             "VALUES ('running', now() - interval '6 hours', '2026-09-01', '2026-09-02', '{daily_activity}', "
             "'1234567890')");
         return true;
@@ -191,7 +192,7 @@ TEST_F(SyncServiceTest, StaleRunningRunIsInterruptedAndReleasesTheMutex) {
     ASSERT_TRUE(row.has_value());
     EXPECT_EQ((*row)["status"], "succeeded");
     const std::string stale = Database::get().execute_read([](auto& txn) {
-        auto r = txn.exec("SELECT status FROM sync_runs WHERE requested_start = '2026-09-01'");
+        auto r = txn.exec("SELECT status FROM health.sync_runs WHERE requested_start = '2026-09-01'");
         return r[0][0].template as<std::string>();
     });
     EXPECT_EQ(stale, "interrupted");
@@ -303,7 +304,7 @@ TEST_F(SyncServiceTest, ConcurrentRunIsSkipped) {
     Repositories::SyncRunRepository runs;
     Database::get().execute_write([](auto& txn) {
         txn.exec(
-            "INSERT INTO sync_runs (status, requested_start, requested_end, xiaomi_user_id) "
+            "INSERT INTO health.sync_runs (status, requested_start, requested_end, xiaomi_user_id) "
             "VALUES ('running', '2026-09-01', '2026-09-07', '1234567890')");
         return true;
     });
@@ -327,7 +328,7 @@ TEST_F(SyncServiceTest, SyncStateIsUpdatedPerType) {
 
     const bool has_state = Database::get().execute_read([](auto& txn) {
         auto r = txn.exec(
-            "SELECT last_sync_at IS NOT NULL AND records_count = 1 FROM sync_state "
+            "SELECT last_sync_at IS NOT NULL AND records_count = 1 FROM health.sync_state "
             "WHERE data_type = 'daily_activity' AND xiaomi_user_id = '1234567890'");
         return !r.empty() && r[0][0].template as<bool>();
     });
@@ -340,7 +341,7 @@ TEST_F(SyncServiceTest, RunOfAnotherAccountDoesNotBlockOrGetInterrupted) {
     Repositories::SyncRunRepository runs;
     Database::get().execute_write([](auto& txn) {
         txn.exec(
-            "INSERT INTO sync_runs (status, started_at, requested_start, requested_end, xiaomi_user_id) "
+            "INSERT INTO health.sync_runs (status, started_at, requested_start, requested_end, xiaomi_user_id) "
             "VALUES ('running', now() - interval '6 hours', '2026-09-01', '2026-09-07', '5555555555')");
         return true;
     });
@@ -354,7 +355,7 @@ TEST_F(SyncServiceTest, RunOfAnotherAccountDoesNotBlockOrGetInterrupted) {
     EXPECT_FALSE(result.contains("skipped_reason"));
     EXPECT_EQ((*runs.get(id, kAccount))["status"], "succeeded");
     const std::string other = Database::get().execute_read([](auto& txn) {
-        return txn.exec("SELECT status FROM sync_runs WHERE xiaomi_user_id = '5555555555'")[0][0]
+        return txn.exec("SELECT status FROM health.sync_runs WHERE xiaomi_user_id = '5555555555'")[0][0]
             .template as<std::string>();
     });
     EXPECT_EQ(other, "running") << "a stale run of another account is that account's to take over";
@@ -425,7 +426,7 @@ TEST_F(SyncServiceTest, ItsOwnQuietRunningRowIsTakenOver) {
     const long id = runs.create(kAccount, "2026-09-22", "2026-09-22", {"daily_activity"});
     Database::get().execute_write([&](auto& txn) {
         txn.exec_params(
-            "UPDATE sync_runs SET status = 'running', started_at = now() - interval '1 hour', "
+            "UPDATE health.sync_runs SET status = 'running', started_at = now() - interval '1 hour', "
             "heartbeat_at = now() - interval '1 hour' WHERE id = $1",
             id);
         return true;
@@ -448,7 +449,7 @@ TEST_F(SyncServiceTest, ItsOwnRowThatStillBeatsIsHeldElsewhere) {
     Repositories::SyncRunRepository runs;
     const long id = runs.create(kAccount, "2026-09-22", "2026-09-22", {"daily_activity"});
     Database::get().execute_write([&](auto& txn) {
-        txn.exec_params("UPDATE sync_runs SET status = 'running', heartbeat_at = now() WHERE id = $1", id);
+        txn.exec_params("UPDATE health.sync_runs SET status = 'running', heartbeat_at = now() WHERE id = $1", id);
         return true;
     });
 
@@ -470,7 +471,8 @@ TEST_F(SyncServiceTest, AQuietRunOfTheAccountIsInterruptedLongBeforeTheOldStaleL
     Repositories::SyncRunRepository runs;
     Database::get().execute_write([](auto& txn) {
         txn.exec(
-            "INSERT INTO sync_runs (status, started_at, heartbeat_at, requested_start, requested_end, xiaomi_user_id) "
+            "INSERT INTO health.sync_runs (status, started_at, heartbeat_at, requested_start, requested_end, "
+            "xiaomi_user_id) "
             "VALUES ('running', now() - interval '20 minutes', now() - interval '20 minutes', "
             "'2026-09-01', '2026-09-02', '1234567890')");
         return true;
@@ -484,7 +486,7 @@ TEST_F(SyncServiceTest, AQuietRunOfTheAccountIsInterruptedLongBeforeTheOldStaleL
 
     EXPECT_EQ((*runs.get(id, kAccount))["status"], "succeeded");
     const std::string quiet = Database::get().execute_read([](auto& txn) {
-        return txn.exec("SELECT status FROM sync_runs WHERE requested_start = '2026-09-01'")[0][0]
+        return txn.exec("SELECT status FROM health.sync_runs WHERE requested_start = '2026-09-01'")[0][0]
             .template as<std::string>();
     });
     EXPECT_EQ(quiet, "interrupted");
@@ -505,14 +507,14 @@ TEST_F(SyncServiceTest, ADatabaseErrorWhileClaimingIsNotASkip) {
     sql("CREATE OR REPLACE FUNCTION test_sync_claim_fails() RETURNS trigger AS $$ BEGIN "
         "IF NEW.requested_start = DATE '1999-01-01' AND NEW.status = 'running' THEN "
         "RAISE EXCEPTION 'claim refused by the test'; END IF; RETURN NEW; END $$ LANGUAGE plpgsql");
-    sql("DROP TRIGGER IF EXISTS test_sync_claim_fails ON sync_runs");
-    sql("CREATE TRIGGER test_sync_claim_fails BEFORE UPDATE ON sync_runs "
+    sql("DROP TRIGGER IF EXISTS test_sync_claim_fails ON health.sync_runs");
+    sql("CREATE TRIGGER test_sync_claim_fails BEFORE UPDATE ON health.sync_runs "
         "FOR EACH ROW EXECUTE FUNCTION test_sync_claim_fails()");
 
     auto svc = service();
     EXPECT_ANY_THROW(svc.run(id, "1999-01-01", "1999-01-01", {"daily_activity"}));
 
-    sql("DROP TRIGGER IF EXISTS test_sync_claim_fails ON sync_runs");
+    sql("DROP TRIGGER IF EXISTS test_sync_claim_fails ON health.sync_runs");
     sql("DROP FUNCTION IF EXISTS test_sync_claim_fails()");
     EXPECT_EQ((*runs.get(id, kAccount))["status"], "queued");
     EXPECT_TRUE(transport.requests().empty());
@@ -550,7 +552,7 @@ TEST_F(SyncServiceTest, RawRecordsAreKeptAndRebuildTheModel) {
     transport.reply_encrypted(weight_page());
     const long first = runs.create(kAccount, "2026-09-22", "2026-09-22", {"body_measurements"});
     service().run(first, "2026-09-22", "2026-09-22", {"body_measurements"});
-    EXPECT_EQ(count("SELECT COUNT(*) FROM mi.raw_record WHERE stream = 'weight'"), 1);
+    EXPECT_EQ(count("SELECT COUNT(*) FROM health.raw_record WHERE stream = 'weight'"), 1);
     EXPECT_EQ(count("SELECT COUNT(*) FROM health.body_measurements"), 1);
 
     Database::get().execute_write([](auto& txn) {

@@ -22,7 +22,7 @@ public:
     bool put(const std::string& owner, const std::string& full_name, const std::string& rule) {
         return Database::get().execute_write([&](auto& txn) {
             return txn.exec_params(
-                          "INSERT INTO github_mutes (owner_id, full_name, rule) VALUES ($1::uuid, $2, $3) ON CONFLICT "
+                          "INSERT INTO github.mutes (owner_id, full_name, rule) VALUES ($1::uuid, $2, $3) ON CONFLICT "
                           "DO NOTHING",
                           owner,
                           full_name,
@@ -35,7 +35,7 @@ public:
     bool remove(const std::string& owner, const std::string& full_name, const std::string& rule) {
         return Database::get().execute_write([&](auto& txn) {
             return txn.exec_params(
-                          "DELETE FROM github_mutes WHERE owner_id = $1::uuid AND full_name = $2 AND rule = $3",
+                          "DELETE FROM github.mutes WHERE owner_id = $1::uuid AND full_name = $2 AND rule = $3",
                           owner,
                           full_name,
                           rule)
@@ -48,7 +48,7 @@ public:
         return Database::get().execute_read([&](auto& txn) {
             std::set<std::string> out;
             for (const auto& row : txn.exec_params(
-                     "SELECT rule FROM github_mutes WHERE owner_id = $1::uuid AND full_name = $2", owner, full_name)) {
+                     "SELECT rule FROM github.mutes WHERE owner_id = $1::uuid AND full_name = $2", owner, full_name)) {
                 out.insert(row[0].template as<std::string>());
             }
             return out;
@@ -60,7 +60,7 @@ public:
         return Database::get().execute_read([&](auto& txn) {
             std::map<std::string, std::set<std::string>> out;
             for (const auto& row :
-                 txn.exec_params("SELECT full_name, rule FROM github_mutes WHERE owner_id = $1::uuid", owner)) {
+                 txn.exec_params("SELECT full_name, rule FROM github.mutes WHERE owner_id = $1::uuid", owner)) {
                 out[row[0].template as<std::string>()].insert(row[1].template as<std::string>());
             }
             return out;

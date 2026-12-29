@@ -44,11 +44,11 @@ void wipe() {
         for (const char* id : {kAnna, kBoris}) {
             const std::string o = id;
             for (const char* table : {"private_files",
-                                      "medical_medications",
-                                      "medical_records",
-                                      "medical_visits",
-                                      "medical_providers",
-                                      "medical_people"}) {
+                                      "health.medical_medications",
+                                      "health.medical_records",
+                                      "health.medical_visits",
+                                      "health.medical_providers",
+                                      "health.medical_people"}) {
                 txn.exec_params(std::string("DELETE FROM ") + table + " WHERE owner_id = $1::uuid", o);
             }
         }

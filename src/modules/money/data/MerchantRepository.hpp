@@ -29,7 +29,7 @@ public:
         return Database::get().execute_read([&](auto& txn) {
             auto r = txn.exec_params(
                 "SELECT COALESCE(json_agg(t), '[]'::json) FROM (SELECT " + kColumns +
-                    " FROM money_merchants WHERE owner_id = $1::uuid "
+                    " FROM money.merchants WHERE owner_id = $1::uuid "
                     " AND ($2 = '' OR merchant_key LIKE '%' || $2 || '%' ESCAPE '\\') "
                     " ORDER BY (merchant_key LIKE $2 || '%' ESCAPE '\\') DESC, times DESC, last_seen DESC "
                     " LIMIT $3) t",
@@ -55,7 +55,7 @@ public:
                         throw Invariant("the category is not yours");
                     }
                     auto r = txn.exec_params(
-                        "UPDATE money_merchants SET category_id = $3::uuid WHERE owner_id = $1::uuid AND merchant_key "
+                        "UPDATE money.merchants SET category_id = $3::uuid WHERE owner_id = $1::uuid AND merchant_key "
                         "= $2 "
                         "RETURNING row_to_json((SELECT t FROM (SELECT " +
                             kColumns + ") t))",

@@ -1063,10 +1063,14 @@ break_module_isolation_include() {
     printf '#include "modules/money/data/SummaryRepository.hpp"\n' >>"$1/src/modules/notes/data/NoteRepository.hpp"
 }
 break_module_isolation_sql() {
-    printf 'inline const char* kPlanted = "SELECT 1 FROM money_accounts";\n' \
+    printf 'inline const char* kPlanted = "SELECT 1 FROM money.accounts";\n' \
         >>"$1/src/modules/notes/data/NoteRepository.hpp"
 }
-MODULE_ISOLATION_PATHS="src migrations docs/module-tables.txt"
+break_module_isolation_old_name() {
+    printf 'inline const char* kPlanted = "SELECT 1 FROM money_accounts";\n' \
+        >>"$1/src/modules/money/data/SummaryRepository.hpp"
+}
+MODULE_ISOLATION_PATHS="src migrations"
 
 run_case module-isolation-include check-module-isolation.sh break_module_isolation_include \
     "$MODULE_ISOLATION_PATHS" \
@@ -1074,7 +1078,11 @@ run_case module-isolation-include check-module-isolation.sh break_module_isolati
 
 run_case module-isolation-sql check-module-isolation.sh break_module_isolation_sql \
     "$MODULE_ISOLATION_PATHS" \
-    'SQL names money_accounts, a table of module money'
+    'SQL names money.accounts, a table of module money'
+
+run_case module-isolation-old-name check-module-isolation.sh break_module_isolation_old_name \
+    "$MODULE_ISOLATION_PATHS" \
+    'SQL names money_accounts, the old name of a table of module money'
 
 # --- verdict -----------------------------------------------------------------
 

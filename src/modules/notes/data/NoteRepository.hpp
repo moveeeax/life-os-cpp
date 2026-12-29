@@ -84,7 +84,8 @@ public:
             [&] {
                 return Database::get().execute_write([&](auto& txn) {
                     auto r = txn.exec_params(
-                        "INSERT INTO notes (owner_id, slug, title, summary, body, topic, tags, project_id, task_id, "
+                        "INSERT INTO notes.notes (owner_id, slug, title, summary, body, topic, tags, project_id, "
+                        "task_id, "
                         "date, deal_id) "
                         "VALUES ($1::uuid, $2, $3, $4, $5, $6, $7::text[], $8::uuid, $9::uuid, $10::date, $11::uuid) "
                         "RETURNING id::text",
@@ -113,7 +114,7 @@ public:
     std::set<std::string> slugs(const std::string& owner) {
         return Database::get().execute_read([&](auto& txn) {
             std::set<std::string> out;
-            for (const auto& row : txn.exec_params("SELECT slug FROM notes WHERE owner_id = $1::uuid", owner)) {
+            for (const auto& row : txn.exec_params("SELECT slug FROM notes.notes WHERE owner_id = $1::uuid", owner)) {
                 out.insert(row[0].template as<std::string>());
             }
             return out;
@@ -126,7 +127,7 @@ public:
             [&] {
                 return Database::get().execute_write([&](auto& txn) {
                     auto r = txn.exec_params(
-                        "UPDATE notes SET slug = COALESCE($3, slug), title = COALESCE($4, title), "
+                        "UPDATE notes.notes SET slug = COALESCE($3, slug), title = COALESCE($4, title), "
                         " summary = COALESCE($5, summary), body = COALESCE($6, body), topic = COALESCE($7, topic), "
                         " tags = CASE WHEN $8::boolean THEN $9::text[] ELSE tags END, "
                         " project_id = CASE WHEN $10::boolean THEN $11::uuid ELSE project_id END, "
@@ -163,7 +164,8 @@ public:
     /// @throws NotFound.
     void remove(const std::string& owner, const std::string& id) {
         Database::get().execute_write([&](auto& txn) {
-            if (txn.exec_params("DELETE FROM notes WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id", owner, id)
+            if (txn.exec_params(
+                       "DELETE FROM notes.notes WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id", owner, id)
                     .empty()) {
                 throw NotFound();
             }
@@ -182,19 +184,20 @@ public:
                 " AND ($8 = '' OR n.date >= NULLIF($8, '')::date) AND ($9 = '' OR n.date <= NULLIF($9, '')::date) "
                 " AND ($10 = '' OR n.deal_id = NULLIF($10, '')::uuid) ";
             const std::string q = Repositories::escape_like(f.q);
-            auto total = txn.exec_params("SELECT count(*) FROM notes n" + where + " AND $6::int >= 0 AND $7::int >= 0",
-                                         owner,
-                                         q,
-                                         f.topic,
-                                         f.tag,
-                                         f.project,
-                                         f.limit,
-                                         f.offset,
-                                         f.from,
-                                         f.to,
-                                         f.deal);
+            auto total =
+                txn.exec_params("SELECT count(*) FROM notes.notes n" + where + " AND $6::int >= 0 AND $7::int >= 0",
+                                owner,
+                                q,
+                                f.topic,
+                                f.tag,
+                                f.project,
+                                f.limit,
+                                f.offset,
+                                f.from,
+                                f.to,
+                                f.deal);
             auto r = txn.exec_params("SELECT COALESCE(json_agg(t), '[]'::json) FROM (SELECT " +
-                                         std::string(kListColumns) + " FROM notes n" + where + " ORDER BY " +
+                                         std::string(kListColumns) + " FROM notes.notes n" + where + " ORDER BY " +
                                          std::string(kDayOrder) + " LIMIT $6 OFFSET $7) t",
                                      owner,
                                      q,
@@ -215,11 +218,11 @@ public:
     nlohmann::json topics(const std::string& owner) {
         return Database::get().execute_read([&](auto& txn) {
             auto t = txn.exec_params(
-                "SELECT COALESCE(json_agg(x), '[]'::json) FROM (SELECT topic, count(*) AS count FROM notes "
+                "SELECT COALESCE(json_agg(x), '[]'::json) FROM (SELECT topic, count(*) AS count FROM notes.notes "
                 " WHERE owner_id = $1::uuid AND topic <> '' GROUP BY topic ORDER BY count DESC, topic) x",
                 owner);
             auto g = txn.exec_params(
-                "SELECT COALESCE(json_agg(x), '[]'::json) FROM (SELECT tag, count(*) AS count FROM notes, "
+                "SELECT COALESCE(json_agg(x), '[]'::json) FROM (SELECT tag, count(*) AS count FROM notes.notes, "
                 " unnest(tags) AS tag WHERE owner_id = $1::uuid GROUP BY tag ORDER BY count DESC, tag) x",
                 owner);
             return nlohmann::json{{"topics", nlohmann::json::parse(t[0][0].template as<std::string>())},
@@ -279,12 +282,12 @@ private:
 
     template <typename Txn>
     static std::optional<nlohmann::json> find_in(Txn& txn, const std::string& owner, const std::string& id) {
-        auto r =
-            txn.exec_params(std::string("SELECT row_to_json(t) FROM (SELECT n.id, n.slug, n.title, n.summary, "
-                                        "n.body, n.status, n.topic, n.tags, n.date::text AS date, ") +
-                                kLinks + kTimes + " FROM notes n WHERE n.owner_id = $1::uuid AND n.id = $2::uuid) t",
-                            owner,
-                            id);
+        auto r = txn.exec_params(std::string("SELECT row_to_json(t) FROM (SELECT n.id, n.slug, n.title, n.summary, "
+                                             "n.body, n.status, n.topic, n.tags, n.date::text AS date, ") +
+                                     kLinks + kTimes +
+                                     " FROM notes.notes n WHERE n.owner_id = $1::uuid AND n.id = $2::uuid) t",
+                                 owner,
+                                 id);
         if (r.empty()) {
             return std::nullopt;
         }

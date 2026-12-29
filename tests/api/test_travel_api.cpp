@@ -50,14 +50,14 @@ protected:
         if (::testing::Test::IsSkipped())
             return;
         Database::get().execute_write([](auto& txn) {
-            for (const char* table : {"travel_trip_items",
-                                      "travel_trip_contacts",
-                                      "travel_trip_moments",
-                                      "travel_trips",
-                                      "travel_rules",
-                                      "travel_crossings",
-                                      "travel_settings",
-                                      "travel_documents"}) {
+            for (const char* table : {"travel.trip_items",
+                                      "travel.trip_contacts",
+                                      "travel.trip_moments",
+                                      "travel.trips",
+                                      "travel.rules",
+                                      "travel.crossings",
+                                      "travel.settings",
+                                      "travel.documents"}) {
                 txn.exec(std::string("DELETE FROM ") + table);
             }
             return true;
@@ -545,8 +545,8 @@ TEST_F(TravelApiTest, ATripKeepsItsContactsAndMoments) {
     call(kAnna, Delete, json::object(), [&](auto req, auto cb) { c.deleteTrip(req, std::move(cb), trip); });
     const auto left = Database::get().execute_read([&](auto& txn) {
         auto r = txn.exec_params(
-            "SELECT (SELECT count(*) FROM travel_trip_contacts WHERE owner_id = $1::uuid) + "
-            " (SELECT count(*) FROM travel_trip_moments WHERE owner_id = $1::uuid)",
+            "SELECT (SELECT count(*) FROM travel.trip_contacts WHERE owner_id = $1::uuid) + "
+            " (SELECT count(*) FROM travel.trip_moments WHERE owner_id = $1::uuid)",
             std::string(kAnna));
         return r[0][0].template as<long>();
     });

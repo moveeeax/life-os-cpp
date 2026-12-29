@@ -81,12 +81,13 @@ public:
                         "    'protein_g', COALESCE(SUM(protein_g), 0), 'fat_g', COALESCE(SUM(fat_g), 0), "
                         "    'carbs_g', COALESCE(SUM(carbs_g), 0), 'fiber_g', SUM(fiber_g), 'sugar_g', SUM(sugar_g), "
                         "    'salt_g', SUM(salt_g), 'entries', COUNT(*)) "
-                        "   FROM food_entries WHERE owner_id = $1::uuid AND date = $2::date), "
+                        "   FROM health.food_entries WHERE owner_id = $1::uuid AND date = $2::date), "
                         " 'meals', (SELECT json_object_agg(m.meal, COALESCE(e.rows, '[]'::json)) "
                         "   FROM (VALUES ('breakfast'), ('lunch'), ('dinner'), ('snack')) m(meal) "
                         "   LEFT JOIN (SELECT meal, json_agg(t ORDER BY position, logged_at) AS rows FROM (SELECT " +
                             kColumns +
-                            " FROM food_entries WHERE owner_id = $1::uuid AND date = $2::date) t GROUP BY meal) e "
+                            " FROM health.food_entries WHERE owner_id = $1::uuid AND date = $2::date) t GROUP BY meal) "
+                            "e "
                             "   ON e.meal = m.meal))",
                         owner,
                         date);
@@ -108,7 +109,7 @@ public:
                         " 'entries', COALESCE(s.n, 0)) ORDER BY d) "
                         "FROM generate_series($2::date, $2::date + 6, interval '1 day') d "
                         "LEFT JOIN (SELECT date, SUM(kcal) AS kcal, SUM(protein_g) AS protein_g, SUM(fat_g) AS fat_g, "
-                        "   SUM(carbs_g) AS carbs_g, COUNT(*) AS n FROM food_entries "
+                        "   SUM(carbs_g) AS carbs_g, COUNT(*) AS n FROM health.food_entries "
                         "   WHERE owner_id = $1::uuid AND date BETWEEN $2::date AND $2::date + 6 GROUP BY date) s "
                         " ON s.date = d::date",
                         owner,
@@ -157,11 +158,13 @@ public:
                     // A move to another day or meal lands at the end of that meal,
                     // not in the middle by an old position.
                     auto r = txn.exec_params(
-                        "UPDATE food_entries e SET date = COALESCE($3::date, e.date), meal = COALESCE($4, e.meal), "
+                        "UPDATE health.food_entries e SET date = COALESCE($3::date, e.date), meal = COALESCE($4, "
+                        "e.meal), "
                         " grams = COALESCE($5, e.grams), note = COALESCE($6, e.note), "
                         " position = CASE WHEN ($3::date IS NOT NULL AND $3::date <> e.date) "
                         "   OR ($4 IS NOT NULL AND $4 <> e.meal) THEN "
-                        "   (SELECT COALESCE(MAX(position), -1) + 1 FROM food_entries o WHERE o.owner_id = e.owner_id "
+                        "   (SELECT COALESCE(MAX(position), -1) + 1 FROM health.food_entries o WHERE o.owner_id = "
+                        "e.owner_id "
                         "    AND o.date = COALESCE($3::date, e.date) AND o.meal = COALESCE($4, e.meal) AND o.id <> "
                         "e.id) "
                         "   ELSE e.position END "
@@ -180,7 +183,7 @@ public:
                         const auto n = from_item_in(txn, owner, r[0][0].template as<std::string>(), *p.grams);
                         if (n.has_value()) {
                             txn.exec_params(
-                                "UPDATE food_entries SET kcal = $2, protein_g = $3, fat_g = $4, carbs_g = $5, "
+                                "UPDATE health.food_entries SET kcal = $2, protein_g = $3, fat_g = $4, carbs_g = $5, "
                                 " fiber_g = $6, sugar_g = $7, salt_g = $8, estimated = false WHERE id = $1::uuid",
                                 id,
                                 n->kcal,
@@ -202,7 +205,7 @@ public:
     void remove(const std::string& owner, const std::string& id) {
         Database::get().execute_write([&](auto& txn) {
             auto r = txn.exec_params(
-                "DELETE FROM food_entries WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id", owner, id);
+                "DELETE FROM health.food_entries WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id", owner, id);
             if (r.empty()) {
                 throw FoodEntryNotFound();
             }
@@ -230,7 +233,7 @@ private:
                                                 const std::string& item_id,
                                                 double grams) {
         auto r = txn.exec_params(
-            "SELECT name, kcal, protein_g, fat_g, carbs_g, fiber_g, sugar_g, salt_g FROM food_items "
+            "SELECT name, kcal, protein_g, fat_g, carbs_g, fiber_g, sugar_g, salt_g FROM health.food_items "
             "WHERE owner_id = $1::uuid AND id = $2::uuid",
             owner,
             item_id);
@@ -257,10 +260,11 @@ private:
     template <typename Txn>
     static std::string insert_in(Txn& txn, const std::string& owner, const Input& in) {
         auto r = txn.exec_params(
-            "INSERT INTO food_entries (owner_id, date, meal, item_id, name, grams, kcal, protein_g, fat_g, carbs_g, "
+            "INSERT INTO health.food_entries (owner_id, date, meal, item_id, name, grams, kcal, protein_g, fat_g, "
+            "carbs_g, "
             " fiber_g, sugar_g, salt_g, estimated, note, position) "
             "VALUES ($1::uuid, $2::date, $3, $4::uuid, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, "
-            " COALESCE((SELECT MAX(position) FROM food_entries WHERE owner_id = $1::uuid AND date = $2::date "
+            " COALESCE((SELECT MAX(position) FROM health.food_entries WHERE owner_id = $1::uuid AND date = $2::date "
             "   AND meal = $3), 0) + 1) "
             "RETURNING id::text",
             owner,
@@ -284,7 +288,7 @@ private:
     template <typename Txn>
     static std::optional<nlohmann::json> find_in(Txn& txn, const std::string& owner, const std::string& id) {
         auto r = txn.exec_params("SELECT row_to_json(t) FROM (SELECT " + kColumns +
-                                     " FROM food_entries WHERE owner_id = $1::uuid AND id = $2::uuid) t",
+                                     " FROM health.food_entries WHERE owner_id = $1::uuid AND id = $2::uuid) t",
                                  owner,
                                  id);
         if (r.empty()) {

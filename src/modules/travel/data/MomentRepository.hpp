@@ -31,7 +31,7 @@ public:
             return Repositories::JsonRows::many(
                 txn,
                 "SELECT " + std::string(kColumns) +
-                    " FROM travel_trip_moments WHERE owner_id = $1::uuid AND trip_id = $2::uuid "
+                    " FROM travel.trip_moments WHERE owner_id = $1::uuid AND trip_id = $2::uuid "
                     " ORDER BY date, created_at, id",
                 owner,
                 trip);
@@ -44,8 +44,8 @@ public:
             [&] {
                 return Database::get().execute_write([&](auto& txn) {
                     auto r = txn.exec_params(
-                        "INSERT INTO travel_trip_moments (owner_id, trip_id, date, text, place) "
-                        "SELECT $1::uuid, id, $3::date, $4, $5 FROM travel_trips "
+                        "INSERT INTO travel.trip_moments (owner_id, trip_id, date, text, place) "
+                        "SELECT $1::uuid, id, $3::date, $4, $5 FROM travel.trips "
                         "WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id::text",
                         owner,
                         trip,
@@ -67,7 +67,7 @@ public:
             [&] {
                 return Database::get().execute_write([&](auto& txn) {
                     auto r = txn.exec_params(
-                        "UPDATE travel_trip_moments SET date = $4::date, text = $5, place = $6 "
+                        "UPDATE travel.trip_moments SET date = $4::date, text = $5, place = $6 "
                         "WHERE owner_id = $1::uuid AND trip_id = $2::uuid AND id = $3::uuid RETURNING id",
                         owner,
                         trip,
@@ -88,7 +88,7 @@ public:
     void remove(const std::string& owner, const std::string& trip, const std::string& id) {
         Database::get().execute_write([&](auto& txn) {
             auto r = txn.exec_params(
-                "DELETE FROM travel_trip_moments WHERE owner_id = $1::uuid AND trip_id = $2::uuid AND id = $3::uuid "
+                "DELETE FROM travel.trip_moments WHERE owner_id = $1::uuid AND trip_id = $2::uuid AND id = $3::uuid "
                 "RETURNING id",
                 owner,
                 trip,
@@ -106,7 +106,7 @@ private:
     std::optional<nlohmann::json> find_in(Txn& txn, const std::string& owner, const std::string& id) {
         return Repositories::JsonRows::one(
             txn,
-            "SELECT " + std::string(kColumns) + " FROM travel_trip_moments WHERE owner_id = $1::uuid AND id = $2::uuid",
+            "SELECT " + std::string(kColumns) + " FROM travel.trip_moments WHERE owner_id = $1::uuid AND id = $2::uuid",
             owner,
             id);
     }

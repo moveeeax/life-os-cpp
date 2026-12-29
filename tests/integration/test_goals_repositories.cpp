@@ -39,7 +39,7 @@ protected:
         if (::testing::Test::IsSkipped())
             return;
         Database::get().execute_write([](auto& txn) {
-            txn.exec("TRUNCATE TABLE task_parse_jobs, task_notes, task_items, goal_items CASCADE");
+            txn.exec("TRUNCATE TABLE tasks.parse_jobs, tasks.notes, tasks.items, goals.items CASCADE");
             for (const char* id : {kAnna, kBoris}) {
                 txn.exec_params(
                     "INSERT INTO users (id, email, confirmed, role_id) "
@@ -163,7 +163,7 @@ constexpr const char* kUpdatedAtFormat = "to_char(updated_at, 'YYYY-MM-DD HH24:M
 // longer sets the column by hand.
 TEST_F(GoalsRepositoryTest, UpdatedAtMovesByTheTriggerAlone) {
     const std::string id = goals.create(kAnna, input("steps"))["id"];
-    const std::string sql = std::string("SELECT ") + kUpdatedAtFormat + " FROM goal_items WHERE id = $1::uuid";
+    const std::string sql = std::string("SELECT ") + kUpdatedAtFormat + " FROM goals.items WHERE id = $1::uuid";
     const std::string before = updated_at_of(sql, id);
     std::this_thread::sleep_for(std::chrono::milliseconds(2));
     GoalRepository::Patch p;

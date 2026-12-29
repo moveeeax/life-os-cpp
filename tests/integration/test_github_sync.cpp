@@ -133,9 +133,9 @@ protected:
         if (::testing::Test::IsSkipped())
             return;
         Database::get().execute_write([](auto& txn) {
-            txn.exec("DELETE FROM github_mutes");
-            txn.exec("DELETE FROM github_repos");
-            txn.exec("DELETE FROM github_links");
+            txn.exec("DELETE FROM github.mutes");
+            txn.exec("DELETE FROM github.repos");
+            txn.exec("DELETE FROM github.links");
             return true;
         });
         for (const char* id : {kAnna, kBoris}) {
@@ -253,7 +253,7 @@ TEST_F(GithubSyncTest, TheTickQueuesOneJobPerDueUser) {
     EXPECT_EQ(out["owners"], 1) << "anna never synced, boris just did";
     EXPECT_EQ(queued(), 1);
     Database::get().execute_write([](auto& txn) {
-        txn.exec_params("UPDATE github_links SET synced_at = now() - interval '7 hours' WHERE owner_id = $1::uuid",
+        txn.exec_params("UPDATE github.links SET synced_at = now() - interval '7 hours' WHERE owner_id = $1::uuid",
                         std::string(kBoris));
         return true;
     });

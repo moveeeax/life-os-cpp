@@ -4,6 +4,14 @@ Drop numbered `.sql` files here — the `MigrationRunner` picks them
 up on boot, applies any that aren't already in `schema_migrations`, and
 records what it did. Naming: `NNN_description.sql` (e.g. `001_users.sql`).
 
+## Base template and modules
+
+This directory belongs to the base template. A module's tables live in the
+schema named after it, and its migrations in `src/modules/<name>/migrations/`
+(`./scripts/new-migration.sh <description> --module <name>`). The runner applies
+this directory first, then each module's, and tracks the latter by module and
+number in `module_migrations`. Do not add a module's table here.
+
 ## Generating a new migration
 
 ```bash

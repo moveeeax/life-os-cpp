@@ -25,7 +25,7 @@ namespace Repositories::Money {
 
 class ParseJobRepository : public JobRows::JobTable<ParseJobRepository> {
 public:
-    static constexpr const char* kTable = "money_parse_jobs";
+    static constexpr const char* kTable = "money.parse_jobs";
     /// Every terminal state clears the photo.
     static constexpr const char* kClearImage = ", image = NULL";
 
@@ -76,7 +76,7 @@ public:
                     }
                     // A concurrent request with the same key waits on the index and then finds its row.
                     auto r = txn.exec_params(
-                        "INSERT INTO money_parse_jobs (owner_id, kind, text, hint_date, auto_apply, account_id, "
+                        "INSERT INTO money.parse_jobs (owner_id, kind, text, hint_date, auto_apply, account_id, "
                         " idempotency_key) VALUES ($1::uuid, 'text', $2, $3::date, $4, $5::uuid, $6) "
                         "ON CONFLICT (owner_id, idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING "
                         "RETURNING id::text",
@@ -109,7 +109,7 @@ public:
                                       const std::string& model,
                                       bool apply) {
         auto r = txn.exec_params(
-            "INSERT INTO money_parse_jobs (owner_id, kind, text, hint_date, status, attempts, started_at, result, "
+            "INSERT INTO money.parse_jobs (owner_id, kind, text, hint_date, status, attempts, started_at, result, "
             " model, auto_apply, finished_at) VALUES ($1::uuid, 'text', $2, $3::date, 'done', 1, now(), $4::jsonb, "
             " $5, $6, now()) RETURNING id::text",
             owner,
@@ -124,7 +124,7 @@ public:
     /// What the worker created for an applied job; the job reads as accepted from now on.
     template <typename Txn>
     static void mark_applied_in(Txn& txn, const std::string& id, const nlohmann::json& applied) {
-        txn.exec_params("UPDATE money_parse_jobs SET applied = $2::jsonb, accepted_at = now() WHERE id = $1::uuid",
+        txn.exec_params("UPDATE money.parse_jobs SET applied = $2::jsonb, accepted_at = now() WHERE id = $1::uuid",
                         id,
                         applied.dump());
     }
@@ -148,7 +148,7 @@ public:
             [&] {
                 return Database::get().execute_write([&](auto& txn) {
                     auto r = txn.exec_params(
-                        "INSERT INTO money_parse_jobs (owner_id, kind, image, image_type, hint_date) "
+                        "INSERT INTO money.parse_jobs (owner_id, kind, image, image_type, hint_date) "
                         "VALUES ($1::uuid, 'receipt', decode($2, 'base64'), $3, $4::date) RETURNING id::text",
                         owner,
                         image_base64,
@@ -174,7 +174,7 @@ public:
                 "SELECT json_build_object('owner_id', owner_id, 'kind', kind, 'text', text, "
                 " 'image', translate(encode(image, 'base64'), E'\\n', ''), 'image_type', image_type, 'hint_date', "
                 "hint_date::text, "
-                " 'status', status) FROM money_parse_jobs WHERE id = $1::uuid",
+                " 'status', status) FROM money.parse_jobs WHERE id = $1::uuid",
                 id);
             if (r.empty()) {
                 return std::nullopt;
@@ -232,7 +232,7 @@ public:
             Database::get().execute_write([&](auto& txn) {
                 auto r = close(txn);
                 if (!r.empty() && r[0][1].template as<bool>()) {
-                    txn.exec_params("UPDATE money_parse_jobs SET applied = $2::jsonb WHERE id = $1::uuid",
+                    txn.exec_params("UPDATE money.parse_jobs SET applied = $2::jsonb WHERE id = $1::uuid",
                                     id,
                                     nlohmann::json{{"error", "apply_failed"}}.dump());
                 }
@@ -250,7 +250,7 @@ public:
     template <typename Txn>
     static bool mark_accepted_in(Txn& txn, const std::string& owner, const std::string& id) {
         auto r = txn.exec_params(
-            "UPDATE money_parse_jobs SET accepted_at = now() WHERE owner_id = $1::uuid AND id = $2::uuid "
+            "UPDATE money.parse_jobs SET accepted_at = now() WHERE owner_id = $1::uuid AND id = $2::uuid "
             " AND status = 'done' AND accepted_at IS NULL RETURNING id",
             owner,
             id);
@@ -260,7 +260,7 @@ public:
     /// Whether the photo is still stored (tests and the cleanup check).
     bool has_image(const std::string& id) {
         return Database::get().execute_read([&](auto& txn) {
-            auto r = txn.exec_params("SELECT image IS NOT NULL FROM money_parse_jobs WHERE id = $1::uuid", id);
+            auto r = txn.exec_params("SELECT image IS NOT NULL FROM money.parse_jobs WHERE id = $1::uuid", id);
             return !r.empty() && r[0][0].template as<bool>();
         });
     }
@@ -276,7 +276,7 @@ private:
                 " " SQL_ISO_UTC("accepted_at") " AS accepted_at, "
                 " " SQL_ISO_UTC("created_at") " AS created_at, "
                 " " SQL_ISO_UTC("finished_at") " AS finished_at "
-                " FROM money_parse_jobs WHERE owner_id = $1::uuid AND id = $2::uuid) t",
+                " FROM money.parse_jobs WHERE owner_id = $1::uuid AND id = $2::uuid) t",
             owner,
             id);
         if (r.empty()) {

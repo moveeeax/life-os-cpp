@@ -82,7 +82,7 @@ public:
         return Database::get().execute_read([&](auto& txn) -> std::optional<Link> {
             auto r =
                 txn.exec_params("SELECT login, token_sealed, token_nonce, scopes, " SQL_ISO_UTC(
-                                    "synced_at") ", sync_error, org_hint FROM github_links WHERE owner_id = $1::uuid",
+                                    "synced_at") ", sync_error, org_hint FROM github.links WHERE owner_id = $1::uuid",
                                 owner);
             if (r.empty()) {
                 return std::nullopt;
@@ -111,7 +111,7 @@ public:
                 "SELECT json_build_object('linked', true, 'login', login, 'scopes', "
                 "COALESCE(string_to_array(NULLIF(scopes, ''), ' '), '{}'::text[]), 'linked_at', " SQL_ISO_UTC(
                     "linked_at") ", 'synced_at', " SQL_ISO_UTC("synced_at") ", 'sync_error', sync_error, 'org_hint', "
-                                 "NULLIF(org_hint, ''))::text FROM github_links WHERE owner_id = $1::uuid",
+                                 "NULLIF(org_hint, ''))::text FROM github.links WHERE owner_id = $1::uuid",
                 owner);
             if (r.empty()) {
                 return std::nullopt;
@@ -128,7 +128,7 @@ public:
              const std::string& scopes) {
         Database::get().execute_write([&](auto& txn) {
             txn.exec_params(
-                "INSERT INTO github_links (owner_id, login, token_sealed, token_nonce, scopes) VALUES ($1::uuid, $2, "
+                "INSERT INTO github.links (owner_id, login, token_sealed, token_nonce, scopes) VALUES ($1::uuid, $2, "
                 "$3, $4, $5) ON CONFLICT (owner_id) DO UPDATE SET login = EXCLUDED.login, token_sealed = "
                 "EXCLUDED.token_sealed, token_nonce = EXCLUDED.token_nonce, scopes = EXCLUDED.scopes, sync_error = "
                 "NULL, org_hint = '', linked_at = now()",
@@ -144,7 +144,7 @@ public:
     void mark_synced(const std::string& owner, const std::string& org_hint) {
         Database::get().execute_write([&](auto& txn) {
             txn.exec_params(
-                "UPDATE github_links SET synced_at = now(), sync_error = NULL, org_hint = $2 WHERE owner_id = $1::uuid",
+                "UPDATE github.links SET synced_at = now(), sync_error = NULL, org_hint = $2 WHERE owner_id = $1::uuid",
                 owner,
                 org_hint);
         });
@@ -153,7 +153,7 @@ public:
     /// A sync that failed: the error kept (200 characters), synced_at and the repositories as they were.
     void mark_failed(const std::string& owner, const std::string& why) {
         Database::get().execute_write([&](auto& txn) {
-            txn.exec_params("UPDATE github_links SET sync_error = left($2, 200) WHERE owner_id = $1::uuid", owner, why);
+            txn.exec_params("UPDATE github.links SET sync_error = left($2, 200) WHERE owner_id = $1::uuid", owner, why);
         });
     }
 
@@ -161,7 +161,7 @@ public:
     std::optional<long long> seconds_since_sync(const std::string& owner) {
         return Database::get().execute_read([&](auto& txn) -> std::optional<long long> {
             auto r = txn.exec_params(
-                "SELECT extract(epoch FROM now() - synced_at)::bigint FROM github_links WHERE owner_id = $1::uuid",
+                "SELECT extract(epoch FROM now() - synced_at)::bigint FROM github.links WHERE owner_id = $1::uuid",
                 owner);
             if (r.empty() || r[0][0].is_null()) {
                 return std::nullopt;
@@ -173,9 +173,9 @@ public:
     /// Forgets the link; the repositories and mutes go with it. True when there was one.
     bool remove(const std::string& owner) {
         return Database::get().execute_write([&](auto& txn) {
-            txn.exec_params("DELETE FROM github_mutes WHERE owner_id = $1::uuid", owner);
-            txn.exec_params("DELETE FROM github_repos WHERE owner_id = $1::uuid", owner);
-            return txn.exec_params("DELETE FROM github_links WHERE owner_id = $1::uuid", owner).affected_rows() > 0;
+            txn.exec_params("DELETE FROM github.mutes WHERE owner_id = $1::uuid", owner);
+            txn.exec_params("DELETE FROM github.repos WHERE owner_id = $1::uuid", owner);
+            return txn.exec_params("DELETE FROM github.links WHERE owner_id = $1::uuid", owner).affected_rows() > 0;
         });
     }
 
@@ -185,7 +185,7 @@ public:
         return Database::get().execute_read([&](auto& txn) {
             std::vector<std::string> out;
             for (const auto& row : txn.exec_params(
-                     "SELECT owner_id::text FROM github_links WHERE (synced_at IS NULL OR synced_at < now() - "
+                     "SELECT owner_id::text FROM github.links WHERE (synced_at IS NULL OR synced_at < now() - "
                      "make_interval(hours => $1)) AND (sync_error IS NULL OR updated_at < now() - interval '1 "
                      "hour') ORDER BY synced_at NULLS FIRST, linked_at",
                      hours)) {
@@ -199,7 +199,7 @@ public:
     std::vector<Linked> all() {
         return Database::get().execute_read([&](auto& txn) {
             std::vector<Linked> out;
-            for (const auto& row : txn.exec("SELECT owner_id::text, login FROM github_links ORDER BY linked_at")) {
+            for (const auto& row : txn.exec("SELECT owner_id::text, login FROM github.links ORDER BY linked_at")) {
                 out.push_back({row[0].template as<std::string>(), row[1].template as<std::string>()});
             }
             return out;

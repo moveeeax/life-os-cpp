@@ -26,11 +26,11 @@ void delete_in(Txn& txn, const std::string& xiaomi_user_id, const std::string& o
         owner_id);
     for (const auto& row : accounts) {
         const std::string account = row[0].template as<std::string>();
-        txn.exec_params("DELETE FROM mi.raw_record WHERE account_id = $1", account);
+        txn.exec_params("DELETE FROM health.raw_record WHERE account_id = $1", account);
         // Cascades to every health table.
         txn.exec_params("DELETE FROM health.source WHERE provider = 'mi_fitness' AND external_account = $1", account);
-        txn.exec_params("DELETE FROM sync_runs WHERE xiaomi_user_id = $1", account);
-        txn.exec_params("DELETE FROM sync_state WHERE xiaomi_user_id = $1", account);
+        txn.exec_params("DELETE FROM health.sync_runs WHERE xiaomi_user_id = $1", account);
+        txn.exec_params("DELETE FROM health.sync_state WHERE xiaomi_user_id = $1", account);
     }
 }
 

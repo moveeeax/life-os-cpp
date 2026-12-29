@@ -49,7 +49,7 @@ public:
         }
         Database::get().execute_write([&](auto& txn) {
             txn.exec_params(
-                "INSERT INTO mi.raw_record AS cur (account_id, stream, record_id, record_time, record) "
+                "INSERT INTO health.raw_record AS cur (account_id, stream, record_id, record_time, record) "
                 "SELECT $1, $2, r.record_id, r.record_time, r.record "
                 "FROM jsonb_to_recordset($3::jsonb) AS r(record_id text, record_time bigint, record jsonb) "
                 "ON CONFLICT (account_id, stream, record_id) DO UPDATE SET "
@@ -65,7 +65,7 @@ public:
     std::vector<nlohmann::json> load(const std::string& account_id, const std::string& stream) {
         return Database::get().execute_read([&](auto& txn) {
             std::vector<nlohmann::json> out;
-            for (const auto& row : txn.exec_params("SELECT record::text FROM mi.raw_record "
+            for (const auto& row : txn.exec_params("SELECT record::text FROM health.raw_record "
                                                    "WHERE account_id = $1 AND stream = $2 "
                                                    "ORDER BY record_time NULLS FIRST, record_id",
                                                    account_id,

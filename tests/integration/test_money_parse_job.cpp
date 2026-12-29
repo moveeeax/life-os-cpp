@@ -93,8 +93,8 @@ protected:
         Net::Http::install_for_testing(&provider);
         Database::get().execute_write([](auto& txn) {
             txn.exec(
-                "TRUNCATE TABLE money_parse_jobs, money_merchants, money_transfers, money_transactions, "
-                "money_categories, money_accounts, money_currencies CASCADE");
+                "TRUNCATE TABLE money.parse_jobs, money.merchants, money.transfers, money.transactions, "
+                "money.categories, money.accounts, money.currencies CASCADE");
             for (const char* id : {kAnna, kBoris}) {
                 txn.exec_params(
                     "INSERT INTO users (id, email, confirmed, role_id) "
@@ -237,7 +237,7 @@ TEST_F(MoneyParseJobTest, AStaleRunningRowIsClaimedAgainAndAFinishedOneIsLeftAlo
     const std::string id = text_job();
     Database::get().execute_write([&](auto& txn) {
         txn.exec_params(
-            "UPDATE money_parse_jobs SET status = 'running', started_at = now() - interval '11 minutes' "
+            "UPDATE money.parse_jobs SET status = 'running', started_at = now() - interval '11 minutes' "
             "WHERE id = $1::uuid",
             id);
         return true;
@@ -251,7 +251,7 @@ TEST_F(MoneyParseJobTest, AStaleRunningRowIsClaimedAgainAndAFinishedOneIsLeftAlo
 TEST_F(MoneyParseJobTest, AQueuedRowTheQueueLostReadsAsFailedUntilADeliveryClaimsIt) {
     const std::string id = text_job();
     Database::get().execute_write([&](auto& txn) {
-        txn.exec_params("UPDATE money_parse_jobs SET created_at = now() - interval '11 minutes' WHERE id = $1::uuid",
+        txn.exec_params("UPDATE money.parse_jobs SET created_at = now() - interval '11 minutes' WHERE id = $1::uuid",
                         id);
         return true;
     });
@@ -273,7 +273,7 @@ TEST_F(MoneyParseJobTest, ARunningRowIsRetriedAndALateResultChangesNothing) {
     EXPECT_TRUE(provider.bodies.empty());
 
     Database::get().execute_write([&](auto& txn) {
-        txn.exec_params("UPDATE money_parse_jobs SET started_at = now() - interval '11 minutes' WHERE id = $1::uuid",
+        txn.exec_params("UPDATE money.parse_jobs SET started_at = now() - interval '11 minutes' WHERE id = $1::uuid",
                         id);
         return true;
     });
@@ -329,7 +329,7 @@ json ledger(const char* owner) {
         auto r = txn.exec_params(
             "SELECT COALESCE(json_agg(json_build_object('id', id, 'account_id', account_id, 'status', status, "
             " 'category_id', category_id, 'source', source, 'amount', amount) ORDER BY created_at), '[]'::json) "
-            "FROM money_transactions WHERE owner_id = $1::uuid",
+            "FROM money.transactions WHERE owner_id = $1::uuid",
             std::string(owner));
         return json::parse(r[0][0].template as<std::string>());
     });
@@ -426,7 +426,7 @@ TEST_F(MoneyParseJobTest, ApplyLeavesWhatItCannotPlacePendingNotLost) {
 
 TEST_F(MoneyParseJobTest, ApplyWithNoOpenAccountKeepsTheLinesInTheJob) {
     Database::get().execute_write([&](auto& txn) {
-        txn.exec_params("UPDATE money_accounts SET archived = true WHERE owner_id = $1::uuid", std::string(kAnna));
+        txn.exec_params("UPDATE money.accounts SET archived = true WHERE owner_id = $1::uuid", std::string(kAnna));
         return true;
     });
     json lines = good_lines();

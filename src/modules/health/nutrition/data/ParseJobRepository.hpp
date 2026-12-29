@@ -23,7 +23,7 @@ namespace Repositories {
 
 class ParseJobRepository : public JobRows::JobTable<ParseJobRepository> {
 public:
-    static constexpr const char* kTable = "food_parse_jobs";
+    static constexpr const char* kTable = "health.food_parse_jobs";
 
     /// A queued job; returns its row.
     nlohmann::json create(const std::string& owner,
@@ -44,7 +44,7 @@ public:
                           InTxn&& in_txn) {
         return Database::get().execute_write([&](auto& txn) {
             auto r = txn.exec_params(
-                "INSERT INTO food_parse_jobs (owner_id, text, meal, date) VALUES ($1::uuid, $2, $3, $4::date) "
+                "INSERT INTO health.food_parse_jobs (owner_id, text, meal, date) VALUES ($1::uuid, $2, $3, $4::date) "
                 "RETURNING id::text",
                 owner,
                 text,
@@ -67,7 +67,8 @@ public:
                                       const nlohmann::json& lines,
                                       const std::string& model) {
         auto r = txn.exec_params(
-            "INSERT INTO food_parse_jobs (owner_id, text, meal, date, status, attempts, started_at, result, model, "
+            "INSERT INTO health.food_parse_jobs (owner_id, text, meal, date, status, attempts, started_at, result, "
+            "model, "
             " finished_at) VALUES ($1::uuid, $2, $3, $4::date, 'done', 1, now(), $5::jsonb, $6, now()) "
             "RETURNING id::text",
             owner,
@@ -89,7 +90,7 @@ public:
         return Database::get().execute_read([&](auto& txn) -> std::optional<nlohmann::json> {
             auto r = txn.exec_params(
                 "SELECT json_build_object('owner_id', owner_id, 'text', text, 'meal', meal, 'date', date::text, "
-                " 'status', status) FROM food_parse_jobs WHERE id = $1::uuid",
+                " 'status', status) FROM health.food_parse_jobs WHERE id = $1::uuid",
                 id);
             if (r.empty()) {
                 return std::nullopt;
@@ -118,7 +119,7 @@ private:
                 " prompt_tokens, completion_tokens, "
                 " " SQL_ISO_UTC("created_at") " AS created_at, "
                 " " SQL_ISO_UTC("finished_at") " AS finished_at "
-                " FROM food_parse_jobs WHERE owner_id = $1::uuid AND id = $2::uuid) t",
+                " FROM health.food_parse_jobs WHERE owner_id = $1::uuid AND id = $2::uuid) t",
             owner,
             id);
         if (r.empty()) {

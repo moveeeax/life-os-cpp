@@ -64,7 +64,8 @@ public:
             [&] {
                 return Database::get().execute_write([&](auto& txn) {
                     auto r = txn.exec_params(
-                        "INSERT INTO tape_measurements (owner_id, date, waist_cm, chest_cm, hips_cm, neck_cm, arm_cm, "
+                        "INSERT INTO health.tape_measurements (owner_id, date, waist_cm, chest_cm, hips_cm, neck_cm, "
+                        "arm_cm, "
                         " thigh_cm, note) VALUES ($1::uuid, $2::date, $3, $4, $5, $6, $7, $8, $9) RETURNING id::text",
                         owner,
                         in.date,
@@ -89,7 +90,8 @@ public:
             [&] {
                 return Database::get().execute_write([&](auto& txn) {
                     auto r = txn.exec_params(
-                        "UPDATE tape_measurements SET date = COALESCE($3::date, date), note = COALESCE($4, note), "
+                        "UPDATE health.tape_measurements SET date = COALESCE($3::date, date), note = COALESCE($4, "
+                        "note), "
                         " waist_cm = CASE WHEN $5::boolean THEN $6::numeric ELSE waist_cm END, "
                         " chest_cm = CASE WHEN $7::boolean THEN $8::numeric ELSE chest_cm END, "
                         " hips_cm = CASE WHEN $9::boolean THEN $10::numeric ELSE hips_cm END, "
@@ -126,7 +128,7 @@ public:
     void remove(const std::string& owner, const std::string& id) {
         Database::get().execute_write([&](auto& txn) {
             if (txn.exec_params(
-                       "DELETE FROM tape_measurements WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id",
+                       "DELETE FROM health.tape_measurements WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id",
                        owner,
                        id)
                     .empty()) {
@@ -141,15 +143,15 @@ public:
             const std::string where =
                 " WHERE owner_id = $1::uuid AND ($2 = '' OR date >= NULLIF($2, '')::date) "
                 " AND ($3 = '' OR date <= NULLIF($3, '')::date) ";
-            auto total =
-                txn.exec_params("SELECT count(*) FROM tape_measurements" + where + " AND $4::int >= 0 AND $5::int >= 0",
-                                owner,
-                                f.from,
-                                f.to,
-                                f.limit,
-                                f.offset);
+            auto total = txn.exec_params(
+                "SELECT count(*) FROM health.tape_measurements" + where + " AND $4::int >= 0 AND $5::int >= 0",
+                owner,
+                f.from,
+                f.to,
+                f.limit,
+                f.offset);
             auto r = txn.exec_params("SELECT COALESCE(json_agg(t), '[]'::json)::text FROM (SELECT " +
-                                         std::string(kColumns) + " FROM tape_measurements" + where +
+                                         std::string(kColumns) + " FROM health.tape_measurements" + where +
                                          " ORDER BY date DESC, created_at DESC LIMIT $4 OFFSET $5) t",
                                      owner,
                                      f.from,
@@ -177,7 +179,7 @@ private:
     template <typename Txn>
     static std::optional<nlohmann::json> find_in(Txn& txn, const std::string& owner, const std::string& id) {
         auto r = txn.exec_params("SELECT row_to_json(t)::text FROM (SELECT " + std::string(kColumns) +
-                                     " FROM tape_measurements WHERE owner_id = $1::uuid AND id = $2::uuid) t",
+                                     " FROM health.tape_measurements WHERE owner_id = $1::uuid AND id = $2::uuid) t",
                                  owner,
                                  id);
         if (r.empty()) {

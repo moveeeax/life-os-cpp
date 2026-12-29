@@ -57,8 +57,8 @@ protected:
             return;
         Database::get().execute_write([](auto& txn) {
             txn.exec(
-                "TRUNCATE TABLE money_settings, money_fx_rates, money_merchants, money_transfers, money_transactions, "
-                "money_categories, money_accounts, money_currencies");
+                "TRUNCATE TABLE money.settings, money.fx_rates, money.merchants, money.transfers, money.transactions, "
+                "money.categories, money.accounts, money.currencies");
             for (const char* id : {kAnna, kBoris}) {
                 txn.exec_params(
                     "INSERT INTO users (id, email, confirmed, role_id) "
@@ -447,7 +447,7 @@ TEST_F(MoneyApiTest, WithoutADateTheRateIsOfTodayInTheGivenZone) {
     const std::string utc_day = utc;
     Database::get().execute_write([&](auto& txn) {
         txn.exec_params(
-            "INSERT INTO money_fx_rates (date, quote, per_usd) VALUES ($1::date, 'ZZZ', 7), ($2::date, 'ZZZ', 9)",
+            "INSERT INTO money.fx_rates (date, quote, per_usd) VALUES ($1::date, 'ZZZ', 7), ($2::date, 'ZZZ', 9)",
             local_day,
             utc_day);
         return true;
@@ -807,7 +807,7 @@ TEST_F(MoneyApiTest, ReviewFindingsAnswer4xxNot500) {
 
 TEST_F(MoneyApiTest, AnAccountCreatedBeforeAnyListSeedsTheCurrencies) {
     Database::get().execute_write([](auto& txn) {
-        txn.exec("TRUNCATE TABLE money_accounts, money_currencies CASCADE");
+        txn.exec("TRUNCATE TABLE money.accounts, money.currencies CASCADE");
         return true;
     });
     EXPECT_EQ(account(kAnna, "Kaspi", "KZT")["currency"], "KZT");
@@ -998,7 +998,7 @@ protected:
         if (::testing::Test::IsSkipped())
             return;
         Database::get().execute_write([](auto& txn) {
-            txn.exec("TRUNCATE TABLE money_parse_jobs");
+            txn.exec("TRUNCATE TABLE money.parse_jobs");
             return true;
         });
     }
@@ -1097,7 +1097,7 @@ TEST_F(MoneyParseApiTest, BadImagesAreRefusedBeforeAnythingIsQueued) {
     // Nothing was created, so nothing was queued (an empty queue is not picked from:
     // the test Redis answers a blocking pop on an empty list with a socket timeout).
     const long rows = Database::get().execute_read(
-        [](auto& txn) { return txn.exec("SELECT count(*) FROM money_parse_jobs")[0][0].template as<long>(); });
+        [](auto& txn) { return txn.exec("SELECT count(*) FROM money.parse_jobs")[0][0].template as<long>(); });
     EXPECT_EQ(rows, 0);
 }
 
@@ -1211,7 +1211,7 @@ protected:
         if (::testing::Test::IsSkipped())
             return;
         Database::get().execute_write([](auto& txn) {
-            txn.exec("TRUNCATE TABLE money_advisor_reports");
+            txn.exec("TRUNCATE TABLE money.advisor_reports");
             return true;
         });
     }
@@ -1296,7 +1296,7 @@ protected:
         if (::testing::Test::IsSkipped())
             return;
         Database::get().execute_write([](auto& txn) {
-            txn.exec("TRUNCATE TABLE money_parse_jobs, money_advisor_reports, outbox");
+            txn.exec("TRUNCATE TABLE money.parse_jobs, money.advisor_reports, outbox");
             return true;
         });
         TestHelpers::drain_jobs({"money_parse", "money_advisor"});

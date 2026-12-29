@@ -28,16 +28,16 @@ class SummaryRepository {
     // The non-archived accounts and every posted move of their money, one row
     // per move: the account balance expression of AccountRepository.
     static constexpr const char* kMoves =
-        "WITH acc AS (SELECT id, currency, opening_balance FROM money_accounts "
+        "WITH acc AS (SELECT id, currency, opening_balance FROM money.accounts "
         "             WHERE owner_id = $1::uuid AND NOT archived), "
         "moves AS ("
         "  SELECT t.account_id AS acc, t.date AS d, "
         "         CASE t.type WHEN 'income' THEN t.amount ELSE -t.amount END AS v "
-        "    FROM money_transactions t WHERE t.owner_id = $1::uuid AND t.status = 'posted' "
+        "    FROM money.transactions t WHERE t.owner_id = $1::uuid AND t.status = 'posted' "
         "  UNION ALL SELECT x.to_account_id, x.date, COALESCE(x.amount_received, x.amount_sent) "
-        "    FROM money_transfers x WHERE x.owner_id = $1::uuid "
+        "    FROM money.transfers x WHERE x.owner_id = $1::uuid "
         "  UNION ALL SELECT x.from_account_id, x.date, -(x.amount_sent + COALESCE(x.fee, 0)) "
-        "    FROM money_transfers x WHERE x.owner_id = $1::uuid)";
+        "    FROM money.transfers x WHERE x.owner_id = $1::uuid)";
 
 public:
     /// date → currency → balance, every day from @p from to @p to: the daily sums
@@ -99,9 +99,9 @@ public:
                     continue;
                 }
                 auto r = txn.exec_params(
-                    "SELECT to_char(date, 'YYYY-MM-DD'), per_usd::float8 FROM money_fx_rates "
+                    "SELECT to_char(date, 'YYYY-MM-DD'), per_usd::float8 FROM money.fx_rates "
                     "WHERE quote = $1 AND date <= $3::date AND date >= COALESCE("
-                    "  (SELECT max(date) FROM money_fx_rates WHERE quote = $1 AND date <= $2::date), $2::date) "
+                    "  (SELECT max(date) FROM money.fx_rates WHERE quote = $1 AND date <= $2::date), $2::date) "
                     "ORDER BY date",
                     currency,
                     from,

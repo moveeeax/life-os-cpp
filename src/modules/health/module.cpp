@@ -82,7 +82,8 @@ void register_schedules(Config::AppConfig& cfg) {
 
 // The fitness rows are keyed by the Xiaomi account id, so owner_id does not reach them.
 void delete_fitness_rows(Database::detail::TracingTxn<pqxx::work>& txn, const std::string& owner_id) {
-    const auto linked = txn.exec_params("SELECT xiaomi_user_id FROM mi_accounts WHERE owner_id = $1::uuid", owner_id);
+    const auto linked =
+        txn.exec_params("SELECT xiaomi_user_id FROM health.mi_accounts WHERE owner_id = $1::uuid", owner_id);
     Repositories::FitnessData::delete_in(
         txn, linked.empty() ? std::string() : linked[0][0].template as<std::string>(), owner_id);
 }
@@ -94,23 +95,23 @@ const Account::Module& health() {
                                         &Core::health_enabled,
                                         register_jobs,
                                         register_schedules,
-                                        {"workout_sessions",
-                                         "routines",
-                                         "exercises",
-                                         "food_entries",
-                                         "food_items",
-                                         "food_goals",
-                                         "food_parse_jobs",
-                                         "tape_measurements",
-                                         "fitness_goals",
-                                         "medical_medications",
-                                         "medical_records",
-                                         "medical_visits",
-                                         "medical_providers",
-                                         "medical_people",
-                                         "food_water",
-                                         "food_plan_templates",
-                                         "food_plan_days"},
+                                        {"health.workout_sessions",
+                                         "health.routines",
+                                         "health.exercises",
+                                         "health.food_entries",
+                                         "health.food_items",
+                                         "health.food_goals",
+                                         "health.food_parse_jobs",
+                                         "health.tape_measurements",
+                                         "health.fitness_goals",
+                                         "health.medical_medications",
+                                         "health.medical_records",
+                                         "health.medical_visits",
+                                         "health.medical_providers",
+                                         "health.medical_people",
+                                         "health.food_water",
+                                         "health.food_plan_templates",
+                                         "health.food_plan_days"},
                                         delete_fitness_rows};
     return module;
 }

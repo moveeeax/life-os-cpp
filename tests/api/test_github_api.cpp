@@ -102,9 +102,9 @@ protected:
         if (::testing::Test::IsSkipped())
             return;
         Database::get().execute_write([](auto& txn) {
-            txn.exec("DELETE FROM github_mutes");
-            txn.exec("DELETE FROM github_repos");
-            txn.exec("DELETE FROM github_links");
+            txn.exec("DELETE FROM github.mutes");
+            txn.exec("DELETE FROM github.repos");
+            txn.exec("DELETE FROM github.links");
             for (const char* id : {kAnna, kBoris}) {
                 txn.exec_params(
                     "INSERT INTO users (id, email, confirmed, role_id) VALUES ($1::uuid, $2, TRUE, (SELECT id FROM "
@@ -301,7 +301,7 @@ TEST_F(GithubApiTest, CallbackExchangesSealsAndQueuesTheFirstSync) {
     EXPECT_EQ(link->scopes, "repo read:org");
     EXPECT_EQ(Utils::Seal::unseal({link->sealed, link->nonce}, kKey), "gho_secret");
     const std::string raw = Database::get().execute_read(
-        [](auto& txn) { return txn.exec("SELECT token_sealed FROM github_links")[0][0].template as<std::string>(); });
+        [](auto& txn) { return txn.exec("SELECT token_sealed FROM github.links")[0][0].template as<std::string>(); });
     EXPECT_EQ(raw.find("gho_secret"), std::string::npos) << "never in the clear";
     EXPECT_EQ(queued(), 1) << "the first sync is queued";
     const long audited = Database::get().execute_read([](auto& txn) {
@@ -343,7 +343,7 @@ TEST_F(GithubApiTest, SyncNowQueuesOncePerMinute) {
     resp = sync(anna);
     ASSERT_EQ(resp->statusCode(), k429TooManyRequests) << resp->body();
     Database::get().execute_write([](auto& txn) {
-        txn.exec("UPDATE github_links SET synced_at = now() - interval '2 minutes'");
+        txn.exec("UPDATE github.links SET synced_at = now() - interval '2 minutes'");
         return true;
     });
     EXPECT_EQ(sync(anna)->statusCode(), k202Accepted);

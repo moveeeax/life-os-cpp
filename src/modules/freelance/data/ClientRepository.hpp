@@ -39,7 +39,7 @@ public:
             [&] {
                 return Database::get().execute_write([&](auto& txn) {
                     auto r = txn.exec_params(
-                        "INSERT INTO practice_clients (owner_id, name, contact, note) "
+                        "INSERT INTO freelance.clients (owner_id, name, contact, note) "
                         "VALUES ($1::uuid, $2, $3, $4) RETURNING id::text",
                         owner,
                         in.name,
@@ -57,7 +57,7 @@ public:
 
     bool owns(const std::string& owner, const std::string& id) {
         return Database::get().execute_read(
-            [&](auto& txn) { return Repositories::JsonRows::owns_in(txn, "practice_clients", owner, id); });
+            [&](auto& txn) { return Repositories::JsonRows::owns_in(txn, "freelance.clients", owner, id); });
     }
 
     /// @throws NotFound, Invariant.
@@ -66,7 +66,7 @@ public:
             [&] {
                 return Database::get().execute_write([&](auto& txn) {
                     auto r = txn.exec_params(
-                        "UPDATE practice_clients SET name = COALESCE($3, name), contact = COALESCE($4, contact), "
+                        "UPDATE freelance.clients SET name = COALESCE($3, name), contact = COALESCE($4, contact), "
                         " note = COALESCE($5, note) WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id",
                         owner,
                         id,
@@ -88,7 +88,7 @@ public:
             [&] {
                 return Database::get().execute_write([&](auto& txn) {
                     if (txn.exec_params(
-                               "DELETE FROM practice_clients WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id",
+                               "DELETE FROM freelance.clients WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id",
                                owner,
                                id)
                             .empty()) {
@@ -109,7 +109,7 @@ public:
         return Database::get().execute_read([&](auto& txn) {
             return Repositories::JsonRows::many(txn,
                                                 "SELECT " + std::string(kColumns) +
-                                                    " FROM practice_clients c WHERE c.owner_id = $1::uuid "
+                                                    " FROM freelance.clients c WHERE c.owner_id = $1::uuid "
                                                     " ORDER BY lower(c.name), c.created_at",
                                                 owner);
         });
@@ -118,10 +118,10 @@ public:
 private:
     static constexpr const char* kColumns =
         "c.id, c.name, c.contact, c.note, "
-        " (SELECT count(*) FROM practice_deals d WHERE d.client_id = c.id "
+        " (SELECT count(*) FROM freelance.deals d WHERE d.client_id = c.id "
         "   AND d.stage IN ('lead', 'negotiation', 'active'))::int AS open_deals, "
         " (SELECT COALESCE(json_agg(x ORDER BY x.currency), '[]'::json) FROM (SELECT e.currency, "
-        "   SUM(e.amount) AS amount FROM practice_entries e WHERE e.client_id = c.id AND e.kind = 'income' "
+        "   SUM(e.amount) AS amount FROM freelance.entries e WHERE e.client_id = c.id AND e.kind = 'income' "
         "   GROUP BY e.currency) x) AS income, "
         " " SQL_ISO_UTC("c.created_at") " AS created_at, "
         " " SQL_ISO_UTC("c.updated_at") " AS updated_at";
@@ -131,7 +131,7 @@ private:
         return Repositories::JsonRows::one(
             txn,
             "SELECT " + std::string(kColumns) +
-                " FROM practice_clients c WHERE c.owner_id = $1::uuid AND c.id = $2::uuid",
+                " FROM freelance.clients c WHERE c.owner_id = $1::uuid AND c.id = $2::uuid",
             owner,
             id);
     }

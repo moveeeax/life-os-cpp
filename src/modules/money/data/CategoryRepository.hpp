@@ -43,7 +43,7 @@ public:
         return Database::get().execute_read([&](auto& txn) {
             auto r = txn.exec_params(
                 "SELECT COALESCE(json_agg(t), '[]'::json) FROM (SELECT " + kColumns +
-                    " FROM money_categories WHERE owner_id = $1::uuid AND ($2::boolean OR NOT archived) "
+                    " FROM money.categories WHERE owner_id = $1::uuid AND ($2::boolean OR NOT archived) "
                     " ORDER BY kind, position, name) t",
                 owner,
                 include_archived);
@@ -66,7 +66,7 @@ public:
                             txn, owner, *in.budget_currency, *in.budget_max, "budget_max");
                     }
                     auto r = txn.exec_params(
-                        "INSERT INTO money_categories (owner_id, name, kind, flexibility, budget_max, budget_currency, "
+                        "INSERT INTO money.categories (owner_id, name, kind, flexibility, budget_max, budget_currency, "
                         " position) VALUES ($1::uuid, $2, $3, $4, $5, $6, $7) RETURNING id::text",
                         owner,
                         in.name,
@@ -90,7 +90,7 @@ public:
                         // An expense category with expense rows cannot become an income one:
                         // the rows would stand in a category of the other kind.
                         auto used = txn.exec_params(
-                            "SELECT 1 FROM money_transactions WHERE owner_id = $1::uuid AND category_id = $2::uuid "
+                            "SELECT 1 FROM money.transactions WHERE owner_id = $1::uuid AND category_id = $2::uuid "
                             " AND type <> 'fx_adjustment' AND type <> $3 LIMIT 1",
                             owner,
                             id,
@@ -106,7 +106,7 @@ public:
                             txn, owner, **p.budget_currency, **p.budget_max, "budget_max");
                     }
                     auto r = txn.exec_params(
-                        "UPDATE money_categories SET name = COALESCE($3, name), kind = COALESCE($4, kind), "
+                        "UPDATE money.categories SET name = COALESCE($3, name), kind = COALESCE($4, kind), "
                         " flexibility = COALESCE($5, flexibility), "
                         " budget_max = CASE WHEN $6::boolean THEN $7 ELSE budget_max END, "
                         " budget_currency = CASE WHEN $6::boolean THEN $8 ELSE budget_currency END, "
@@ -138,18 +138,18 @@ public:
             [&] {
                 return Database::get().execute_write([&](auto& txn) -> std::string {
                     auto own = txn.exec_params(
-                        "SELECT 1 FROM money_categories WHERE owner_id = $1::uuid AND id = $2::uuid", owner, id);
+                        "SELECT 1 FROM money.categories WHERE owner_id = $1::uuid AND id = $2::uuid", owner, id);
                     if (own.empty()) {
                         throw NotFound("money_category");
                     }
                     auto used =
-                        txn.exec_params("SELECT 1 FROM money_transactions WHERE category_id = $1::uuid LIMIT 1", id);
+                        txn.exec_params("SELECT 1 FROM money.transactions WHERE category_id = $1::uuid LIMIT 1", id);
                     if (!used.empty()) {
-                        txn.exec_params("UPDATE money_categories SET archived = true WHERE id = $1::uuid", id);
+                        txn.exec_params("UPDATE money.categories SET archived = true WHERE id = $1::uuid", id);
                         return "archived";
                     }
-                    txn.exec_params("UPDATE money_merchants SET category_id = NULL WHERE category_id = $1::uuid", id);
-                    txn.exec_params("DELETE FROM money_categories WHERE id = $1::uuid", id);
+                    txn.exec_params("UPDATE money.merchants SET category_id = NULL WHERE category_id = $1::uuid", id);
+                    txn.exec_params("DELETE FROM money.categories WHERE id = $1::uuid", id);
                     return "deleted";
                 });
             },
@@ -160,7 +160,7 @@ public:
     template <typename Txn>
     static std::optional<std::string> kind_in(Txn& txn, const std::string& owner, const std::string& id) {
         auto r =
-            txn.exec_params("SELECT kind FROM money_categories WHERE owner_id = $1::uuid AND id = $2::uuid", owner, id);
+            txn.exec_params("SELECT kind FROM money.categories WHERE owner_id = $1::uuid AND id = $2::uuid", owner, id);
         if (r.empty()) {
             return std::nullopt;
         }
@@ -177,7 +177,7 @@ private:
     template <typename Txn>
     static std::optional<nlohmann::json> find_in(Txn& txn, const std::string& owner, const std::string& id) {
         auto r = txn.exec_params("SELECT row_to_json(t) FROM (SELECT " + kColumns +
-                                     " FROM money_categories WHERE owner_id = $1::uuid AND id = $2::uuid) t",
+                                     " FROM money.categories WHERE owner_id = $1::uuid AND id = $2::uuid) t",
                                  owner,
                                  id);
         if (r.empty()) {

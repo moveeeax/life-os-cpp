@@ -96,7 +96,7 @@ public:
     template <typename Txn>
     static std::string create_in(Txn& txn, const std::string& owner, const Input& in) {
         auto r = txn.exec_params(
-            "INSERT INTO task_items (owner_id, title, area, effort, due, next_step, note, status, completed_at, "
+            "INSERT INTO tasks.items (owner_id, title, area, effort, due, next_step, note, status, completed_at, "
             " source_kind, source_ref, external_id, goal_id, goal_section_id, trip_id, project_id, repeat, deal_id, "
             "due_time) "
             "VALUES ($1::uuid, $2, $3, $4, $5::date, $6, $7, $8, CASE WHEN $8 = 'done' THEN now() END, $9, $10, $11, "
@@ -141,7 +141,7 @@ public:
     template <typename Txn>
     static nlohmann::json update_in(Txn& txn, const std::string& owner, const std::string& id, const Patch& p) {
         auto before = txn.exec_params(
-            "SELECT status, recur_next_id IS NOT NULL FROM task_items "
+            "SELECT status, recur_next_id IS NOT NULL FROM tasks.items "
             "WHERE owner_id = $1::uuid AND id = $2::uuid FOR UPDATE",
             owner,
             id);
@@ -151,7 +151,7 @@ public:
         const bool was_done = before[0][0].template as<std::string>() == "done";
         const bool has_next = before[0][1].template as<bool>();
         auto r = txn.exec_params(
-            "UPDATE task_items SET title = COALESCE($3, title), area = COALESCE($4, area), "
+            "UPDATE tasks.items SET title = COALESCE($3, title), area = COALESCE($4, area), "
             " effort = CASE WHEN $5::boolean THEN $6 ELSE effort END, "
             " due = CASE WHEN $7::boolean THEN $8::date ELSE due END, "
             " next_step = COALESCE($9, next_step), note = COALESCE($10, note), "
@@ -231,15 +231,15 @@ public:
         const std::string due = row["due"].is_string() ? row["due"].get<std::string>() : "";
         const std::string next = ::Tasks::Repeat::next_due(rule, due, done_day);
         auto made = txn.exec_params(
-            "INSERT INTO task_items (owner_id, title, area, effort, due, next_step, note, status, source_kind, "
+            "INSERT INTO tasks.items (owner_id, title, area, effort, due, next_step, note, status, source_kind, "
             " source_ref, goal_id, goal_section_id, trip_id, project_id, repeat, deal_id, due_time) "
             "SELECT owner_id, title, area, effort, $3::date, next_step, note, 'open', source_kind, source_ref, "
             " goal_id, goal_section_id, trip_id, project_id, repeat, deal_id, due_time "
-            "FROM task_items WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id::text",
+            "FROM tasks.items WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id::text",
             owner,
             id,
             next);
-        txn.exec_params("UPDATE task_items SET recur_next_id = $3::uuid WHERE owner_id = $1::uuid AND id = $2::uuid",
+        txn.exec_params("UPDATE tasks.items SET recur_next_id = $3::uuid WHERE owner_id = $1::uuid AND id = $2::uuid",
                         owner,
                         id,
                         made[0][0].template as<std::string>());
@@ -249,7 +249,7 @@ public:
     void remove(const std::string& owner, const std::string& id) {
         Database::get().execute_write([&](auto& txn) {
             auto r = txn.exec_params(
-                "DELETE FROM task_items WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id", owner, id);
+                "DELETE FROM tasks.items WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id", owner, id);
             if (r.empty()) {
                 throw NotFound("task");
             }
@@ -268,7 +268,7 @@ public:
                 " AND ($12 = '' OR deal_id = NULLIF($12, '')::uuid) ";
             const std::string q = escape_like(f.q);
             auto total =
-                txn.exec_params("SELECT count(*) FROM task_items" + where + " AND $7::int >= 0 AND $8::int >= 0",
+                txn.exec_params("SELECT count(*) FROM tasks.items" + where + " AND $7::int >= 0 AND $8::int >= 0",
                                 owner,
                                 f.status,
                                 f.area,
@@ -281,20 +281,21 @@ public:
                                 f.project,
                                 f.tz,
                                 f.deal);
-            auto r = txn.exec_params("SELECT COALESCE(json_agg(t), '[]'::json) FROM (SELECT " + std::string(kColumns) +
-                                         " FROM task_items" + where + " ORDER BY created_at DESC LIMIT $7 OFFSET $8) t",
-                                     owner,
-                                     f.status,
-                                     f.area,
-                                     q,
-                                     f.due_to,
-                                     f.done_since,
-                                     f.limit,
-                                     f.offset,
-                                     f.trip,
-                                     f.project,
-                                     f.tz,
-                                     f.deal);
+            auto r =
+                txn.exec_params("SELECT COALESCE(json_agg(t), '[]'::json) FROM (SELECT " + std::string(kColumns) +
+                                    " FROM tasks.items" + where + " ORDER BY created_at DESC LIMIT $7 OFFSET $8) t",
+                                owner,
+                                f.status,
+                                f.area,
+                                q,
+                                f.due_to,
+                                f.done_since,
+                                f.limit,
+                                f.offset,
+                                f.trip,
+                                f.project,
+                                f.tz,
+                                f.deal);
             return nlohmann::json{{"data", nlohmann::json::parse(r[0][0].template as<std::string>())},
                                   {"total", total[0][0].template as<long>()}};
         });
@@ -312,7 +313,7 @@ public:
                 " (SELECT row_to_json(t) FROM (SELECT " +
                     std::string(kColumns) +
                     ") t)::text, goal_id IS NOT NULL "
-                    "FROM task_items WHERE owner_id = $1::uuid AND (status <> 'done' OR "
+                    "FROM tasks.items WHERE owner_id = $1::uuid AND (status <> 'done' OR "
                     " (completed_at AT TIME ZONE $3)::date >= $2::date - 1) "
                     // Dated by date; undated (someday) newest first.
                     "ORDER BY due NULLS LAST, CASE WHEN due IS NULL THEN created_at END DESC, created_at",
@@ -340,7 +341,7 @@ public:
         return Database::get().execute_read([&](auto& txn) {
             std::set<std::string> out;
             for (const auto& row :
-                 txn.exec_params("SELECT lower(title) FROM task_items WHERE owner_id = $1::uuid AND status <> 'done' "
+                 txn.exec_params("SELECT lower(title) FROM tasks.items WHERE owner_id = $1::uuid AND status <> 'done' "
                                  " AND created_at > now() - interval '30 days'",
                                  owner)) {
                 out.insert(row[0].template as<std::string>());
@@ -360,8 +361,8 @@ public:
         " repeat, recur_next_id AS next_id, deal_id, "
         " NULL::text AS deal_title, "
         " NULL::text AS goal_title, "
-        " (SELECT p.name FROM projects p WHERE p.id = task_items.project_id) AS project_title, "
-        " (SELECT p.kind FROM projects p WHERE p.id = task_items.project_id) AS project_kind, "
+        " (SELECT p.name FROM tasks.projects p WHERE p.id = items.project_id) AS project_title, "
+        " (SELECT p.kind FROM tasks.projects p WHERE p.id = items.project_id) AS project_kind, "
         " " SQL_ISO_UTC("created_at") " AS created_at, "
         " " SQL_ISO_UTC("updated_at") " AS updated_at";
 
@@ -370,7 +371,7 @@ public:
     static std::optional<nlohmann::json> find_in(Txn& txn, const std::string& owner, const std::string& id) {
         return Repositories::JsonRows::one(
             txn,
-            "SELECT " + std::string(kColumns) + " FROM task_items WHERE owner_id = $1::uuid AND id = $2::uuid",
+            "SELECT " + std::string(kColumns) + " FROM tasks.items WHERE owner_id = $1::uuid AND id = $2::uuid",
             owner,
             id);
     }

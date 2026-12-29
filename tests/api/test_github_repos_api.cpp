@@ -132,9 +132,9 @@ protected:
         Database::get().execute_write([](auto& txn) {
             for (const char* id : {kAnna, kBoris}) {
                 const std::string o = id;
-                txn.exec_params("DELETE FROM github_mutes WHERE owner_id = $1::uuid", o);
-                txn.exec_params("DELETE FROM github_repos WHERE owner_id = $1::uuid", o);
-                txn.exec_params("DELETE FROM github_links WHERE owner_id = $1::uuid", o);
+                txn.exec_params("DELETE FROM github.mutes WHERE owner_id = $1::uuid", o);
+                txn.exec_params("DELETE FROM github.repos WHERE owner_id = $1::uuid", o);
+                txn.exec_params("DELETE FROM github.links WHERE owner_id = $1::uuid", o);
                 txn.exec_params("DELETE FROM day_focus WHERE owner_id = $1::uuid", o);
                 txn.exec_params(
                     "INSERT INTO users (id, email, confirmed, role_id) "

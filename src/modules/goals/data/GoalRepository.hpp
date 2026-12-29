@@ -57,7 +57,7 @@ public:
             [&] {
                 return Database::get().execute_write([&](auto& txn) {
                     auto r = txn.exec_params(
-                        "INSERT INTO goal_items (owner_id, title, area, kind, why, start_date, due, unit, "
+                        "INSERT INTO goals.items (owner_id, title, area, kind, why, start_date, due, unit, "
                         " start_value, target_value, target_count, source) "
                         "VALUES ($1::uuid, $2, $3, $4, $5, $6::date, $7::date, $8, $9, $10, $11, $12) "
                         "RETURNING id::text",
@@ -89,7 +89,7 @@ public:
             return Repositories::JsonRows::many(
                 txn,
                 "SELECT " + std::string(kColumns) +
-                    " FROM goal_items WHERE owner_id = $1::uuid AND ($2 = '' OR status = $2) "
+                    " FROM goals.items WHERE owner_id = $1::uuid AND ($2 = '' OR status = $2) "
                     " ORDER BY due, created_at",
                 owner,
                 status);
@@ -105,7 +105,7 @@ public:
                     const std::string next_status =
                         "CASE WHEN $12::text IS NOT NULL THEN 'done' ELSE COALESCE($7, status) END";
                     auto r = txn.exec_params(
-                        "UPDATE goal_items SET title = COALESCE($3, title), area = COALESCE($4, area), "
+                        "UPDATE goals.items SET title = COALESCE($3, title), area = COALESCE($4, area), "
                         " why = COALESCE($5, why), due = COALESCE($6::date, due), "
                         " completed_at = CASE WHEN " +
                             next_status +
@@ -144,7 +144,7 @@ public:
     void remove(const std::string& owner, const std::string& id) {
         Database::get().execute_write([&](auto& txn) {
             auto r = txn.exec_params(
-                "DELETE FROM goal_items WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id", owner, id);
+                "DELETE FROM goals.items WHERE owner_id = $1::uuid AND id = $2::uuid RETURNING id", owner, id);
             if (r.empty()) {
                 throw NotFound("goal");
             }
@@ -158,7 +158,7 @@ public:
         return Database::get().execute_read([&](auto& txn) {
             std::vector<::Goals::Progress::Checkin> out;
             for (const auto& row :
-                 txn.exec_params("SELECT to_char(date, 'YYYY-MM-DD'), value::float8 FROM goal_checkins "
+                 txn.exec_params("SELECT to_char(date, 'YYYY-MM-DD'), value::float8 FROM goals.checkins "
                                  "WHERE owner_id = $1::uuid AND goal_id = $2::uuid ORDER BY date",
                                  owner,
                                  goal)) {
@@ -174,7 +174,7 @@ public:
         return Database::get().execute_read([&](auto& txn) {
             std::map<std::string, std::vector<::Goals::Progress::Checkin>> out;
             for (const auto& row :
-                 txn.exec_params("SELECT goal_id::text, to_char(date, 'YYYY-MM-DD'), value::float8 FROM goal_checkins "
+                 txn.exec_params("SELECT goal_id::text, to_char(date, 'YYYY-MM-DD'), value::float8 FROM goals.checkins "
                                  "WHERE owner_id = $1::uuid ORDER BY goal_id, date",
                                  owner)) {
                 out[row[0].template as<std::string>()].push_back(
@@ -190,7 +190,7 @@ public:
             return Repositories::JsonRows::many(
                 txn,
                 "SELECT " + std::string(kCheckinColumns) +
-                    " FROM goal_checkins WHERE owner_id = $1::uuid AND goal_id = $2::uuid ORDER BY date DESC",
+                    " FROM goals.checkins WHERE owner_id = $1::uuid AND goal_id = $2::uuid ORDER BY date DESC",
                 owner,
                 goal);
         });
@@ -207,13 +207,13 @@ public:
             [&] {
                 return Database::get().execute_write([&](auto& txn) {
                     require_kind_in(txn, owner, goal, "number", "only a number goal takes check-ins");
-                    auto starts =
-                        txn.exec_params("SELECT $2::date < start_date FROM goal_items WHERE id = $1::uuid", goal, date);
+                    auto starts = txn.exec_params(
+                        "SELECT $2::date < start_date FROM goals.items WHERE id = $1::uuid", goal, date);
                     if (starts[0][0].template as<bool>()) {
                         throw Invariant("a check-in is on or after the goal's start");
                     }
                     auto r = txn.exec_params(
-                        "INSERT INTO goal_checkins (owner_id, goal_id, date, value, note) "
+                        "INSERT INTO goals.checkins (owner_id, goal_id, date, value, note) "
                         "VALUES ($1::uuid, $2::uuid, $3::date, $4, $5) "
                         "ON CONFLICT (goal_id, date) DO UPDATE SET value = EXCLUDED.value, note = EXCLUDED.note "
                         "RETURNING row_to_json((SELECT t FROM (SELECT " +
@@ -223,7 +223,7 @@ public:
                         date,
                         value,
                         note);
-                    txn.exec_params("UPDATE goal_items SET updated_at = now() WHERE id = $1::uuid", goal);
+                    txn.exec_params("UPDATE goals.items SET updated_at = now() WHERE id = $1::uuid", goal);
                     return nlohmann::json::parse(r[0][0].template as<std::string>());
                 });
             },
@@ -231,7 +231,7 @@ public:
     }
 
     void remove_checkin(const std::string& owner, const std::string& goal, const std::string& id) {
-        remove_child("goal_checkins", owner, goal, id, "goal_checkin");
+        remove_child("goals.checkins", owner, goal, id, "goal_checkin");
     }
 
     // ── sections ───────────────────────────────────────────────────────────
@@ -241,7 +241,7 @@ public:
             return Repositories::JsonRows::many(
                 txn,
                 "SELECT " + std::string(kSectionColumns) +
-                    " FROM goal_sections WHERE owner_id = $1::uuid AND goal_id = $2::uuid "
+                    " FROM goals.sections WHERE owner_id = $1::uuid AND goal_id = $2::uuid "
                     " ORDER BY position, created_at",
                 owner,
                 goal);
@@ -258,9 +258,9 @@ public:
                 return Database::get().execute_write([&](auto& txn) {
                     require_kind_in(txn, owner, goal, "steps", "only a steps goal has sections");
                     auto r = txn.exec_params(
-                        "INSERT INTO goal_sections (owner_id, goal_id, name, position) "
+                        "INSERT INTO goals.sections (owner_id, goal_id, name, position) "
                         "VALUES ($1::uuid, $2::uuid, $3, COALESCE($4, (SELECT COALESCE(MAX(position), -1) + 1 "
-                        " FROM goal_sections WHERE goal_id = $2::uuid))) "
+                        " FROM goals.sections WHERE goal_id = $2::uuid))) "
                         "RETURNING row_to_json((SELECT t FROM (SELECT " +
                             std::string(kSectionColumns) + ") t))::text",
                         owner,
@@ -282,7 +282,7 @@ public:
             [&] {
                 return Database::get().execute_write([&](auto& txn) {
                     auto r = txn.exec_params(
-                        "UPDATE goal_sections SET name = COALESCE($4, name), position = COALESCE($5, position) "
+                        "UPDATE goals.sections SET name = COALESCE($4, name), position = COALESCE($5, position) "
                         "WHERE owner_id = $1::uuid AND goal_id = $2::uuid AND id = $3::uuid "
                         "RETURNING row_to_json((SELECT t FROM (SELECT " +
                             std::string(kSectionColumns) + ") t))::text",
@@ -302,7 +302,7 @@ public:
 
     /// Deletes a section of the goal.
     void remove_section(const std::string& owner, const std::string& goal, const std::string& id) {
-        remove_child("goal_sections", owner, goal, id, "goal_section");
+        remove_child("goals.sections", owner, goal, id, "goal_section");
     }
 
     // ── milestones ─────────────────────────────────────────────────────────
@@ -312,7 +312,7 @@ public:
             return Repositories::JsonRows::many(
                 txn,
                 "SELECT " + std::string(kMilestoneColumns) +
-                    " FROM goal_milestones WHERE owner_id = $1::uuid AND goal_id = $2::uuid "
+                    " FROM goals.milestones WHERE owner_id = $1::uuid AND goal_id = $2::uuid "
                     " ORDER BY date",
                 owner,
                 goal);
@@ -330,7 +330,7 @@ public:
                         throw NotFound("goal");
                     }
                     auto r = txn.exec_params(
-                        "INSERT INTO goal_milestones (owner_id, goal_id, date, label) "
+                        "INSERT INTO goals.milestones (owner_id, goal_id, date, label) "
                         "VALUES ($1::uuid, $2::uuid, $3::date, $4) "
                         "RETURNING row_to_json((SELECT t FROM (SELECT " +
                             std::string(kMilestoneColumns) + ") t))::text",
@@ -345,14 +345,14 @@ public:
     }
 
     void remove_milestone(const std::string& owner, const std::string& goal, const std::string& id) {
-        remove_child("goal_milestones", owner, goal, id, "goal_milestone");
+        remove_child("goals.milestones", owner, goal, id, "goal_milestone");
     }
 
     /// The kind of the owner's goal, or nullopt when it is not theirs.
     template <typename Txn>
     static std::optional<std::string> kind_in(Txn& txn, const std::string& owner, const std::string& goal) {
         auto r =
-            txn.exec_params("SELECT kind FROM goal_items WHERE owner_id = $1::uuid AND id = $2::uuid", owner, goal);
+            txn.exec_params("SELECT kind FROM goals.items WHERE owner_id = $1::uuid AND id = $2::uuid", owner, goal);
         if (r.empty()) {
             return std::nullopt;
         }
@@ -388,7 +388,7 @@ private:
     static std::optional<nlohmann::json> find_in(Txn& txn, const std::string& owner, const std::string& id) {
         return Repositories::JsonRows::one(
             txn,
-            "SELECT " + std::string(kColumns) + " FROM goal_items WHERE owner_id = $1::uuid AND id = $2::uuid",
+            "SELECT " + std::string(kColumns) + " FROM goals.items WHERE owner_id = $1::uuid AND id = $2::uuid",
             owner,
             id);
     }

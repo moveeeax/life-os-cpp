@@ -34,23 +34,25 @@ std::vector<MigrationFile> MigrationRunner::list_pending(const std::string& dir)
     MigrationRunner scanner;
     scanner.migrations_dir = dir;
     auto on_disk = scanner.scan_migrations();
-    std::set<int> applied;
-    try {
-        // Read from the primary: --verify-migrations must reflect what has
-        // actually been applied, and migrations are written on the primary.
-        // A lagging replica would report false-pending (or false-green).
-        auto result = Database::get().execute_read_primary(
-            [](auto& txn) { return txn.exec("SELECT version FROM schema_migrations ORDER BY version"); });
-        for (const auto& row : result) {
-            applied.insert(row[0].template as<int>());
+    std::set<std::pair<std::string, int>> applied;
+    // Read from the primary: --verify-migrations must reflect what has actually
+    // been applied, and migrations are written on the primary. A lagging replica
+    // would report false-pending (or false-green). A tracking table that does not
+    // exist yet means every file it would list counts as pending.
+    for (const char* query :
+         {"SELECT '', version FROM schema_migrations", "SELECT module, version FROM module_migrations"}) {
+        try {
+            auto result = Database::get().execute_read_primary([&](auto& txn) { return txn.exec(query); });
+            for (const auto& row : result) {
+                applied.emplace(row[0].template as<std::string>(), row[1].template as<int>());
+            }
+        } catch (const std::exception& e) {
+            spdlog::debug("list_pending: {} failed ({}), treating its files as pending", query, e.what());
         }
-    } catch (const std::exception& e) {
-        // No tracking table yet → every on-disk migration counts as pending.
-        spdlog::debug("list_pending: schema_migrations not readable ({}), treating all as pending", e.what());
     }
     std::vector<MigrationFile> pending;
     for (auto& m : on_disk) {
-        if (applied.count(m.version) == 0)
+        if (applied.count({m.module, m.version}) == 0)
             pending.push_back(std::move(m));
     }
     return pending;
@@ -69,48 +71,75 @@ void MigrationRunner::ensure_tracking_table() {
         // added in place; their rows stay NULL until backfilled on the
         // next boot's verify pass.
         txn.exec("ALTER TABLE schema_migrations ADD COLUMN IF NOT EXISTS checksum VARCHAR(64)");
+        // Apart from schema_migrations: the previous release reads that table by
+        // number alone, and a module's 001 would read as its own 001.
+        txn.exec(
+            "CREATE TABLE IF NOT EXISTS module_migrations ("
+            "  module VARCHAR(64) NOT NULL,"
+            "  version INTEGER NOT NULL,"
+            "  name VARCHAR(255) NOT NULL,"
+            "  applied_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,"
+            "  checksum VARCHAR(64) NOT NULL,"
+            "  PRIMARY KEY (module, version)"
+            ")");
         return 0;
     });
     spdlog::debug("schema_migrations table ensured");
 }
 
+void MigrationRunner::scan_directory(const fs::path& dir, const std::string& module, std::vector<MigrationFile>& out) {
+    static const std::regex pattern(R"(^(\d+)[_-].*\.sql$)");
+    const auto first = static_cast<std::ptrdiff_t>(out.size());
+    for (const auto& entry : fs::directory_iterator(dir)) {
+        if (!entry.is_regular_file())
+            continue;
+        const std::string filename = entry.path().filename().string();
+        std::smatch match;
+        if (std::regex_match(filename, match, pattern)) {
+            out.push_back({std::stoi(match[1].str()), filename, entry.path(), module});
+        }
+    }
+    std::sort(out.begin() + first, out.end(), [](const MigrationFile& a, const MigrationFile& b) {
+        return a.version < b.version;
+    });
+}
+
 std::vector<MigrationFile> MigrationRunner::scan_migrations() {
     std::vector<MigrationFile> migrations;
-    std::regex pattern(R"(^(\d+)[_-].*\.sql$)");
-
     if (!fs::exists(migrations_dir) || !fs::is_directory(migrations_dir)) {
         spdlog::warn("Migrations directory '{}' does not exist, skipping", migrations_dir);
         return migrations;
     }
+    scan_directory(migrations_dir, "", migrations);
 
-    for (const auto& entry : fs::directory_iterator(migrations_dir)) {
-        if (!entry.is_regular_file())
-            continue;
-
-        std::string filename = entry.path().filename().string();
-        std::smatch match;
-        if (std::regex_match(filename, match, pattern)) {
-            MigrationFile mf;
-            mf.version = std::stoi(match[1].str());
-            mf.name = filename;
-            mf.path = entry.path();
-            migrations.push_back(mf);
+    fs::path base = fs::path(migrations_dir).lexically_normal();
+    if (!base.has_filename())
+        base = base.parent_path();  // "migrations/"
+    const fs::path modules = base.parent_path() / "src" / "modules";
+    if (fs::is_directory(modules)) {
+        std::vector<fs::path> names;
+        for (const auto& entry : fs::directory_iterator(modules)) {
+            if (fs::is_directory(entry.path() / "migrations"))
+                names.push_back(entry.path());
+        }
+        std::sort(names.begin(), names.end());
+        for (const auto& module : names) {
+            scan_directory(module / "migrations", module.filename().string(), migrations);
         }
     }
-
-    std::sort(migrations.begin(), migrations.end(), [](const MigrationFile& a, const MigrationFile& b) {
-        return a.version < b.version;
-    });
-
     return migrations;
 }
 
-std::map<int, std::string> MigrationRunner::get_applied() {
-    std::map<int, std::string> applied;
-    auto result = Database::get().execute_read_primary(
-        [](auto& txn) { return txn.exec("SELECT version, checksum FROM schema_migrations ORDER BY version"); });
+std::map<std::pair<std::string, int>, std::string> MigrationRunner::get_applied() {
+    std::map<std::pair<std::string, int>, std::string> applied;
+    auto result = Database::get().execute_read_primary([](auto& txn) {
+        return txn.exec(
+            "SELECT '' AS module, version, checksum FROM schema_migrations "
+            "UNION ALL SELECT module, version, checksum FROM module_migrations");
+    });
     for (const auto& row : result) {
-        applied[row[0].template as<int>()] = row[1].is_null() ? std::string{} : row[1].template as<std::string>();
+        applied[{row[0].template as<std::string>(), row[1].template as<int>()}] =
+            row[2].is_null() ? std::string{} : row[2].template as<std::string>();
     }
     return applied;
 }
@@ -134,11 +163,19 @@ bool MigrationRunner::apply_no_transaction_(const MigrationFile& mf,
         nt.exec("SELECT pg_advisory_lock(4242424242)");
         bool applied = false;
         try {
-            auto seen = nt.exec("SELECT 1 FROM schema_migrations WHERE version = $1", pqxx::params{mf.version});
+            auto seen = mf.module.empty()
+                            ? nt.exec("SELECT 1 FROM schema_migrations WHERE version = $1", pqxx::params{mf.version})
+                            : nt.exec("SELECT 1 FROM module_migrations WHERE module = $1 AND version = $2",
+                                      pqxx::params{mf.module, mf.version});
             if (seen.empty()) {
                 nt.exec(sql);  // single statement — autocommits immediately
-                nt.exec("INSERT INTO schema_migrations (version, name, checksum) VALUES ($1, $2, $3)",
-                        pqxx::params{mf.version, mf.name, checksum});
+                if (mf.module.empty()) {
+                    nt.exec("INSERT INTO schema_migrations (version, name, checksum) VALUES ($1, $2, $3)",
+                            pqxx::params{mf.version, mf.name, checksum});
+                } else {
+                    nt.exec("INSERT INTO module_migrations (module, version, name, checksum) VALUES ($1, $2, $3, $4)",
+                            pqxx::params{mf.module, mf.version, mf.name, checksum});
+                }
                 applied = true;
             }
         } catch (...) {
@@ -177,7 +214,7 @@ void MigrationRunner::initialize(const std::string& dir) {
         const std::string sql = read_file(mf.path);
         const std::string checksum = Utils::Crypto::sha256_hex(sql);
 
-        if (auto it = applied.find(mf.version); it != applied.end()) {
+        if (auto it = applied.find({mf.module, mf.version}); it != applied.end()) {
             // The runner keys on the VERSION NUMBER: a database that
             // recorded this version will never re-run the file, so an
             // in-place edit silently never reaches it.
@@ -220,14 +257,27 @@ void MigrationRunner::initialize(const std::string& dir) {
         } else
             did_apply = Database::get().execute_write([&](auto& txn) -> bool {
                 txn.exec("SELECT pg_advisory_xact_lock(4242424242)");
-                auto seen = txn.exec_params("SELECT 1 FROM schema_migrations WHERE version = $1", mf.version);
+                auto seen = mf.module.empty()
+                                ? txn.exec_params("SELECT 1 FROM schema_migrations WHERE version = $1", mf.version)
+                                : txn.exec_params("SELECT 1 FROM module_migrations WHERE module = $1 AND version = $2",
+                                                  mf.module,
+                                                  mf.version);
                 if (!seen.empty())
                     return false;  // another booting instance applied it first
                 txn.exec(sql);
-                txn.exec_params("INSERT INTO schema_migrations (version, name, checksum) VALUES ($1, $2, $3)",
-                                mf.version,
-                                mf.name,
-                                checksum);
+                if (mf.module.empty()) {
+                    txn.exec_params("INSERT INTO schema_migrations (version, name, checksum) VALUES ($1, $2, $3)",
+                                    mf.version,
+                                    mf.name,
+                                    checksum);
+                } else {
+                    txn.exec_params(
+                        "INSERT INTO module_migrations (module, version, name, checksum) VALUES ($1, $2, $3, $4)",
+                        mf.module,
+                        mf.version,
+                        mf.name,
+                        checksum);
+                }
                 return true;
             });
 

@@ -198,73 +198,76 @@ namespace {
 void seed_module_rows(const std::string& owner) {
     Database::get().execute_write([&](auto& txn) {
         const auto run = [&](const char* sql) { txn.exec_params(sql, owner); };
-        run("INSERT INTO money_currencies (owner_id, code) VALUES ($1::uuid, 'KZT')");
-        run("WITH a AS (INSERT INTO money_accounts (owner_id, name, currency) VALUES ($1::uuid, 'Cash', 'KZT'), "
+        run("INSERT INTO money.currencies (owner_id, code) VALUES ($1::uuid, 'KZT')");
+        run("WITH a AS (INSERT INTO money.accounts (owner_id, name, currency) VALUES ($1::uuid, 'Cash', 'KZT'), "
             " ($1::uuid, 'Card', 'KZT') RETURNING id), "
-            "c AS (INSERT INTO money_categories (owner_id, name) VALUES ($1::uuid, 'Food') RETURNING id), "
-            "t AS (INSERT INTO money_transactions (owner_id, type, date, account_id, amount, name, category_id) "
+            "c AS (INSERT INTO money.categories (owner_id, name) VALUES ($1::uuid, 'Food') RETURNING id), "
+            "t AS (INSERT INTO money.transactions (owner_id, type, date, account_id, amount, name, category_id) "
             " SELECT $1::uuid, 'expense', '2026-10-01', (SELECT min(id::text)::uuid FROM a), 10, 'Lunch', "
             " (SELECT id FROM c) RETURNING id) "
-            "INSERT INTO money_transfers (owner_id, date, from_account_id, to_account_id, amount_sent) "
+            "INSERT INTO money.transfers (owner_id, date, from_account_id, to_account_id, amount_sent) "
             "SELECT $1::uuid, '2026-10-01', (SELECT min(id::text)::uuid FROM a), (SELECT max(id::text)::uuid FROM a), "
             "5");
-        run("INSERT INTO money_merchants (owner_id, merchant_key, display_name, last_seen) "
+        run("INSERT INTO money.merchants (owner_id, merchant_key, display_name, last_seen) "
             "VALUES ($1::uuid, 'shop', 'Shop', '2026-10-01')");
-        run("INSERT INTO money_settings (owner_id) VALUES ($1::uuid)");
-        run("INSERT INTO money_parse_jobs (owner_id, kind, text, hint_date) VALUES ($1::uuid, 'text', 'x', "
+        run("INSERT INTO money.settings (owner_id) VALUES ($1::uuid)");
+        run("INSERT INTO money.parse_jobs (owner_id, kind, text, hint_date) VALUES ($1::uuid, 'text', 'x', "
             "'2026-10-01')");
-        run("INSERT INTO money_advisor_reports (owner_id, period, period_start, period_end) "
+        run("INSERT INTO money.advisor_reports (owner_id, period, period_start, period_end) "
             "VALUES ($1::uuid, 'week', '2026-10-05', '2026-10-11')");
-        run("WITH g AS (INSERT INTO goal_items (owner_id, title, area, kind, start_date, due) "
+        run("WITH g AS (INSERT INTO goals.items (owner_id, title, area, kind, start_date, due) "
             " VALUES ($1::uuid, 'Read', 'growth', 'binary', '2026-01-01', '2026-12-31') RETURNING id), "
-            "ck AS (INSERT INTO goal_checkins (owner_id, goal_id, date, value) SELECT $1::uuid, id, '2026-10-01', 1 "
+            "ck AS (INSERT INTO goals.checkins (owner_id, goal_id, date, value) SELECT $1::uuid, id, '2026-10-01', 1 "
             "FROM g), "
-            "sc AS (INSERT INTO goal_sections (owner_id, goal_id, name) SELECT $1::uuid, id, 'Part' FROM g RETURNING "
+            "sc AS (INSERT INTO goals.sections (owner_id, goal_id, name) SELECT $1::uuid, id, 'Part' FROM g RETURNING "
             "id), "
-            "ms AS (INSERT INTO goal_milestones (owner_id, goal_id, date, label) "
+            "ms AS (INSERT INTO goals.milestones (owner_id, goal_id, date, label) "
             " SELECT $1::uuid, id, '2026-06-01', 'Half' FROM g) "
-            "INSERT INTO task_items (owner_id, title, area, goal_id, goal_section_id) "
+            "INSERT INTO tasks.items (owner_id, title, area, goal_id, goal_section_id) "
             "SELECT $1::uuid, 'Buy water', 'projects', (SELECT id FROM g), (SELECT id FROM sc)");
-        run("WITH n AS (INSERT INTO task_notes (owner_id, text) VALUES ($1::uuid, 'note') RETURNING id) "
-            "INSERT INTO task_parse_jobs (owner_id, text, hint_date, note_id) SELECT $1::uuid, 'x', '2026-10-01', id "
+        run("WITH n AS (INSERT INTO tasks.notes (owner_id, text) VALUES ($1::uuid, 'note') RETURNING id) "
+            "INSERT INTO tasks.parse_jobs (owner_id, text, hint_date, note_id) SELECT $1::uuid, 'x', '2026-10-01', id "
             "FROM n");
-        run("WITH i AS (INSERT INTO food_items (owner_id, name, kcal) VALUES ($1::uuid, 'Rice', 130) RETURNING id), "
-            "e AS (INSERT INTO food_entries (owner_id, date, meal, name, kcal, item_id) "
+        run("WITH i AS (INSERT INTO health.food_items (owner_id, name, kcal) VALUES ($1::uuid, 'Rice', 130) RETURNING "
+            "id), "
+            "e AS (INSERT INTO health.food_entries (owner_id, date, meal, name, kcal, item_id) "
             " SELECT $1::uuid, '2026-10-01', 'lunch', 'Rice', 130, id FROM i), "
-            "gl AS (INSERT INTO food_goals (owner_id) VALUES ($1::uuid)) "
-            "INSERT INTO food_parse_jobs (owner_id, text, meal, date) VALUES ($1::uuid, 'rice', 'lunch', "
+            "gl AS (INSERT INTO health.food_goals (owner_id) VALUES ($1::uuid)) "
+            "INSERT INTO health.food_parse_jobs (owner_id, text, meal, date) VALUES ($1::uuid, 'rice', 'lunch', "
             "'2026-10-01')");
         run("INSERT INTO day_focus (owner_id, date, kind, text) VALUES ($1::uuid, '2026-10-01', 'text', 'Ship')");
-        run("INSERT INTO travel_settings (owner_id, home_country) VALUES ($1::uuid, 'KZ')");
-        run("INSERT INTO travel_crossings (owner_id, date, from_country, to_country) "
+        run("INSERT INTO travel.settings (owner_id, home_country) VALUES ($1::uuid, 'KZ')");
+        run("INSERT INTO travel.crossings (owner_id, date, from_country, to_country) "
             "VALUES ($1::uuid, '2026-08-03', 'KZ', 'GE')");
-        run("INSERT INTO travel_rules (owner_id, name, countries, window_kind, window_days, threshold_days, "
+        run("INSERT INTO travel.rules (owner_id, name, countries, window_kind, window_days, threshold_days, "
             "threshold_kind) VALUES ($1::uuid, 'Schengen', '{SCHENGEN}', 'rolling_days', 180, 90, 'at_most')");
-        run("WITH t AS (INSERT INTO travel_trips (owner_id, name, start_date, end_date) "
+        run("WITH t AS (INSERT INTO travel.trips (owner_id, name, start_date, end_date) "
             " VALUES ($1::uuid, 'Georgia', '2026-08-03', '2026-08-12') RETURNING id) "
-            "INSERT INTO travel_trip_items (owner_id, trip_id, kind, date, title) "
+            "INSERT INTO travel.trip_items (owner_id, trip_id, kind, date, title) "
             "SELECT $1::uuid, id, 'flight', '2026-08-03', 'ALA to TBS' FROM t");
-        run("INSERT INTO travel_documents (owner_id, holder, kind, valid_until) "
+        run("INSERT INTO travel.documents (owner_id, holder, kind, valid_until) "
             "VALUES ($1::uuid, 'Mikhail', 'passport', '2030-01-21')");
         run("INSERT INTO now_settings (owner_id, city, latitude, longitude) VALUES ($1::uuid, 'Almaty', 43.25, 76.91)");
-        run("INSERT INTO fitness_goals (owner_id, steps) VALUES ($1::uuid, 9000)");
+        run("INSERT INTO health.fitness_goals (owner_id, steps) VALUES ($1::uuid, 9000)");
         run("INSERT INTO day_note (owner_id, date, text) VALUES ($1::uuid, '2026-10-01', 'Call the bank')");
-        run("WITH h AS (INSERT INTO habits (owner_id, name, schedule) VALUES ($1::uuid, 'Meditation', 'daily') "
+        run("WITH h AS (INSERT INTO habits.habits (owner_id, name, schedule) VALUES ($1::uuid, 'Meditation', 'daily') "
             " RETURNING id) "
-            "INSERT INTO habit_checks (owner_id, habit_id, date) SELECT $1::uuid, id, '2026-10-01' FROM h");
-        run("INSERT INTO projects (owner_id, name, code, status) VALUES ($1::uuid, 'Life OS', 'life-os', 'active')");
-        run("INSERT INTO notes (owner_id, slug, title) VALUES ($1::uuid, 'first-note', 'First note')");
-        run("WITH c AS (INSERT INTO practice_clients (owner_id, name) VALUES ($1::uuid, 'Acme') RETURNING id), "
-            "d AS (INSERT INTO practice_deals (owner_id, client_id, title) SELECT $1::uuid, id, 'Site' FROM c "
+            "INSERT INTO habits.checks (owner_id, habit_id, date) SELECT $1::uuid, id, '2026-10-01' FROM h");
+        run("INSERT INTO tasks.projects (owner_id, name, code, status) VALUES ($1::uuid, 'Life OS', 'life-os', "
+            "'active')");
+        run("INSERT INTO notes.notes (owner_id, slug, title) VALUES ($1::uuid, 'first-note', 'First note')");
+        run("WITH c AS (INSERT INTO freelance.clients (owner_id, name) VALUES ($1::uuid, 'Acme') RETURNING id), "
+            "d AS (INSERT INTO freelance.deals (owner_id, client_id, title) SELECT $1::uuid, id, 'Site' FROM c "
             " RETURNING id, client_id) "
-            "INSERT INTO practice_entries (owner_id, kind, date, amount, currency, client_id, deal_id) "
+            "INSERT INTO freelance.entries (owner_id, kind, date, amount, currency, client_id, deal_id) "
             "SELECT $1::uuid, 'income', '2026-10-01', 100, 'USD', client_id, id FROM d");
-        run("WITH x AS (INSERT INTO exercises (id, name, source, owner_id) "
+        run("WITH x AS (INSERT INTO health.exercises (id, name, source, owner_id) "
             " VALUES ('custom-' || $1::text, 'Mine', 'custom', $1::uuid) RETURNING id), "
-            "r AS (INSERT INTO routines (owner_id, name) VALUES ($1::uuid, 'Push') RETURNING id), "
-            "re AS (INSERT INTO routine_exercises (routine_id, exercise_id, position) SELECT r.id, x.id, 1 FROM r, x), "
-            "s AS (INSERT INTO workout_sessions (owner_id) VALUES ($1::uuid) RETURNING id) "
-            "INSERT INTO session_exercises (session_id, exercise_id, position) SELECT s.id, x.id, 1 FROM s, x");
+            "r AS (INSERT INTO health.routines (owner_id, name) VALUES ($1::uuid, 'Push') RETURNING id), "
+            "re AS (INSERT INTO health.routine_exercises (routine_id, exercise_id, position) SELECT r.id, x.id, 1 FROM "
+            "r, x), "
+            "s AS (INSERT INTO health.workout_sessions (owner_id) VALUES ($1::uuid) RETURNING id) "
+            "INSERT INTO health.session_exercises (session_id, exercise_id, position) SELECT s.id, x.id, 1 FROM s, x");
         return 0;
     });
 }
@@ -273,14 +276,15 @@ void seed_module_rows(const std::string& owner) {
 std::pair<long, long> owned_rows(const std::string& owner) {
     return Database::get().execute_read([&](auto& txn) {
         auto tables = txn.exec(
-            "SELECT table_name FROM information_schema.columns WHERE table_schema = 'public' "
-            "AND column_name = 'owner_id' ORDER BY table_name");
+            "SELECT format('%I.%I', c.table_schema, c.table_name) FROM information_schema.columns c "
+            "JOIN information_schema.tables t USING (table_schema, table_name) "
+            "WHERE t.table_type = 'BASE TABLE' AND c.column_name = 'owner_id' ORDER BY 1");
         long rows = 0;
         long holding = 0;
         for (const auto& t : tables) {
             // The name comes from the catalog, not from input.
             auto n = txn.exec_params(
-                "SELECT count(*) FROM \"" + t[0].template as<std::string>() + "\" WHERE owner_id = $1::uuid", owner);
+                "SELECT count(*) FROM " + t[0].template as<std::string>() + " WHERE owner_id = $1::uuid", owner);
             const long c = n[0][0].template as<long>();
             rows += c;
             holding += c > 0 ? 1 : 0;

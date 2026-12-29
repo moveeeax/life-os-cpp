@@ -25,7 +25,7 @@ protected:
         if (::testing::Test::IsSkipped())
             return;
         Database::get().execute_write([](auto& txn) {
-            txn.exec("TRUNCATE TABLE sync_runs");
+            txn.exec("TRUNCATE TABLE health.sync_runs");
             txn.exec("TRUNCATE TABLE health.source CASCADE");
             return true;
         });
@@ -60,9 +60,9 @@ TEST_F(HealthSchemaTest, AllTablesExistWithExpectedNames) {
                               "health.body",
                               "health.workout",
                               "health.rhythm_event",
-                              "mi.raw_record",
-                              "sync_state",
-                              "sync_runs"}) {
+                              "health.raw_record",
+                              "health.sync_state",
+                              "health.sync_runs"}) {
         EXPECT_NO_THROW(count_rows(table)) << table;
     }
 }

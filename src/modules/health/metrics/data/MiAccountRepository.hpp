@@ -50,7 +50,8 @@ public:
     std::optional<Xiaomi::Credentials> load(const std::string& owner_id) {
         return Database::get().execute_read([&](auto& txn) -> std::optional<Xiaomi::Credentials> {
             auto r = txn.exec_params(
-                "SELECT xiaomi_user_id, pass_token_sealed, nonce, region FROM mi_accounts WHERE owner_id = $1::uuid",
+                "SELECT xiaomi_user_id, pass_token_sealed, nonce, region FROM health.mi_accounts WHERE owner_id = "
+                "$1::uuid",
                 owner_id);
             if (r.empty()) {
                 return std::nullopt;
@@ -71,7 +72,7 @@ public:
         return Database::get().execute_read([&](auto& txn) -> std::optional<Fenced> {
             auto r = txn.exec_params(
                 "SELECT xiaomi_user_id, pass_token_sealed, nonce, region, rotated_at::text AS rotated_at "
-                "FROM mi_accounts WHERE owner_id = $1::uuid",
+                "FROM health.mi_accounts WHERE owner_id = $1::uuid",
                 owner_id);
             if (r.empty()) {
                 return std::nullopt;
@@ -84,7 +85,8 @@ public:
     /// that cannot be unsealed at all); nullopt without a link.
     std::optional<std::string> rotated_at(const std::string& owner_id) {
         return Database::get().execute_read([&](auto& txn) -> std::optional<std::string> {
-            auto r = txn.exec_params("SELECT rotated_at::text FROM mi_accounts WHERE owner_id = $1::uuid", owner_id);
+            auto r =
+                txn.exec_params("SELECT rotated_at::text FROM health.mi_accounts WHERE owner_id = $1::uuid", owner_id);
             if (r.empty()) {
                 return std::nullopt;
             }
@@ -96,7 +98,8 @@ public:
     /// the reads filter by. nullopt without a link.
     std::optional<std::string> xiaomi_id_of(const std::string& owner_id) {
         return Database::get().execute_read([&](auto& txn) -> std::optional<std::string> {
-            auto r = txn.exec_params("SELECT xiaomi_user_id FROM mi_accounts WHERE owner_id = $1::uuid", owner_id);
+            auto r =
+                txn.exec_params("SELECT xiaomi_user_id FROM health.mi_accounts WHERE owner_id = $1::uuid", owner_id);
             if (r.empty()) {
                 return std::nullopt;
             }
@@ -115,7 +118,7 @@ public:
     std::vector<Linked> list_syncable() {
         return Database::get().execute_read([&](auto& txn) {
             std::vector<Linked> out;
-            for (const auto& row : txn.exec("SELECT owner_id::text, xiaomi_user_id, region FROM mi_accounts "
+            for (const auto& row : txn.exec("SELECT owner_id::text, xiaomi_user_id, region FROM health.mi_accounts "
                                             "WHERE status = 'ok' ORDER BY linked_at, owner_id")) {
                 out.push_back({row[0].template as<std::string>(),
                                row[1].template as<std::string>(),
@@ -128,7 +131,7 @@ public:
     /// Region of this user's link, or nullopt.
     std::optional<std::string> region_of(const std::string& owner_id) {
         return Database::get().execute_read([&](auto& txn) -> std::optional<std::string> {
-            auto r = txn.exec_params("SELECT region FROM mi_accounts WHERE owner_id = $1::uuid", owner_id);
+            auto r = txn.exec_params("SELECT region FROM health.mi_accounts WHERE owner_id = $1::uuid", owner_id);
             if (r.empty()) {
                 return std::nullopt;
             }
@@ -153,19 +156,19 @@ public:
             // Both checks and the write share the transaction; the UNIQUE
             // constraints catch what a concurrent link slips past them.
             auto taken = txn.exec_params(
-                "SELECT 1 FROM mi_accounts WHERE xiaomi_user_id = $1 AND owner_id <> $2::uuid FOR UPDATE",
+                "SELECT 1 FROM health.mi_accounts WHERE xiaomi_user_id = $1 AND owner_id <> $2::uuid FOR UPDATE",
                 credentials.user_id,
                 owner_id);
             if (!taken.empty()) {
                 throw AccountLinkedElsewhere();
             }
-            auto own = txn.exec_params("SELECT xiaomi_user_id FROM mi_accounts WHERE owner_id = $1::uuid FOR UPDATE",
-                                       owner_id);
+            auto own = txn.exec_params(
+                "SELECT xiaomi_user_id FROM health.mi_accounts WHERE owner_id = $1::uuid FOR UPDATE", owner_id);
             if (!own.empty() && own[0][0].template as<std::string>() != credentials.user_id) {
                 throw DifferentAccount();
             }
             txn.exec_params(
-                "INSERT INTO mi_accounts (owner_id, xiaomi_user_id, pass_token_sealed, nonce, region, "
+                "INSERT INTO health.mi_accounts (owner_id, xiaomi_user_id, pass_token_sealed, nonce, region, "
                 " region_detected, status, last_ok_at, last_error) "
                 "VALUES ($1::uuid, $2, $3, $4, $5, $6, 'ok', now(), NULL) "
                 "ON CONFLICT (owner_id) DO UPDATE SET "
@@ -188,13 +191,15 @@ public:
      */
     void ensure_linkable(const std::string& owner_id, const std::string& xiaomi_user_id) {
         Database::get().execute_read([&](auto& txn) {
-            auto taken = txn.exec_params("SELECT 1 FROM mi_accounts WHERE xiaomi_user_id = $1 AND owner_id <> $2::uuid",
-                                         xiaomi_user_id,
-                                         owner_id);
+            auto taken =
+                txn.exec_params("SELECT 1 FROM health.mi_accounts WHERE xiaomi_user_id = $1 AND owner_id <> $2::uuid",
+                                xiaomi_user_id,
+                                owner_id);
             if (!taken.empty()) {
                 throw AccountLinkedElsewhere();
             }
-            auto own = txn.exec_params("SELECT xiaomi_user_id FROM mi_accounts WHERE owner_id = $1::uuid", owner_id);
+            auto own =
+                txn.exec_params("SELECT xiaomi_user_id FROM health.mi_accounts WHERE owner_id = $1::uuid", owner_id);
             if (!own.empty() && own[0][0].template as<std::string>() != xiaomi_user_id) {
                 throw DifferentAccount();
             }
@@ -219,7 +224,7 @@ public:
 
         const auto moved = Database::get().execute_write([&](auto& txn) -> std::optional<std::string> {
             auto r = txn.exec_params(
-                "UPDATE mi_accounts SET pass_token_sealed = $3, nonce = $4, rotated_at = now() "
+                "UPDATE health.mi_accounts SET pass_token_sealed = $3, nonce = $4, rotated_at = now() "
                 "WHERE owner_id = $1::uuid AND xiaomi_user_id = $2 AND rotated_at = $5::timestamptz "
                 "RETURNING rotated_at::text",
                 owner_id,
@@ -246,7 +251,7 @@ public:
         }
         return Database::get().execute_write([&](auto& txn) {
             auto r = txn.exec_params(
-                "UPDATE mi_accounts SET region = $2, region_detected = $3 WHERE owner_id = $1::uuid RETURNING 1",
+                "UPDATE health.mi_accounts SET region = $2, region_detected = $3 WHERE owner_id = $1::uuid RETURNING 1",
                 owner_id,
                 region,
                 detected);
@@ -258,7 +263,7 @@ public:
     void mark_ok(const std::string& owner_id) {
         Database::get().execute_write([&](auto& txn) {
             txn.exec_params(
-                "UPDATE mi_accounts SET status = 'ok', last_ok_at = now(), last_error = NULL "
+                "UPDATE health.mi_accounts SET status = 'ok', last_ok_at = now(), last_error = NULL "
                 "WHERE owner_id = $1::uuid",
                 owner_id);
         });
@@ -273,7 +278,7 @@ public:
         }
         return Database::get().execute_write([&](auto& txn) {
             auto r = txn.exec_params(
-                "UPDATE mi_accounts SET status = 'reauth_required', last_error = $2 "
+                "UPDATE health.mi_accounts SET status = 'reauth_required', last_error = $2 "
                 "WHERE owner_id = $1::uuid AND rotated_at = $3::timestamptz RETURNING 1",
                 owner_id,
                 error_code,
@@ -298,9 +303,9 @@ public:
                 " 'last_error', a.last_error, "
                 " 'last_sync', (SELECT json_build_object('id', s.id, 'status', s.status, 'finished_at', "
                 "    " SQL_ISO_UTC("s.finished_at") ") "
-                "   FROM sync_runs s WHERE s.xiaomi_user_id = a.xiaomi_user_id AND s.finished_at IS NOT NULL "
+                "   FROM health.sync_runs s WHERE s.xiaomi_user_id = a.xiaomi_user_id AND s.finished_at IS NOT NULL "
                 "   ORDER BY s.id DESC LIMIT 1)) "
-                "FROM mi_accounts a WHERE a.owner_id = $1::uuid",
+                "FROM health.mi_accounts a WHERE a.owner_id = $1::uuid",
                 owner_id);
             if (r.empty()) {
                 return std::nullopt;
@@ -318,8 +323,8 @@ public:
      */
     bool unlink(const std::string& owner_id, bool delete_data) {
         return Database::get().execute_write([&](auto& txn) {
-            auto r =
-                txn.exec_params("DELETE FROM mi_accounts WHERE owner_id = $1::uuid RETURNING xiaomi_user_id", owner_id);
+            auto r = txn.exec_params(
+                "DELETE FROM health.mi_accounts WHERE owner_id = $1::uuid RETURNING xiaomi_user_id", owner_id);
             if (r.empty()) {
                 return false;
             }
@@ -329,7 +334,7 @@ public:
             FitnessData::delete_in(txn, r[0][0].template as<std::string>(), owner_id);
             // The band data of finished workouts came from the deleted rows.
             txn.exec_params(
-                "UPDATE workout_sessions SET health_status = 'pending', hr_avg = NULL, hr_max = NULL, "
+                "UPDATE health.workout_sessions SET health_status = 'pending', hr_avg = NULL, hr_max = NULL, "
                 " hr_samples = 0, band_workout_id = NULL, band_calories_kcal = NULL, reconciled_at = NULL "
                 "WHERE owner_id = $1::uuid AND finished_at IS NOT NULL",
                 owner_id);
