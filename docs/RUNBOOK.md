@@ -640,6 +640,8 @@ old page gets 404 from the new API.
   `now_media_sweep`, and no `unified_parse`.
 - Migration 089 adds `user_preferences`. The tables of the removed modules
   stay, and account deletion still empties them.
+- Migration 090 drops the foreign keys between modules; deleting a goal, a
+  trip or a deal no longer clears the links that point at it.
 - Clients of the API (the Claude skills among them) must move to
   `/api/v1/health/{metrics,workout,nutrition,medical}` and `/api/v1/freelance`.
 

@@ -18,9 +18,9 @@
 #include <string_view>
 #include <vector>
 
+#include "account/data/AccountDeletion.hpp"
 #include "account/model/Role.hpp"
 #include "account/model/User.hpp"
-#include "modules/fitness/data/FitnessData.hpp"
 #include "platform/database/Database.hpp"
 #include "platform/database/RepoErrors.hpp"
 #include "platform/database/SqlErrors.hpp"
@@ -390,9 +390,8 @@ public:
 
     /**
      * @brief Delete a user and every module row they own, in one transaction:
-     *        the fitness rows of the Xiaomi account the user linked (keyed by
-     *        the Xiaomi id, not by owner_id), the owned module tables, and the
-     *        user row (mi_accounts cascades from it).
+     *        what the modules' hooks remove (AccountDeletion.hpp), the owned
+     *        module tables, and the user row (mi_accounts cascades from it).
      *        Throws UserNotFound if it doesn't exist, UserHasBillingHistory
      *        when a payment or wallet_entries/wallet_balances row still
      *        references this user (ON DELETE RESTRICT, migration 007). Any
@@ -402,9 +401,9 @@ public:
     void remove(const std::string& id) {
         try {
             Database::get().execute_write([&](auto& txn) {
-                auto linked = txn.exec_params("SELECT xiaomi_user_id FROM mi_accounts WHERE owner_id = $1::uuid", id);
-                FitnessData::delete_in(
-                    txn, linked.empty() ? std::string() : linked[0][0].template as<std::string>(), id);
+                for (const auto& [name, hook] : AccountDeletion::hooks()) {
+                    hook(txn, id);
+                }
                 for (const char* table : kOwnedTables) {
                     txn.exec_params(std::string("DELETE FROM ") + table + " WHERE owner_id = $1::uuid", id);
                 }

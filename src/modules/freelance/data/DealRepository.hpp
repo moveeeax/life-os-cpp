@@ -2,8 +2,8 @@
  * @file DealRepository.hpp
  * @brief practice_deals: a piece of work for a client, moving through the
  *        stages lead, negotiation, active, done or lost. A deal answers with
- *        its open tasks (the next steps, task_items.deal_id) and what it has
- *        brought in, per currency.
+ *        what it has brought in, per currency; open_tasks stays in the answer
+ *        as 0 (docs/REFACTORING.md §5).
  */
 
 #pragma once
@@ -138,7 +138,7 @@ public:
             &detail::translate);
     }
 
-    /// Its entries and tasks stay, unlinked. @throws NotFound.
+    /// Its entries stay, unlinked. @throws NotFound.
     void remove(const std::string& owner, const std::string& id) {
         Database::get().execute_write([&](auto& txn) {
             if (txn.exec_params(
@@ -170,7 +170,7 @@ private:
         "d.id, d.client_id, (SELECT c.name FROM practice_clients c WHERE c.id = d.client_id) AS client_name, "
         " d.title, d.stage, d.value, d.currency, to_char(d.start_date, 'YYYY-MM-DD') AS start_date, "
         " to_char(d.end_date, 'YYYY-MM-DD') AS end_date, d.note, "
-        " (SELECT count(*) FROM task_items t WHERE t.deal_id = d.id AND t.status <> 'done')::int AS open_tasks, "
+        " 0 AS open_tasks, "
         " (SELECT COALESCE(json_agg(x ORDER BY x.currency), '[]'::json) FROM (SELECT e.currency, "
         "   SUM(e.amount) AS amount FROM practice_entries e WHERE e.deal_id = d.id AND e.kind = 'income' "
         "   GROUP BY e.currency) x) AS received, "

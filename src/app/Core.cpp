@@ -26,8 +26,9 @@
 #include <nlohmann/json.hpp>
 
 #include "account/billing/PayPalClient.hpp"
+#include "account/data/AccountDeletion.hpp"
 #include "account/media/jobs/MediaSweep.hpp"
-#include "modules/files/jobs/Sweep.hpp"
+#include "modules/fitness/data/FitnessData.hpp"
 #include "modules/fitness/jobs/SyncJob.hpp"
 #include "modules/github/domain/Settings.hpp"
 #include "modules/leetcode/domain/Sync.hpp"
@@ -38,6 +39,7 @@
 #include "platform/database/Database.hpp"
 #include "platform/database/Migrations.hpp"
 #include "platform/email/Mailer.hpp"
+#include "platform/files/jobs/Sweep.hpp"
 #include "platform/jobs/Jobs.hpp"
 #include "platform/jobs/Outbox.hpp"
 #include "platform/observability/Observability.hpp"
@@ -133,6 +135,7 @@ void Application::initialize(const std::string& config_path, InitMode mode) {
         // validates nothing (see src/account/billing/PayPalClient.hpp).
         Billing::initialize();
         register_default_health_checks_();
+        register_account_delete_hooks_();
 
         initialized = true;
         spdlog::info("=== Application Initialization Complete ===");
@@ -141,6 +144,16 @@ void Application::initialize(const std::string& config_path, InitMode mode) {
         shutdown();
         throw;
     }
+}
+
+void Application::register_account_delete_hooks_() {
+    // The fitness rows are keyed by the Xiaomi account id, so owner_id does not reach them.
+    Repositories::AccountDeletion::hooks()["fitness"] = [](auto& txn, const std::string& owner_id) {
+        const auto linked =
+            txn.exec_params("SELECT xiaomi_user_id FROM mi_accounts WHERE owner_id = $1::uuid", owner_id);
+        Repositories::FitnessData::delete_in(
+            txn, linked.empty() ? std::string() : linked[0][0].template as<std::string>(), owner_id);
+    };
 }
 
 void Application::validate_config(Config::AppConfig& cfg) {

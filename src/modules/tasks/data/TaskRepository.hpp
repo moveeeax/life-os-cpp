@@ -352,23 +352,14 @@ public:
     /// The zone names PostgreSQL knows, read once per process (the list only changes with a server upgrade).
     static bool is_timezone(const std::string& tz) { return Zones::is_zone(tz); }
 
-    /// Whether a money ledger row is the owner's (the table exists whether the module is on or not).
-    bool money_row_is_owners(const std::string& owner, const std::string& id) {
-        return Database::get().execute_read([&](auto& txn) {
-            return !txn.exec_params(
-                           "SELECT 1 FROM money_transactions WHERE owner_id = $1::uuid AND id = $2::uuid", owner, id)
-                        .empty();
-        });
-    }
-
     static constexpr const char* kColumns =
         "id, title, area, effort, to_char(due, 'YYYY-MM-DD') AS due, to_char(due_time, 'HH24:MI') AS due_time, "
         " next_step, note, status, "
         " " SQL_ISO_UTC("completed_at") " AS completed_at, "
         " source_kind, source_ref, external_id, goal_id, goal_section_id, trip_id, project_id, "
         " repeat, recur_next_id AS next_id, deal_id, "
-        " (SELECT d.title FROM practice_deals d WHERE d.id = task_items.deal_id) AS deal_title, "
-        " (SELECT g.title FROM goal_items g WHERE g.id = task_items.goal_id) AS goal_title, "
+        " NULL::text AS deal_title, "
+        " NULL::text AS goal_title, "
         " (SELECT p.name FROM projects p WHERE p.id = task_items.project_id) AS project_title, "
         " (SELECT p.kind FROM projects p WHERE p.id = task_items.project_id) AS project_kind, "
         " " SQL_ISO_UTC("created_at") " AS created_at, "

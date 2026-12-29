@@ -172,6 +172,7 @@ private:
     // that add their own modules can call Core::get().register_health_check
     // at any point after Core::initialize() returns.
     void register_default_health_checks_();
+    static void register_account_delete_hooks_();
 
     static void init_jobs_(Config::AppConfig& cfg);
 

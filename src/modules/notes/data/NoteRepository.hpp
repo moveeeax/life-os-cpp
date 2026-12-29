@@ -232,21 +232,19 @@ private:
         " " SQL_ISO_UTC("n.published_at") " AS published_at, "
         " " SQL_ISO_UTC("n.created_at") " AS created_at, "
         " " SQL_ISO_UTC("n.updated_at") " AS updated_at";
-    /// The project or course of a note, by name and kind, and its deal by title, as tasks carry theirs.
+    /// The links of a note. Their titles belong to other modules and are null.
     static constexpr const char* kLinks =
         " n.project_id, n.task_id, "
-        " (SELECT p.name FROM projects p WHERE p.id = n.project_id) AS project_title, "
-        " (SELECT p.kind FROM projects p WHERE p.id = n.project_id) AS project_kind, "
-        " n.deal_id, (SELECT d.title FROM practice_deals d WHERE d.id = n.deal_id) AS deal_title, ";
+        " NULL::text AS project_title, NULL::text AS project_kind, "
+        " n.deal_id, NULL::text AS deal_title, ";
     /// The day a note sorts by: its date when set, else the UTC day it was made (index notes_owner_day).
     static constexpr const char* kDayOrder =
         "COALESCE(n.date, (n.created_at AT TIME ZONE 'UTC')::date) DESC, n.created_at DESC";
     static constexpr const char* kListColumns =
         "n.id, n.slug, n.title, n.summary, n.status, n.topic, n.tags, n.date::text AS date, "
         " n.project_id, n.task_id, "
-        " (SELECT p.name FROM projects p WHERE p.id = n.project_id) AS project_title, "
-        " (SELECT p.kind FROM projects p WHERE p.id = n.project_id) AS project_kind, "
-        " n.deal_id, (SELECT d.title FROM practice_deals d WHERE d.id = n.deal_id) AS deal_title, "
+        " NULL::text AS project_title, NULL::text AS project_kind, "
+        " n.deal_id, NULL::text AS deal_title, "
         " " SQL_ISO_UTC("n.published_at") " AS published_at, "
         " " SQL_ISO_UTC("n.created_at") " AS created_at, "
         " " SQL_ISO_UTC("n.updated_at") " AS updated_at";

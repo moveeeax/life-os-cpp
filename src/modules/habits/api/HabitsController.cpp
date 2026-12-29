@@ -27,7 +27,7 @@
 #include "modules/habits/data/MoodRepository.hpp"
 #include "modules/habits/domain/Habits.hpp"
 #include "modules/habits/domain/Mood.hpp"
-#include "modules/tasks/data/TaskRepository.hpp"
+#include "platform/database/Zones.hpp"
 #include "platform/security/Auth.hpp"
 #include "platform/utils/ErrorResponse.hpp"
 #include "platform/utils/Modules.hpp"
@@ -60,7 +60,7 @@ const std::vector<std::string> kDirections = {"at_least", "at_most"};
 /// ?tz=, UTC by default; nullopt (answered) when not an IANA zone.
 std::optional<std::string> zone_of(const HttpRequestPtr& req, const HabitsController::Callback& callback) {
     const std::string tz = req->getParameter("tz").empty() ? "UTC" : req->getParameter("tz");
-    if (!Repositories::Tasks::TaskRepository::is_timezone(tz)) {
+    if (!Repositories::Zones::is_zone(tz)) {
         callback(ErrorResponse::bad_request("invalid_query", "tz must be an IANA zone like Asia/Almaty"));
         return std::nullopt;
     }

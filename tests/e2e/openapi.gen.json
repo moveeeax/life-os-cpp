@@ -1680,7 +1680,7 @@
        "string",
        "null"
       ],
-      "description": "The title of that deal"
+      "description": "Null until an interface between modules exists"
      },
      "published_at": {
       "type": [
@@ -1772,7 +1772,7 @@
        "null"
       ],
       "format": "uuid",
-      "description": "A deal of the caller's freelance (400 not_yours otherwise, or while freelance is off); null unlinks"
+      "description": "A deal id, stored as sent; null unlinks"
      }
     }
    },
@@ -1989,7 +1989,7 @@
      },
      "open_tasks": {
       "type": "integer",
-      "description": "Open tasks linked to the deal"
+      "description": "Always 0 until an interface between modules exists"
      },
      "received": {
       "type": "array",
@@ -2730,14 +2730,14 @@
        "string",
        "null"
       ],
-      "description": "The title of that deal"
+      "description": "Null until an interface between modules exists"
      },
      "goal_title": {
       "type": [
        "string",
        "null"
       ],
-      "description": "The title of the goal the task belongs to"
+      "description": "Null until an interface between modules exists"
      },
      "created_at": {
       "type": "string",
@@ -2838,7 +2838,8 @@
        "null"
       ],
       "format": "uuid",
-      "description": "A trip of the caller (packing)"
+      "description": "A trip id",
+      "stored as sent": null
      },
      "project_id": {
       "type": [
@@ -2959,7 +2960,8 @@
        "null"
       ],
       "format": "uuid",
-      "description": "A trip of the caller (packing)"
+      "description": "A trip id",
+      "stored as sent": null
      },
      "project_id": {
       "type": [
@@ -4809,34 +4811,6 @@
      "note": {
       "type": "string",
       "maxLength": 1000
-     }
-    }
-   },
-   "MedicalTask": {
-    "type": "object",
-    "required": [
-     "id",
-     "title",
-     "due",
-     "status"
-    ],
-    "properties": {
-     "id": {
-      "type": "string",
-      "format": "uuid"
-     },
-     "title": {
-      "type": "string"
-     },
-     "due": {
-      "type": [
-       "string",
-       "null"
-      ],
-      "format": "date"
-     },
-     "status": {
-      "type": "string"
      }
     }
    },
@@ -29765,102 +29739,6 @@
     }
    }
   },
-  "/api/v1/github/repos/{owner}/{name}/task": {
-   "parameters": [
-    {
-     "name": "owner",
-     "in": "path",
-     "required": true,
-     "schema": {
-      "type": "string"
-     }
-    },
-    {
-     "name": "name",
-     "in": "path",
-     "required": true,
-     "schema": {
-      "type": "string"
-     }
-    }
-   ],
-   "post": {
-    "summary": "Make a task from an attention item",
-    "description": "One task per repository and rule: the first call creates a task in Tasks (the title names the repository and the reason, the note carries the GitHub link) and answers created true; a later call answers the same task with created false, or a new one when that task was deleted. Refused for API keys. Needs the tasks module.",
-    "tags": [
-     "github"
-    ],
-    "security": [
-     {
-      "BearerAuth": []
-     }
-    ],
-    "requestBody": {
-     "required": true,
-     "content": {
-      "application/json": {
-       "schema": {
-        "type": "object",
-        "required": [
-         "rule"
-        ],
-        "properties": {
-         "rule": {
-          "$ref": "#/components/schemas/GithubRule"
-         }
-        }
-       }
-      }
-     }
-    },
-    "responses": {
-     "201": {
-      "description": "The task of this repository and rule",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "required": [
-          "data"
-         ],
-         "properties": {
-          "data": {
-           "type": "object",
-           "required": [
-            "task_id",
-            "created"
-           ],
-           "properties": {
-            "task_id": {
-             "type": "string",
-             "format": "uuid"
-            },
-            "created": {
-             "type": "boolean",
-             "description": "true when this call made it"
-            }
-           }
-          }
-         }
-        }
-       }
-      }
-     },
-     "400": {
-      "description": "Not a rule (invalid_rule), or the body is not an object (invalid_body)"
-     },
-     "401": {
-      "description": "Not authenticated, or an API key (key_not_allowed)"
-     },
-     "403": {
-      "description": "The principal is not a user account (no_user_account)"
-     },
-     "404": {
-      "description": "Unknown here (github_repo_not_found), not linked (github_not_linked), or a module disabled (github, tasks)"
-     }
-    }
-   }
-  },
   "/api/v1/telegram": {
    "get": {
     "summary": "The owner's Telegram link",
@@ -33675,151 +33553,6 @@
     }
    }
   },
-  "/api/v1/health/medical/visits/{id}/task": {
-   "parameters": [
-    {
-     "name": "id",
-     "in": "path",
-     "required": true,
-     "schema": {
-      "type": "string",
-      "format": "uuid"
-     }
-    }
-   ],
-   "post": {
-    "summary": "The task of the follow-up date",
-    "description": "The task linked to the follow-up date while it exists (200), else a new open task in area health due that day (201). 404 tasks while the tasks module is off.",
-    "tags": [
-     "medical"
-    ],
-    "security": [
-     {
-      "BearerAuth": []
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "The linked task",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "required": [
-          "data"
-         ],
-         "properties": {
-          "data": {
-           "type": "object",
-           "required": [
-            "visit",
-            "task",
-            "created"
-           ],
-           "properties": {
-            "visit": {
-             "$ref": "#/components/schemas/MedicalVisit"
-            },
-            "task": {
-             "$ref": "#/components/schemas/MedicalTask"
-            },
-            "created": {
-             "type": "boolean"
-            }
-           }
-          }
-         }
-        }
-       }
-      }
-     },
-     "201": {
-      "description": "A new task",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "required": [
-          "data"
-         ],
-         "properties": {
-          "data": {
-           "type": "object",
-           "required": [
-            "visit",
-            "task",
-            "created"
-           ],
-           "properties": {
-            "visit": {
-             "$ref": "#/components/schemas/MedicalVisit"
-            },
-            "task": {
-             "$ref": "#/components/schemas/MedicalTask"
-            },
-            "created": {
-             "type": "boolean"
-            }
-           }
-          }
-         }
-        }
-       }
-      }
-     },
-     "400": {
-      "description": "Validation failed",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "401": {
-      "description": "Not authenticated",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "The principal is not a user account (no_user_account)",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "404": {
-      "description": "Not found, or the medical or tasks module is off",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "409": {
-      "description": "The visit has no follow-up date (no_date)",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
   "/api/v1/health/medical/records": {
    "get": {
     "summary": "The records, the newest first, with the count of their files",
@@ -34630,151 +34363,6 @@
     }
    }
   },
-  "/api/v1/health/medical/medications/{id}/task": {
-   "parameters": [
-    {
-     "name": "id",
-     "in": "path",
-     "required": true,
-     "schema": {
-      "type": "string",
-      "format": "uuid"
-     }
-    }
-   ],
-   "post": {
-    "summary": "The task of the end date",
-    "description": "The task linked to the end date while it exists (200), else a new open task in area health due that day (201). 404 tasks while the tasks module is off.",
-    "tags": [
-     "medical"
-    ],
-    "security": [
-     {
-      "BearerAuth": []
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "The linked task",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "required": [
-          "data"
-         ],
-         "properties": {
-          "data": {
-           "type": "object",
-           "required": [
-            "medication",
-            "task",
-            "created"
-           ],
-           "properties": {
-            "medication": {
-             "$ref": "#/components/schemas/MedicalMedication"
-            },
-            "task": {
-             "$ref": "#/components/schemas/MedicalTask"
-            },
-            "created": {
-             "type": "boolean"
-            }
-           }
-          }
-         }
-        }
-       }
-      }
-     },
-     "201": {
-      "description": "A new task",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "required": [
-          "data"
-         ],
-         "properties": {
-          "data": {
-           "type": "object",
-           "required": [
-            "medication",
-            "task",
-            "created"
-           ],
-           "properties": {
-            "medication": {
-             "$ref": "#/components/schemas/MedicalMedication"
-            },
-            "task": {
-             "$ref": "#/components/schemas/MedicalTask"
-            },
-            "created": {
-             "type": "boolean"
-            }
-           }
-          }
-         }
-        }
-       }
-      }
-     },
-     "400": {
-      "description": "Validation failed",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "401": {
-      "description": "Not authenticated",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "The principal is not a user account (no_user_account)",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "404": {
-      "description": "Not found, or the medical or tasks module is off",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "409": {
-      "description": "The medication has no end date (no_date)",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
   "/api/v1/files": {
    "get": {
     "summary": "The ready files of a medical record or a travel document, oldest first",
@@ -35270,7 +34858,7 @@
   },
   "/api/v1/travel/trips": {
    "get": {
-    "summary": "Trips with packing and spends, the latest first",
+    "summary": "Trips, the latest first",
     "tags": [
      "travel"
     ],
@@ -35478,7 +35066,7 @@
     }
    ],
    "get": {
-    "summary": "A trip with its plan, packing and spends",
+    "summary": "A trip with its plan",
     "tags": [
      "travel"
     ],
@@ -36475,213 +36063,6 @@
     }
    }
   },
-  "/api/v1/travel/trips/{id}/candidate-spends": {
-   "parameters": [
-    {
-     "name": "id",
-     "in": "path",
-     "required": true,
-     "schema": {
-      "type": "string",
-      "format": "uuid"
-     }
-    }
-   ],
-   "get": {
-    "summary": "Posted spends of the trip dates that belong to no other trip",
-    "tags": [
-     "travel"
-    ],
-    "security": [
-     {
-      "BearerAuth": []
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "OK",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "required": [
-          "data"
-         ],
-         "properties": {
-          "data": {
-           "type": "array",
-           "items": {
-            "$ref": "#/components/schemas/TravelSpend"
-           }
-          }
-         }
-        }
-       }
-      }
-     },
-     "400": {
-      "description": "Invalid input",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "401": {
-      "description": "Not authenticated",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "The principal is not a user account (no_user_account)",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "404": {
-      "description": "Not found, or the travel module is off",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
-  "/api/v1/travel/trips/{id}/spends": {
-   "parameters": [
-    {
-     "name": "id",
-     "in": "path",
-     "required": true,
-     "schema": {
-      "type": "string",
-      "format": "uuid"
-     }
-    }
-   ],
-   "post": {
-    "summary": "Link or unlink posted spends",
-    "tags": [
-     "travel"
-    ],
-    "security": [
-     {
-      "BearerAuth": []
-     }
-    ],
-    "requestBody": {
-     "required": true,
-     "content": {
-      "application/json": {
-       "schema": {
-        "type": "object",
-        "properties": {
-         "link": {
-          "type": "array",
-          "items": {
-           "type": "string",
-           "format": "uuid"
-          },
-          "maxItems": 500
-         },
-         "unlink": {
-          "type": "array",
-          "items": {
-           "type": "string",
-           "format": "uuid"
-          },
-          "maxItems": 500
-         }
-        }
-       }
-      }
-     }
-    },
-    "responses": {
-     "200": {
-      "description": "OK",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "required": [
-          "data"
-         ],
-         "properties": {
-          "data": {
-           "type": "object",
-           "required": [
-            "changed"
-           ],
-           "properties": {
-            "changed": {
-             "type": "integer"
-            }
-           }
-          }
-         }
-        }
-       }
-      }
-     },
-     "400": {
-      "description": "Invalid input",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "401": {
-      "description": "Not authenticated",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "The principal is not a user account (no_user_account)",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "404": {
-      "description": "Not found, or the travel module is off",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
   "/api/v1/habits": {
    "get": {
     "summary": "The habits, in their order",
@@ -37457,7 +36838,7 @@
  "x-generated": {
   "by": "scripts/gen-openapi-json.sh",
   "source": "docs/openapi.yaml",
-  "source_bytes": 567437,
-  "source_fnv1a64": "ae64c74f45a02d29"
+  "source_bytes": 557281,
+  "source_fnv1a64": "cc184fa0753751b2"
  }
 }

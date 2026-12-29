@@ -3,8 +3,7 @@
  * @brief The freelance module under /api/v1/freelance: clients, deals with
  *        stages, incomes and expenses in their own currencies, the months
  *        with totals per currency (two currencies never added together), the
- *        owner scope, the 404 while the module is off, and a task linked to
- *        a deal as its next step; every amount in the currency's major units.
+ *        owner scope, the 404 while the module is off, and every amount in the currency's major units.
  */
 
 #include <string>
@@ -19,7 +18,6 @@
 
 #include "account/model/Role.hpp"
 #include "modules/freelance/api/FreelanceController.hpp"
-#include "modules/tasks/api/TasksController.hpp"
 #include "platform/database/Database.hpp"
 #include "test_helpers.hpp"
 
@@ -45,7 +43,6 @@ void clean_and_seed_users() {
     Database::get().execute_write([](auto& txn) {
         for (const char* id : {kAnna, kBoris}) {
             const std::string o = id;
-            txn.exec_params("DELETE FROM task_items WHERE owner_id = $1::uuid", o);
             txn.exec_params("DELETE FROM practice_entries WHERE owner_id = $1::uuid", o);
             txn.exec_params("DELETE FROM practice_deals WHERE owner_id = $1::uuid", o);
             txn.exec_params("DELETE FROM practice_clients WHERE owner_id = $1::uuid", o);
@@ -63,13 +60,9 @@ void clean_and_seed_users() {
 class FreelanceApiTest : public TestHelpers::CoreBackedTest {
 protected:
     Api::FreelanceController c;
-    Api::TasksController tasks;
 
     std::string config_file_name() const override { return "freelance_api_test_config.json"; }
-    void config_overrides(nlohmann::json& cfg) override {
-        cfg["freelance"]["enabled"] = true;
-        cfg["tasks"]["enabled"] = true;
-    }
+    void config_overrides(nlohmann::json& cfg) override { cfg["freelance"]["enabled"] = true; }
 
     void SetUp() override {
         TestHelpers::CoreBackedTest::SetUp();
@@ -397,38 +390,6 @@ TEST_F(FreelanceApiTest, MonthsTotalPerCurrencyNeverAcross) {
     auto none = call(
         kBoris, Get, json::object(), [&](auto req, auto cb) { c.listMonths(req, std::move(cb)); }, {{"year", "2026"}});
     EXPECT_EQ(body_of(none)["data"].size(), 0U) << "owner scope";
-}
-
-TEST_F(FreelanceApiTest, ATaskIsANextStepOfADeal) {
-    const auto site = deal(kAnna, client(kAnna));
-    const auto theirs = deal(kBoris, client(kBoris));
-    const auto add_task = [&](const char* who, const json& body) {
-        return call(who, Post, body, [&](auto req, auto cb) { tasks.createItem(req, std::move(cb)); });
-    };
-    auto t = add_task(kAnna, json{{"title", "Send the estimate"}, {"area", "projects"}, {"deal_id", site}});
-    ASSERT_EQ(t->statusCode(), k201Created) << std::string(t->body());
-    TestHelpers::expect_matches_schema(t, "POST", "/api/v1/tasks/items");
-    EXPECT_EQ(body_of(t)["data"]["deal_id"], site);
-    EXPECT_EQ(body_of(t)["data"]["deal_title"], "Landing page");
-    EXPECT_EQ(add_task(kAnna, json{{"title", "x"}, {"area", "projects"}, {"deal_id", theirs}})->statusCode(),
-              k400BadRequest)
-        << "a deal of someone else";
-    add_task(kAnna, json{{"title", "Unrelated"}, {"area", "projects"}});
-
-    EXPECT_EQ(deal_row(kAnna, site)["open_tasks"], 1);
-    auto steps = call(
-        kAnna, Get, json::object(), [&](auto req, auto cb) { tasks.listItems(req, std::move(cb)); }, {{"deal", site}});
-    ASSERT_EQ(steps->statusCode(), k200OK) << std::string(steps->body());
-    EXPECT_EQ(body_of(steps)["data"].size(), 1U);
-
-    const std::string task_id = body_of(t)["data"]["id"];
-    EXPECT_EQ(call(kAnna, Delete, json::object(), [&](auto req, auto cb) { c.deleteDeal(req, std::move(cb), site); })
-                  ->statusCode(),
-              k204NoContent);
-    auto left =
-        call(kAnna, Get, json::object(), [&](auto req, auto cb) { tasks.getItem(req, std::move(cb), task_id); });
-    ASSERT_EQ(left->statusCode(), k200OK);
-    EXPECT_TRUE(body_of(left)["data"]["deal_id"].is_null()) << "the task stays, unlinked";
 }
 
 // Every freelance amount is in the currency's major units: 1500.50 RUB goes in and comes back as 1500.5,

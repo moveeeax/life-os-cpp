@@ -1,11 +1,9 @@
 /**
  * @file test_travel_api.cpp
  * @brief /api/v1/travel: the module switch, the owner scope on every kind of
- *        id, the two rule templates, counters over seeded crossings, a trip's
- *        spends in one currency (partial without a rate), a deleted trip
- *        leaving its tasks and spends, tasks taking a trip, a trip's purpose
- *        and booked cost, the end date of a stay, and a trip's contacts and
- *        moments.
+ *        id, the two rule templates, counters over seeded crossings, the empty
+ *        packing and spends of a trip, a trip's purpose and booked cost, the
+ *        end date of a stay, and a trip's contacts and moments.
  */
 
 #include <string>
@@ -19,7 +17,6 @@
 #include <nlohmann/json.hpp>
 
 #include "account/model/Role.hpp"
-#include "modules/tasks/api/TasksController.hpp"
 #include "modules/travel/api/TravelController.hpp"
 #include "platform/database/Database.hpp"
 #include "test_helpers.hpp"
@@ -44,21 +41,15 @@ using TestHelpers::body_of;
 class TravelApiTest : public TestHelpers::CoreBackedTest {
 protected:
     Api::TravelController c;
-    Api::TasksController tasks;
 
     std::string config_file_name() const override { return "travel_api_test_config.json"; }
-    void config_overrides(nlohmann::json& cfg) override {
-        cfg["travel"]["enabled"] = true;
-        cfg["tasks"]["enabled"] = true;
-        cfg["money"]["enabled"] = true;
-    }
+    void config_overrides(nlohmann::json& cfg) override { cfg["travel"]["enabled"] = true; }
 
     void SetUp() override {
         TestHelpers::CoreBackedTest::SetUp();
         if (::testing::Test::IsSkipped())
             return;
         Database::get().execute_write([](auto& txn) {
-            // DELETE, not TRUNCATE: task_items and money_transactions reference travel_trips.
             for (const char* table : {"travel_trip_items",
                                       "travel_trip_contacts",
                                       "travel_trip_moments",
@@ -68,14 +59,6 @@ protected:
                                       "travel_settings",
                                       "travel_documents"}) {
                 txn.exec(std::string("DELETE FROM ") + table);
-            }
-            for (const char* id : {kAnna, kBoris}) {
-                const std::string o = id;
-                txn.exec_params("DELETE FROM task_items WHERE owner_id = $1::uuid", o);
-                txn.exec_params("DELETE FROM money_transactions WHERE owner_id = $1::uuid", o);
-                txn.exec_params("DELETE FROM money_accounts WHERE owner_id = $1::uuid", o);
-                txn.exec_params("DELETE FROM money_categories WHERE owner_id = $1::uuid", o);
-                txn.exec_params("DELETE FROM money_currencies WHERE owner_id = $1::uuid", o);
             }
             return true;
         });
@@ -104,27 +87,6 @@ protected:
         EXPECT_EQ(r->statusCode(), k201Created) << std::string(r->body());
         TestHelpers::expect_2xx_matches_schema(r, "POST", "/api/v1/travel/trips");
         return body_of(r)["data"];
-    }
-
-    static std::string spend(const char* owner, const char* date, const char* currency, double amount) {
-        return Database::get().execute_write([&](auto& txn) {
-            const std::string o = owner;
-            txn.exec_params(
-                "INSERT INTO money_currencies (owner_id, code) VALUES ($1::uuid, $2) ON CONFLICT DO NOTHING",
-                o,
-                std::string(currency));
-            auto r = txn.exec_params(
-                "WITH a AS (INSERT INTO money_accounts (owner_id, name, currency) VALUES ($1::uuid, 'Card', $3) "
-                " RETURNING id), cat AS (INSERT INTO money_categories (owner_id, name) VALUES ($1::uuid, 'Food') "
-                " RETURNING id) "
-                "INSERT INTO money_transactions (owner_id, type, date, account_id, category_id, amount, name) "
-                "SELECT $1::uuid, 'expense', $2::date, a.id, cat.id, $4, 'Lunch' FROM a, cat RETURNING id::text",
-                o,
-                std::string(date),
-                std::string(currency),
-                amount);
-            return r[0][0].template as<std::string>();
-        });
     }
 };
 
@@ -168,9 +130,6 @@ TEST_F(TravelApiTest, AnotherOwnersIdsAreNotFound) {
                    Post,
                    json{{"kind", "note"}, {"date", "2026-11-02"}, {"title", "x"}},
                    [&](auto req, auto cb) { c.addItem(req, std::move(cb), trip); })
-                  ->statusCode(),
-              k404NotFound);
-    EXPECT_EQ(call(kBoris, Get, json::object(), [&](auto req, auto cb) { c.candidateSpends(req, std::move(cb), trip); })
                   ->statusCode(),
               k404NotFound);
     auto list = call(kBoris, Get, json::object(), [&](auto req, auto cb) { c.listTrips(req, std::move(cb)); });
@@ -388,71 +347,19 @@ TEST_F(TravelApiTest, ARuleIsChecked) {
     EXPECT_EQ(body_of(year)["data"]["window_kind"], "calendar_year");
 }
 
-TEST_F(TravelApiTest, SpendsInOneCurrencyArePartialWithoutARate) {
+TEST_F(TravelApiTest, ATripsPackingAndSpendsAreEmpty) {
     const auto trip = created_trip(kAnna)["id"].get<std::string>();
-    const auto usd = spend(kAnna, "2026-11-03", "USD", 40);
-    const auto xyz = spend(kAnna, "2026-11-04", "XYZ", 1000);
-    auto candidates =
-        call(kAnna, Get, json::object(), [&](auto req, auto cb) { c.candidateSpends(req, std::move(cb), trip); });
-    TestHelpers::expect_2xx_matches_schema(candidates, "GET", "/api/v1/travel/trips/{id}/candidate-spends");
-    EXPECT_EQ(body_of(candidates)["data"].size(), 2U);
-    auto linked = call(
-        kAnna, Post, json{{"link", {usd, xyz}}}, [&](auto req, auto cb) { c.linkSpends(req, std::move(cb), trip); });
-    TestHelpers::expect_2xx_matches_schema(linked, "POST", "/api/v1/travel/trips/{id}/spends");
-    EXPECT_EQ(body_of(linked)["data"]["changed"], 2);
-    auto r = call(kAnna, Get, json::object(), [&](auto req, auto cb) { c.getTrip(req, std::move(cb), trip); });
+    auto r = call(kAnna,
+                  Get,
+                  json::object(),
+                  [&](auto req, auto cb) { c.getTrip(req, std::move(cb), trip); },
+                  {{"currency", "THB"}});
     TestHelpers::expect_2xx_matches_schema(r, "GET", "/api/v1/travel/trips/{id}");
-    const auto spends = body_of(r)["data"]["spends"];
-    EXPECT_EQ(spends["by_currency"].size(), 2U);
-    EXPECT_DOUBLE_EQ(spends["total"]["amount"].get<double>(), 40.0) << "USD counts, XYZ has no rate";
-    EXPECT_TRUE(spends["total"]["partial"].get<bool>());
-    EXPECT_TRUE(spends["total"]["rate_date"].is_null()) << "USD into USD uses no rate";
-}
-
-TEST_F(TravelApiTest, ADeletedTripLeavesItsTasksAndSpends) {
-    const auto trip = created_trip(kAnna)["id"].get<std::string>();
-    auto task =
-        call(kAnna, Post, json{{"title", "Adapter"}, {"area", "travel"}, {"trip_id", trip}}, [&](auto req, auto cb) {
-            tasks.createItem(req, std::move(cb));
-        });
-    ASSERT_EQ(task->statusCode(), k201Created) << std::string(task->body());
-    EXPECT_EQ(body_of(task)["data"]["trip_id"], trip);
-    const auto s = spend(kAnna, "2026-11-03", "USD", 10);
-    call(kAnna, Post, json{{"link", {s}}}, [&](auto req, auto cb) { c.linkSpends(req, std::move(cb), trip); });
-    auto view = call(kAnna, Get, json::object(), [&](auto req, auto cb) { c.getTrip(req, std::move(cb), trip); });
-    EXPECT_EQ(body_of(view)["data"]["packing"]["total"], 1);
-    EXPECT_EQ(call(kAnna, Delete, json::object(), [&](auto req, auto cb) { c.deleteTrip(req, std::move(cb), trip); })
-                  ->statusCode(),
-              k204NoContent);
-    const auto left = Database::get().execute_read([&](auto& txn) {
-        auto r = txn.exec_params(
-            "SELECT (SELECT count(*) FROM task_items WHERE owner_id = $1::uuid AND trip_id IS NULL), "
-            " (SELECT count(*) FROM money_transactions WHERE owner_id = $1::uuid AND trip_id IS NULL)",
-            std::string(kAnna));
-        return std::pair<long, long>{r[0][0].template as<long>(), r[0][1].template as<long>()};
-    });
-    EXPECT_EQ(left, (std::pair<long, long>{1, 1}));
-}
-
-TEST_F(TravelApiTest, ATaskTakesOnlyTheCallersTrip) {
-    const auto trip = created_trip(kAnna)["id"].get<std::string>();
-    auto theirs =
-        call(kBoris, Post, json{{"title", "Adapter"}, {"area", "travel"}, {"trip_id", trip}}, [&](auto req, auto cb) {
-            tasks.createItem(req, std::move(cb));
-        });
-    EXPECT_EQ(theirs->statusCode(), k400BadRequest);
-    call(kAnna, Post, json{{"title", "Adapter"}, {"area", "travel"}, {"trip_id", trip}}, [&](auto req, auto cb) {
-        tasks.createItem(req, std::move(cb));
-    });
-    call(kAnna, Post, json{{"title", "Other"}, {"area", "travel"}}, [&](auto req, auto cb) {
-        tasks.createItem(req, std::move(cb));
-    });
-    auto req = TestHelpers::authed_json(principal(kAnna), json::object(), Get);
-    req->setParameter("trip", trip);
-    HttpResponsePtr r;
-    tasks.listItems(req, [&](const HttpResponsePtr& x) { r = x; });
-    ASSERT_TRUE(r);
-    EXPECT_EQ(body_of(r)["data"].size(), 1U) << "the trip's packing only";
+    const auto data = body_of(r)["data"];
+    EXPECT_EQ(data["packing"], (json{{"done", 0}, {"total", 0}}));
+    EXPECT_EQ(data["spends"]["count"], 0);
+    EXPECT_EQ(data["spends"]["total"]["currency"], "THB");
+    EXPECT_EQ(data["spend_rows"], json::array());
 }
 
 TEST_F(TravelApiTest, ATripHasAPurposeAndABookedCost) {

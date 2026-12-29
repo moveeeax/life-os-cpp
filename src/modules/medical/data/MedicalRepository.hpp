@@ -3,9 +3,9 @@
  * @brief The family medical archive (migration 051): people, doctors and
  *        clinics, visits, records and medications. Every query names the
  *        owner, and a reference to a person, a doctor or a visit must be the
- *        owner's too: a foreign id reads as unknown, never as a link. A visit
- *        with a follow-up date and a medication with an end date can open a
- *        task through TaskRepository, in the same transaction that links it.
+ *        owner's too: a foreign id reads as unknown, never as a link.
+ *        follow_up_task_id and end_task_id keep the stored ids of tasks once
+ *        opened from a date (docs/REFACTORING.md §5).
  */
 
 #pragma once
@@ -17,12 +17,10 @@
 
 #include <nlohmann/json.hpp>
 
-#include "modules/tasks/data/TaskRepository.hpp"
 #include "platform/database/Database.hpp"
 #include "platform/database/JsonRows.hpp"
 #include "platform/database/RepoErrors.hpp"
 #include "platform/database/SqlErrors.hpp"
-#include "platform/utils/Utf8.hpp"
 
 namespace Repositories::Medical {
 
@@ -47,11 +45,6 @@ struct PersonInUse : ConflictError {
         : ConflictError("person_in_use", "the person still has visits, records or medications; delete those first") {}
 };
 
-/// The visit has no follow-up date, or the medication no end date, to put a task on.
-struct NoDate : ConflictError {
-    explicit NoDate(const char* what) : ConflictError("no_date", std::string(what) + " has no date to put a task on") {}
-};
-
 namespace detail {
 
 using Repositories::detail::translate_sql;
@@ -71,37 +64,6 @@ using Repositories::JsonRows::one;
 template <typename Txn>
 bool owns(Txn& txn, const char* table, const std::string& owner, const std::optional<std::string>& id) {
     return Repositories::JsonRows::owns_in(txn, table, owner, id);
-}
-
-/// A task title of at most 200 characters (task_items' CHECK).
-inline std::string task_title(const std::string& text) {
-    return Utils::Utf8::cut(text, 200);
-}
-
-/// The task, when its id is set and the task is still there.
-template <typename Txn>
-std::optional<nlohmann::json> existing_task(Txn& txn, const std::string& owner, const nlohmann::json& id) {
-    if (!id.is_string()) {
-        return std::nullopt;
-    }
-    return one(txn,
-               "SELECT id::text AS id, title, to_char(due, 'YYYY-MM-DD') AS due, status FROM task_items "
-               " WHERE owner_id = $1::uuid AND id = $2::uuid",
-               owner,
-               id.get<std::string>());
-}
-
-/// Creates the task of a date and answers it the way existing_task does.
-template <typename Txn>
-nlohmann::json new_task(
-    Txn& txn, const std::string& owner, const std::string& title, const std::string& due, const std::string& note) {
-    Repositories::Tasks::TaskRepository::Input in;
-    in.title = task_title(title);
-    in.area = "health";
-    in.due = due;
-    in.note = Utils::Utf8::cut(note, 2000);
-    const std::string id = Repositories::Tasks::TaskRepository::create_in(txn, owner, in);
-    return *existing_task(txn, owner, nlohmann::json(id));
 }
 
 }  // namespace detail
@@ -387,58 +349,6 @@ public:
         });
     }
 
-    struct TaskAnswer {
-        nlohmann::json visit;
-        nlohmann::json task;
-        bool created = false;
-    };
-
-    /// The task of the follow-up date: the linked one while it exists, else a new open
-    /// task in area health due that day. @throws NotFound, NoDate.
-    TaskAnswer follow_up_task(const std::string& owner, const std::string& id) {
-        return detail::translate_sql(
-            [&] {
-                return Database::get().execute_write([&](auto& txn) {
-                    std::optional<nlohmann::json> row =
-                        detail::one(txn,
-                                    "SELECT v.id::text AS id, v.reason, to_char(v.date, 'YYYY-MM-DD') AS date, "
-                                    " to_char(v.follow_up, 'YYYY-MM-DD') AS follow_up, "
-                                    " v.follow_up_task_id::text AS task_id, p.name AS person "
-                                    " FROM medical_visits v JOIN medical_people p ON p.id = v.person_id "
-                                    " WHERE v.owner_id = $1::uuid AND v.id = $2::uuid FOR UPDATE OF v",
-                                    owner,
-                                    id);
-                    if (!row) {
-                        throw NotFound("visit");
-                    }
-                    if (!(*row)["follow_up"].is_string()) {
-                        throw NoDate("the visit");
-                    }
-                    TaskAnswer out;
-                    if (auto task = detail::existing_task(txn, owner, (*row)["task_id"])) {
-                        out.task = *task;
-                    } else {
-                        out.task = detail::new_task(
-                            txn,
-                            owner,
-                            (*row)["person"].get<std::string>() + ": follow-up, " + (*row)["reason"].get<std::string>(),
-                            (*row)["follow_up"].get<std::string>(),
-                            "From the visit of " + (*row)["date"].get<std::string>() + ".");
-                        txn.exec_params(
-                            "UPDATE medical_visits SET follow_up_task_id = $3::uuid WHERE owner_id = $1::uuid "
-                            " AND id = $2::uuid",
-                            owner,
-                            id,
-                            out.task["id"].get<std::string>());
-                        out.created = true;
-                    }
-                    out.visit = *find_in(txn, owner, id);
-                    return out;
-                });
-            },
-            &detail::translate);
-    }
-
 private:
     static constexpr const char* kColumns =
         "v.id::text AS id, v.person_id::text AS person_id, p.name AS person_name, v.provider_id::text AS provider_id, "
@@ -687,57 +597,6 @@ public:
                 throw NotFound("medication");
             }
         });
-    }
-
-    struct TaskAnswer {
-        nlohmann::json medication;
-        nlohmann::json task;
-        bool created = false;
-    };
-
-    /// The task of the end date (a refill or a check before the course runs out): the linked
-    /// one while it exists, else a new open task in area health due that day. @throws NotFound, NoDate.
-    TaskAnswer end_task(const std::string& owner, const std::string& id) {
-        return detail::translate_sql(
-            [&] {
-                return Database::get().execute_write([&](auto& txn) {
-                    std::optional<nlohmann::json> row =
-                        detail::one(txn,
-                                    "SELECT m.id::text AS id, m.name, to_char(m.end_date, 'YYYY-MM-DD') AS end_date, "
-                                    " m.end_task_id::text AS task_id, p.name AS person "
-                                    " FROM medical_medications m JOIN medical_people p ON p.id = m.person_id "
-                                    " WHERE m.owner_id = $1::uuid AND m.id = $2::uuid FOR UPDATE OF m",
-                                    owner,
-                                    id);
-                    if (!row) {
-                        throw NotFound("medication");
-                    }
-                    if (!(*row)["end_date"].is_string()) {
-                        throw NoDate("the medication");
-                    }
-                    TaskAnswer out;
-                    if (auto task = detail::existing_task(txn, owner, (*row)["task_id"])) {
-                        out.task = *task;
-                    } else {
-                        out.task = detail::new_task(
-                            txn,
-                            owner,
-                            (*row)["person"].get<std::string>() + ": " + (*row)["name"].get<std::string>() + " ends",
-                            (*row)["end_date"].get<std::string>(),
-                            "The course ends this day: a refill, a check-up, or nothing.");
-                        txn.exec_params(
-                            "UPDATE medical_medications SET end_task_id = $3::uuid WHERE owner_id = $1::uuid "
-                            " AND id = $2::uuid",
-                            owner,
-                            id,
-                            out.task["id"].get<std::string>());
-                        out.created = true;
-                    }
-                    out.medication = *find_in(txn, owner, id);
-                    return out;
-                });
-            },
-            &detail::translate);
     }
 
 private:

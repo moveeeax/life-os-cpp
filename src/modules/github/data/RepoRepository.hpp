@@ -3,7 +3,8 @@
  * @brief github_repos (migration 079): the repositories of a user as the last
  *        sync saw them, keyed by GitHub's node id, with the facts the
  *        attention rules read (modules/github/domain/Rules.hpp), their verdict (attention)
- *        and the tasks made from it (task_ids, rule -> task id).
+ *        and the stored ids of tasks once made from it
+ *        (task_ids, rule -> task id; kept, no longer written).
  *
  *        A row of the API (GithubRepo of docs/openapi.yaml): full_name, owner,
  *        name, visibility, fork, archived, description, topics, license,
@@ -210,52 +211,6 @@ public:
                           full_name,
                           attention.dump())
                        .affected_rows() > 0;
-        });
-    }
-
-    /// The task made from @p rule of this repository, if any ("Make a task" opens it on a second tap).
-    std::optional<std::string> task_of(const std::string& owner,
-                                       const std::string& full_name,
-                                       const std::string& rule) {
-        return Database::get().execute_read([&](auto& txn) -> std::optional<std::string> {
-            auto r = txn.exec_params(
-                "SELECT task_ids ->> $3 FROM github_repos WHERE owner_id = $1::uuid AND full_name = $2 ORDER BY "
-                "synced_at DESC LIMIT 1",
-                owner,
-                full_name,
-                rule);
-            if (r.empty() || r[0][0].is_null()) {
-                return std::nullopt;
-            }
-            return r[0][0].template as<std::string>();
-        });
-    }
-
-    /// Remembers the task made from @p rule; false when the repository is unknown.
-    bool set_task(const std::string& owner,
-                  const std::string& full_name,
-                  const std::string& rule,
-                  const std::string& task_id) {
-        return Database::get().execute_write([&](auto& txn) {
-            return txn.exec_params(
-                          "UPDATE github_repos SET task_ids = task_ids || jsonb_build_object($3::text, $4::text) WHERE "
-                          "owner_id = $1::uuid AND full_name = $2",
-                          owner,
-                          full_name,
-                          rule,
-                          task_id)
-                       .affected_rows() > 0;
-        });
-    }
-
-    /// Forgets the task of @p rule (it was deleted; the next tap makes a new one).
-    void clear_task(const std::string& owner, const std::string& full_name, const std::string& rule) {
-        Database::get().execute_write([&](auto& txn) {
-            txn.exec_params(
-                "UPDATE github_repos SET task_ids = task_ids - $3::text WHERE owner_id = $1::uuid AND full_name = $2",
-                owner,
-                full_name,
-                rule);
         });
     }
 

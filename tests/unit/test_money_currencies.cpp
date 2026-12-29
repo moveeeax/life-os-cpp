@@ -5,10 +5,10 @@
 
 #include <gtest/gtest.h>
 
-#include "modules/money/domain/Currencies.hpp"
+#include "platform/utils/Currencies.hpp"
 
-using Money::Currencies::fits;
-using Money::Currencies::known;
+using Utils::Currencies::fits;
+using Utils::Currencies::known;
 
 TEST(MoneyCurrencies, KnownCodesCarryTheirSmallestUnit) {
     ASSERT_TRUE(known("BTC").has_value());
@@ -19,7 +19,7 @@ TEST(MoneyCurrencies, KnownCodesCarryTheirSmallestUnit) {
     EXPECT_EQ(known("VND")->decimals, 0);
     EXPECT_EQ(known("KWD")->decimals, 3);
     EXPECT_FALSE(known("XAU").has_value());
-    for (const auto& m : Money::Currencies::kKnown) {
+    for (const auto& m : Utils::Currencies::kKnown) {
         EXPECT_GE(m.decimals, 0) << m.code;
         EXPECT_LE(m.decimals, 8) << m.code << ": the columns hold eight decimals";
         EXPECT_FALSE(m.unit.empty()) << m.code;

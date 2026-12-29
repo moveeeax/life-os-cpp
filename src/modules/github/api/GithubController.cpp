@@ -1,7 +1,7 @@
 /**
  * @file GithubController.cpp
  * @brief Body for src/modules/github/api/GithubController.hpp: the OAuth link, the sync
- *        request, the repository lists, mutes and tasks of the GitHub
+ *        request, the repository lists and mutes of the GitHub
  *        section (docs/openapi.yaml, tag github).
  */
 
@@ -31,8 +31,6 @@
 #include "modules/github/domain/Client.hpp"
 #include "modules/github/domain/Rules.hpp"
 #include "modules/github/domain/Settings.hpp"
-#include "modules/tasks/data/TaskRepository.hpp"
-#include "modules/tasks/domain/Fields.hpp"
 #include "platform/cache/Cache.hpp"
 #include "platform/jobs/Jobs.hpp"
 #include "platform/net/Http.hpp"
@@ -202,7 +200,7 @@ void GithubController::disconnect(const HttpRequestPtr& req, Callback&& callback
     }
 }
 
-// ── repositories, mutes and tasks ───────────────────────────────────────────
+// ── repositories and mutes ────────────────────────────────────────────────────
 
 namespace {
 
@@ -244,33 +242,6 @@ void answer_row(const std::string& user,
         return;
     }
     callback(Response::ok(json{{"data", *row}}));
-}
-
-/// What the task of @p rule is about: the verdict's detail when the rule is in it, else the rule's own words.
-std::string task_reason(const json& row, const std::string& rule) {
-    if (row.contains("attention") && row["attention"].is_array()) {
-        for (const auto& item : row["attention"]) {
-            if (item.value("rule", "") == rule && item.contains("detail") && item["detail"].is_string()) {
-                return item["detail"].get<std::string>();
-            }
-        }
-    }
-    if (rule == ::Github::kRuleChecks) {
-        return "failing checks";
-    }
-    if (rule == ::Github::kRuleAlerts) {
-        return "Dependabot alerts";
-    }
-    if (rule == ::Github::kRulePrs) {
-        return "open pull requests";
-    }
-    if (rule == ::Github::kRuleIssues) {
-        return "open issues";
-    }
-    if (rule == ::Github::kRuleHygiene) {
-        return "description, license or README";
-    }
-    return "archive it?";
 }
 
 }  // namespace
@@ -406,57 +377,6 @@ void GithubController::unmute(const HttpRequestPtr& req,
         GithubRepos::MuteRepository().remove(user, full_name, rule);
         recompute_attention(user, full_name);
         answer_row(user, full_name, callback);
-    });
-}
-
-void GithubController::makeTask(const HttpRequestPtr& req,
-                                Callback&& callback,
-                                const std::string& owner,
-                                const std::string& name) {
-    API_MODULE_USER_GUARD(Core::github_enabled(), "github", req, callback, user);
-    API_REFUSE_API_KEY(req, callback);
-    API_REQUIRE_MODULE(Core::tasks_enabled(), "tasks", callback);
-    json body;
-    if (!parse_object(req, body, callback)) {
-        return;
-    }
-    const std::string rule = body.contains("rule") && body["rule"].is_string() ? body["rule"].get<std::string>() : "";
-    if (!::Github::is_rule(rule)) {
-        callback(ErrorResponse::bad_request("invalid_rule", "rule is checks, alerts, prs, issues, hygiene or stale"));
-        return;
-    }
-    const std::string full_name = owner + "/" + name;
-    with_repo_errors(callback, "github.makeTask", [&] {
-        if (!require_link(user, callback)) {
-            return;
-        }
-        GithubRepos::RepoRepository repos;
-        const auto row = repos.one(user, full_name);
-        if (!row) {
-            callback(ErrorResponse::not_found("github_repo_not_found"));
-            return;
-        }
-        Repositories::Tasks::TaskRepository tasks;
-        // One task per repository and rule: the one made before, while it is still open.
-        if (const auto existing = repos.task_of(user, full_name, rule)) {
-            const auto task = tasks.get(user, *existing);
-            if (task && (*task)["status"].get<std::string>() != "done") {
-                callback(Response::created(json{{"data", json{{"task_id", *existing}, {"created", false}}}}));
-                return;
-            }
-            repos.clear_task(user, full_name, rule);
-        }
-        const std::string url = "https://github.com/" + full_name;
-        Repositories::Tasks::TaskRepository::Input in;
-        in.title = (full_name + ": " + task_reason(*row, rule)).substr(0, ::Tasks::Fields::kTitleMax);
-        in.area = "projects";
-        in.note = url + "\nGitHub rule: " + rule;
-        in.source_kind = "url";
-        in.source_ref = url;
-        const json task = tasks.create(user, in);
-        const std::string task_id = task["id"].get<std::string>();
-        repos.set_task(user, full_name, rule, task_id);
-        callback(Response::created(json{{"data", json{{"task_id", task_id}, {"created", true}}}}));
     });
 }
 

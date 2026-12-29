@@ -2,11 +2,11 @@
  * @file test_notes_api.cpp
  * @brief Notes under /api/v1/notes: the fields of a tarassov.me post, a slug
  *        made from the title and kept unique, tags checked, search and the
- *        topic, tag and project filters with the facets, a project or task link
- *        of the caller only, private for now, owner scope, a deleted project
- *        leaving its notes unlinked, the day a note is about ordering the
- *        list and bounding it with from and to, and a deal of the freelance
- *        linked, filtered on and unlinked when the deal goes.
+ *        topic, tag and project filters with the facets, project and task links stored
+ *        as given, private for now, owner scope, a deleted project
+ *        whose id the notes keep, the day a note is about ordering the
+ *        list and bounding it with from and to, and a deal link
+ *        stored and filtered on.
  */
 
 #include <chrono>
@@ -22,10 +22,8 @@
 #include <nlohmann/json.hpp>
 
 #include "account/model/Role.hpp"
-#include "modules/freelance/api/FreelanceController.hpp"
 #include "modules/notes/api/NotesController.hpp"
 #include "modules/tasks/api/ProjectsController.hpp"
-#include "modules/tasks/api/TasksController.hpp"
 #include "platform/database/Database.hpp"
 #include "test_helpers.hpp"
 
@@ -50,14 +48,11 @@ class NotesApiTest : public TestHelpers::CoreBackedTest {
 protected:
     Api::NotesController c;
     Api::ProjectsController projects;
-    Api::TasksController tasks;
-    Api::FreelanceController freelance;
 
     std::string config_file_name() const override { return "notes_api_test_config.json"; }
     void config_overrides(nlohmann::json& cfg) override {
         cfg["notes"]["enabled"] = true;
         cfg["tasks"]["enabled"] = true;
-        cfg["freelance"]["enabled"] = true;
     }
 
     void SetUp() override {
@@ -70,9 +65,6 @@ protected:
                 txn.exec_params("DELETE FROM notes WHERE owner_id = $1::uuid", o);
                 txn.exec_params("DELETE FROM task_items WHERE owner_id = $1::uuid", o);
                 txn.exec_params("DELETE FROM projects WHERE owner_id = $1::uuid", o);
-                txn.exec_params("DELETE FROM practice_entries WHERE owner_id = $1::uuid", o);
-                txn.exec_params("DELETE FROM practice_deals WHERE owner_id = $1::uuid", o);
-                txn.exec_params("DELETE FROM practice_clients WHERE owner_id = $1::uuid", o);
                 txn.exec_params(
                     "INSERT INTO users (id, email, confirmed, role_id) "
                     "VALUES ($1::uuid, $2, TRUE, (SELECT id FROM roles ORDER BY id LIMIT 1)) "
@@ -183,7 +175,7 @@ TEST_F(NotesApiTest, SearchFiltersAndFacets) {
     EXPECT_EQ(list(kAnna, {{"tag", "otel"}})["data"].size(), 2U);
     const auto by_project = list(kAnna, {{"project", p}});
     ASSERT_EQ(by_project["data"].size(), 1U);
-    EXPECT_EQ(by_project["data"][0]["project_title"], "Small.kz");
+    EXPECT_TRUE(by_project["data"][0]["project_title"].is_null());
     EXPECT_FALSE(by_project["data"][0].contains("body")) << "the list leaves the body out";
     const auto all = list(kAnna);
     EXPECT_EQ(all["total"], 3);
@@ -192,14 +184,13 @@ TEST_F(NotesApiTest, SearchFiltersAndFacets) {
     EXPECT_EQ(list(kBoris)["total"], 0);
 }
 
-TEST_F(NotesApiTest, LinksAreTheCallersOnly) {
-    const auto theirs = project(kBoris);
-    EXPECT_EQ(add(kAnna, json{{"title", "x"}, {"project_id", theirs}})->statusCode(), k400BadRequest);
-    auto task = call(kBoris, Post, json{{"title", "Their task"}, {"area", "projects"}}, [&](auto req, auto cb) {
-        tasks.createItem(req, std::move(cb));
-    });
-    const auto their_task = body_of(task)["data"]["id"].get<std::string>();
-    EXPECT_EQ(add(kAnna, json{{"title", "x"}, {"task_id", their_task}})->statusCode(), k400BadRequest);
+TEST_F(NotesApiTest, ANoteIsItsOwnersAndStoresLinksAsGiven) {
+    const std::string outside = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+    const auto made = add(kAnna, json{{"title", "x"}, {"project_id", outside}, {"task_id", outside}});
+    ASSERT_EQ(made->statusCode(), k201Created) << std::string(made->body());
+    EXPECT_EQ(body_of(made)["data"]["project_id"], outside);
+    EXPECT_EQ(body_of(made)["data"]["task_id"], outside);
+    EXPECT_EQ(add(kAnna, json{{"title", "x"}, {"task_id", "not-a-uuid"}})->statusCode(), k400BadRequest);
     const auto id = body_of(add(kAnna, json{{"title", "Mine"}}))["data"]["id"].get<std::string>();
     EXPECT_EQ(
         call(kBoris, Get, json::object(), [&](auto req, auto cb) { c.getNote(req, std::move(cb), id); })->statusCode(),
@@ -223,7 +214,7 @@ TEST_F(NotesApiTest, EditAndADeletedProject) {
     call(kAnna, Delete, json::object(), [&](auto req, auto cb) { projects.deleteProject(req, std::move(cb), p); });
     auto left = call(kAnna, Get, json::object(), [&](auto req, auto cb) { c.getNote(req, std::move(cb), id); });
     TestHelpers::expect_2xx_matches_schema(left, "GET", "/api/v1/notes/{id}");
-    EXPECT_TRUE(body_of(left)["data"]["project_id"].is_null());
+    EXPECT_EQ(body_of(left)["data"]["project_id"], p) << "the link value stays";
     EXPECT_EQ(call(kAnna, Delete, json::object(), [&](auto req, auto cb) { c.deleteNote(req, std::move(cb), id); })
                   ->statusCode(),
               k204NoContent);
@@ -331,43 +322,21 @@ TEST_F(NotesApiTest, FromAndToFilterOnTheDate) {
     }
 }
 
-// A note can be about a deal of the caller's freelance; deleting the deal leaves the note, unlinked.
-TEST_F(NotesApiTest, ANoteLinksADealOfTheCaller) {
-    const auto deal_of = [&](const char* who, const char* title) {
-        auto cl = call(
-            who, Post, json{{"name", "Acme"}}, [&](auto req, auto cb) { freelance.createClient(req, std::move(cb)); });
-        EXPECT_EQ(cl->statusCode(), k201Created) << std::string(cl->body());
-        auto d =
-            call(who, Post, json{{"client_id", body_of(cl)["data"]["id"]}, {"title", title}}, [&](auto req, auto cb) {
-                freelance.createDeal(req, std::move(cb));
-            });
-        EXPECT_EQ(d->statusCode(), k201Created) << std::string(d->body());
-        return body_of(d)["data"]["id"].get<std::string>();
-    };
-    const auto site = deal_of(kAnna, "Landing page");
-    const auto theirs = deal_of(kBoris, "Their deal");
-
+// A note can be about a freelance deal: the id is stored and filtered on, its title belongs to that module.
+TEST_F(NotesApiTest, ANoteLinksADeal) {
+    const std::string site = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
     auto made = add(kAnna, json{{"title", "Call with Acme"}, {"deal_id", site}});
     ASSERT_EQ(made->statusCode(), k201Created) << std::string(made->body());
     EXPECT_EQ(body_of(made)["data"]["deal_id"], site);
-    EXPECT_EQ(body_of(made)["data"]["deal_title"], "Landing page");
+    EXPECT_TRUE(body_of(made)["data"]["deal_title"].is_null());
     const auto id = body_of(made)["data"]["id"].get<std::string>();
     const auto plain = body_of(add(kAnna, json{{"title", "Unrelated"}}))["data"];
     EXPECT_TRUE(plain["deal_id"].is_null());
-    EXPECT_TRUE(plain["deal_title"].is_null());
-
-    auto foreign = add(kAnna, json{{"title", "x"}, {"deal_id", theirs}});
-    ASSERT_EQ(foreign->statusCode(), k400BadRequest) << "a deal of someone else";
     EXPECT_EQ(add(kAnna, json{{"title", "x"}, {"deal_id", "not-a-uuid"}})->statusCode(), k400BadRequest);
-    auto foreign_edit =
-        call(kAnna, Patch, json{{"deal_id", theirs}}, [&](auto req, auto cb) { c.updateNote(req, std::move(cb), id); });
-    EXPECT_EQ(foreign_edit->statusCode(), k400BadRequest);
 
     const json by_deal = list(kAnna, {{"deal", site}});
-    const json rows = by_deal["data"];
-    ASSERT_EQ(rows.size(), 1U);
-    EXPECT_EQ(rows[0]["id"], id);
-    EXPECT_EQ(rows[0]["deal_title"], "Landing page") << "the list carries the deal";
+    ASSERT_EQ(by_deal["data"].size(), 1U);
+    EXPECT_EQ(by_deal["data"][0]["id"], id);
     EXPECT_EQ(by_deal["total"], 1);
     auto bad = call(
         kAnna, Get, json::object(), [&](auto req, auto cb) { c.listNotes(req, std::move(cb)); }, {{"deal", "nope"}});
@@ -378,17 +347,4 @@ TEST_F(NotesApiTest, ANoteLinksADealOfTheCaller) {
     ASSERT_EQ(unlinked->statusCode(), k200OK) << std::string(unlinked->body());
     TestHelpers::expect_matches_schema(unlinked, "PATCH", "/api/v1/notes/{id}");
     EXPECT_TRUE(body_of(unlinked)["data"]["deal_id"].is_null());
-    auto relinked =
-        call(kAnna, Patch, json{{"deal_id", site}}, [&](auto req, auto cb) { c.updateNote(req, std::move(cb), id); });
-    ASSERT_EQ(relinked->statusCode(), k200OK) << std::string(relinked->body());
-    EXPECT_EQ(body_of(relinked)["data"]["deal_id"], site);
-
-    auto gone =
-        call(kAnna, Delete, json::object(), [&](auto req, auto cb) { freelance.deleteDeal(req, std::move(cb), site); });
-    ASSERT_EQ(gone->statusCode(), k204NoContent) << std::string(gone->body());
-    auto left = call(kAnna, Get, json::object(), [&](auto req, auto cb) { c.getNote(req, std::move(cb), id); });
-    ASSERT_EQ(left->statusCode(), k200OK);
-    TestHelpers::expect_matches_schema(left, "GET", "/api/v1/notes/{id}");
-    EXPECT_TRUE(body_of(left)["data"]["deal_id"].is_null()) << "the note stays, unlinked";
-    EXPECT_TRUE(body_of(left)["data"]["deal_title"].is_null());
 }

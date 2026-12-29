@@ -21,12 +21,9 @@
 #include "http/FieldChecks.hpp"
 #include "http/Guards.hpp"
 #include "http/HandlerSupport.hpp"
-#include "http/LinkChecks.hpp"
 #include "http/ParseJobStart.hpp"
 #include "http/RequestUtils.hpp"
 #include "http/Validation.hpp"
-#include "modules/freelance/data/DealRepository.hpp"
-#include "modules/goals/data/GoalRepository.hpp"
 #include "modules/tasks/data/Errors.hpp"
 #include "modules/tasks/data/InboxRepository.hpp"
 #include "modules/tasks/data/ParseJobRepository.hpp"
@@ -38,7 +35,6 @@
 #include "modules/tasks/domain/ParseAnswer.hpp"
 #include "modules/tasks/domain/Repeat.hpp"
 #include "modules/tasks/jobs/ParseJob.hpp"
-#include "modules/travel/data/TripRepository.hpp"
 #include "platform/database/JobRows.hpp"
 #include "platform/database/Zones.hpp"
 #include "platform/jobs/Jobs.hpp"
@@ -131,8 +127,8 @@ std::optional<std::optional<std::string>> repeat_patch(const json& body) {
     return std::optional<std::string>(repeat_text(body["repeat"]));
 }
 
-/// The source pair: both or neither, a link is http(s), a ledger row is a uuid of the caller's.
-void source_fields(Validation::Errors& errs, const json& body, const std::string& owner) {
+/// The source pair: both or neither, a link is http(s), a ledger row is a uuid.
+void source_fields(Validation::Errors& errs, const json& body) {
     const bool has_kind = body.contains("source_kind") && !body["source_kind"].is_null();
     const bool has_ref = body.contains("source_ref") && !body["source_ref"].is_null();
     if (!has_kind && !has_ref) {
@@ -152,17 +148,14 @@ void source_fields(Validation::Errors& errs, const json& body, const std::string
     if (kind == "url" && ref.rfind("https://", 0) != 0 && ref.rfind("http://", 0) != 0) {
         errs.add("source_ref", "bad_format", "a link starts with https:// or http://");
     }
-    if (kind == "money_transaction") {
-        if (!is_valid_uuid(ref)) {
-            errs.add("source_ref", "bad_format", "a ledger row id is a uuid");
-        } else if (!Repo::TaskRepository().money_row_is_owners(owner, ref)) {
-            errs.add("source_ref", "not_yours", "the ledger row is not yours");
-        }
+    if (kind == "money_transaction" && !is_valid_uuid(ref)) {
+        errs.add("source_ref", "bad_format", "a ledger row id is a uuid");
     }
 }
 
-/// The goal link: a goal of the caller, and a section only of that goal (given in the same body).
-void goal_link_fields(Validation::Errors& errs, const json& body, const std::string& owner) {
+/// The goal link: a goal id, and a section only together with its goal. The goal
+/// belongs to another module, so the ids are stored as given.
+void goal_link_fields(Validation::Errors& errs, const json& body) {
     const bool has_goal = body.contains("goal_id") && !body["goal_id"].is_null();
     const bool has_section = body.contains("goal_section_id") && !body["goal_section_id"].is_null();
     if (has_goal) {
@@ -174,28 +167,15 @@ void goal_link_fields(Validation::Errors& errs, const json& body, const std::str
             errs.add("goal_section_id", "needs_goal", "a section comes with its goal_id");
         }
     }
-    if (errs.any() || !has_goal) {
-        return;
-    }
-    Repositories::Goals::GoalRepository goals;
-    const std::string goal = body["goal_id"].get<std::string>();
-    if (!goals.kind_of(owner, goal).has_value()) {
-        errs.add("goal_id", "not_yours", "the goal is not yours");
-    } else if (has_section && !goals.section_of_goal(owner, body["goal_section_id"].get<std::string>(), goal)) {
-        errs.add("goal_section_id", "not_of_goal", "the section belongs to another goal");
-    }
 }
 
-/// The trip link: a trip of the caller (packing for it), or null to unlink.
-void trip_link_fields(Validation::Errors& errs, const json& body, const std::string& owner) {
-    if (!body.contains("trip_id") || body["trip_id"].is_null()) {
-        return;
+/// The trip and deal links: ids of other modules, stored as given; null unlinks.
+void outside_link_fields(Validation::Errors& errs, const json& body) {
+    for (const char* link : {"trip_id", "deal_id"}) {
+        if (body.contains(link) && !body[link].is_null()) {
+            Validation::uuid(errs, body, link);
+        }
     }
-    Validation::uuid(errs, body, "trip_id");
-    if (errs.any()) {
-        return;
-    }
-    Links::trip(errs, body, owner);
 }
 
 /// The project link: a project or course of the caller, or null to unlink.
@@ -207,19 +187,9 @@ void project_link_fields(Validation::Errors& errs, const json& body, const std::
     if (errs.any()) {
         return;
     }
-    Links::project(errs, body, owner);
-}
-
-/// The deal link: a deal of the caller's freelance (a next step of it), or null to unlink.
-void deal_link_fields(Validation::Errors& errs, const json& body, const std::string& owner) {
-    if (!body.contains("deal_id") || body["deal_id"].is_null()) {
-        return;
+    if (!Repo::ProjectRepository().owns(owner, body["project_id"].get<std::string>())) {
+        errs.add("project_id", "not_yours", "the project is not yours");
     }
-    Validation::uuid(errs, body, "deal_id");
-    if (errs.any()) {
-        return;
-    }
-    Links::deal(errs, body, owner);
 }
 
 Repo::TaskRepository::Input task_input(const json& body) {
@@ -302,19 +272,16 @@ void TasksController::createItem(const HttpRequestPtr& req, Callback&& callback)
     Validation::Errors errs;
     task_fields(errs, body, true);
     if (!errs.any()) {
-        source_fields(errs, body, owner);
+        source_fields(errs, body);
     }
     if (!errs.any()) {
-        goal_link_fields(errs, body, owner);
+        goal_link_fields(errs, body);
     }
     if (!errs.any()) {
-        trip_link_fields(errs, body, owner);
+        outside_link_fields(errs, body);
     }
     if (!errs.any()) {
         project_link_fields(errs, body, owner);
-    }
-    if (!errs.any()) {
-        deal_link_fields(errs, body, owner);
     }
     if (errs.any()) {
         callback(Validation::response_400(errs));
@@ -353,19 +320,16 @@ void TasksController::updateItem(const HttpRequestPtr& req, Callback&& callback,
     Validation::Errors errs;
     task_fields(errs, body, false);
     if (!errs.any()) {
-        source_fields(errs, body, owner);
+        source_fields(errs, body);
     }
     if (!errs.any()) {
-        goal_link_fields(errs, body, owner);
+        goal_link_fields(errs, body);
     }
     if (!errs.any()) {
-        trip_link_fields(errs, body, owner);
+        outside_link_fields(errs, body);
     }
     if (!errs.any()) {
         project_link_fields(errs, body, owner);
-    }
-    if (!errs.any()) {
-        deal_link_fields(errs, body, owner);
     }
     if (errs.any()) {
         callback(Validation::response_400(errs));
@@ -624,9 +588,9 @@ void TasksController::parseAccept(const HttpRequestPtr& req, Callback&& callback
         }
         Validation::Errors local;
         task_fields(local, line, true);
-        // A line may carry the caller's trip or project, never someone else's.
+        // A line may carry a trip id or one of the caller's projects.
         if (!local.any()) {
-            trip_link_fields(local, line, owner);
+            outside_link_fields(local, line);
         }
         if (!local.any()) {
             project_link_fields(local, line, owner);

@@ -1,8 +1,8 @@
 /**
  * @file test_goals_api.cpp
  * @brief Goals module routes: each kind with its progress, one check-in per
- *        date, the binary result closing the goal, linking tasks to goals and
- *        sections of the caller only, deleting a goal unlinking its tasks,
+ *        date, the binary result closing the goal, task links to goals and
+ *        sections stored as given, a deleted goal leaving its tasks,
  *        the module switch.
  */
 
@@ -327,7 +327,8 @@ TEST_F(GoalsApiTest, ACheckinAfterTheCallersTodayIsRefused) {
     EXPECT_EQ(detail(g["id"])["checkins"].size(), 1u);
 }
 
-TEST_F(GoalsApiTest, StepsAndCountByTheirTasks) {
+// The tasks of a goal belong to the tasks module: a goal neither counts nor lists them.
+TEST_F(GoalsApiTest, AGoalNeitherCountsNorListsTasks) {
     const json course = goal({{"title", "SA Pro course"},
                               {"area", "growth"},
                               {"kind", "steps"},
@@ -341,58 +342,33 @@ TEST_F(GoalsApiTest, StepsAndCountByTheirTasks) {
           {"goal_id", cid},
           {"goal_section_id", section["id"]},
           {"status", "done"}});
-    task({{"title", "Lab: DMS"},
-          {"area", "growth"},
-          {"goal_id", cid},
-          {"goal_section_id", section["id"]},
-          {"status", "in_progress"}});
-    task({{"title", "Practice exam"}, {"area", "growth"}, {"goal_id", cid}});
     const json d = detail(cid);
-    EXPECT_EQ(d["progress"]["done"], 1);
-    EXPECT_EQ(d["progress"]["total"], 3);
+    EXPECT_EQ(d["progress"]["done"], 0);
+    EXPECT_EQ(d["progress"]["total"], 0);
     ASSERT_EQ(d["sections"].size(), 1u);
-    EXPECT_EQ(d["sections"][0]["tasks"].size(), 2u);
-    EXPECT_EQ(d["tasks"].size(), 1u) << "a task without a section apart";
-
-    const json books = goal({{"title", "12 books"},
-                             {"area", "growth"},
-                             {"kind", "count"},
-                             {"start_date", "2026-01-01"},
-                             {"due", "2026-12-31"},
-                             {"target_count", 12}});
-    task({{"title", "Deep Work"}, {"area", "growth"}, {"goal_id", books["id"]}, {"status", "done"}});
-    EXPECT_EQ(detail(books["id"])["progress"]["done"], 1);
-    EXPECT_EQ(
-        call_id(goals, &Api::GoalsController::addSection, kAnna, Post, books["id"], json{{"name", "x"}})->statusCode(),
-        k400BadRequest)
-        << "sections are for a steps goal";
+    EXPECT_TRUE(d["sections"][0]["tasks"].empty());
+    EXPECT_TRUE(d["tasks"].empty());
+    EXPECT_EQ(call_id(goals, &Api::GoalsController::addSection, kAnna, Post, cid, json{{"name", ""}})->statusCode(),
+              k400BadRequest);
 }
 
-TEST_F(GoalsApiTest, ATaskLinksOnlyToTheCallersGoalAndItsSections) {
+TEST_F(GoalsApiTest, ATaskStoresItsGoalLinkAsGiven) {
     const json mine = goal({{"title", "Mine"}, {"area", "growth"}, {"kind", "steps"}, {"due", "2027-01-01"}});
     const json other = goal({{"title", "Other"}, {"area", "growth"}, {"kind", "steps"}, {"due", "2027-01-01"}});
-    const json other_section = body_of(
-        call_id(goals, &Api::GoalsController::addSection, kAnna, Post, other["id"], json{{"name", "S"}}))["data"];
-    const auto post = [&](const std::string& who, const json& b) {
-        return call(tasks, &Api::TasksController::createItem, who, Post, b)->statusCode();
-    };
-    EXPECT_EQ(post(kBoris, json{{"title", "x"}, {"area", "growth"}, {"goal_id", mine["id"]}}), k400BadRequest)
-        << "another user's goal";
-    EXPECT_EQ(
-        post(
-            kAnna,
-            json{
-                {"title", "x"}, {"area", "growth"}, {"goal_id", mine["id"]}, {"goal_section_id", other_section["id"]}}),
-        k400BadRequest)
-        << "a section of a different goal";
-    EXPECT_EQ(post(kAnna, json{{"title", "x"}, {"area", "growth"}, {"goal_section_id", other_section["id"]}}),
-              k400BadRequest)
-        << "a section without its goal";
     const json mine_section = body_of(
         call_id(goals, &Api::GoalsController::addSection, kAnna, Post, mine["id"], json{{"name", "M"}}))["data"];
+    EXPECT_EQ(call(tasks,
+                   &Api::TasksController::createItem,
+                   kAnna,
+                   Post,
+                   json{{"title", "x"}, {"area", "growth"}, {"goal_section_id", mine_section["id"]}})
+                  ->statusCode(),
+              k400BadRequest)
+        << "a section without its goal";
     const json t =
         task({{"title", "x"}, {"area", "growth"}, {"goal_id", mine["id"]}, {"goal_section_id", mine_section["id"]}});
-    EXPECT_EQ(t["goal_title"], "Mine");
+    EXPECT_EQ(t["goal_id"], mine["id"]);
+    EXPECT_TRUE(t["goal_title"].is_null());
     // Moving the task to another goal drops the old goal's section.
     const auto moved =
         call_id(tasks, &Api::TasksController::updateItem, kAnna, Patch, t["id"], json{{"goal_id", other["id"]}});
@@ -440,7 +416,7 @@ TEST_F(GoalsApiTest, DeletingAGoalLeavesItsTasks) {
     const json t = task({{"title", "Step"}, {"area", "projects"}, {"goal_id", g["id"]}});
     EXPECT_EQ(call_id(goals, &Api::GoalsController::deleteGoal, kAnna, Delete, g["id"])->statusCode(), k204NoContent);
     const json after = body_of(call_id(tasks, &Api::TasksController::getItem, kAnna, Get, t["id"]))["data"];
-    EXPECT_TRUE(after["goal_id"].is_null());
+    EXPECT_EQ(after["goal_id"], g["id"]) << "the link value stays";
     EXPECT_EQ(call_two(&Api::GoalsController::deleteCheckin, kAnna, Delete, g["id"], g["id"])->statusCode(),
               k404NotFound);
 }

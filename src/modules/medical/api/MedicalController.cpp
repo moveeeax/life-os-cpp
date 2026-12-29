@@ -342,19 +342,6 @@ void MedicalController::deleteVisit(const HttpRequestPtr& req, Callback&& callba
     });
 }
 
-void MedicalController::visitTask(const HttpRequestPtr& req, Callback&& callback, const std::string& id) {
-    MEDICAL_GUARD(req, callback, owner);
-    API_REQUIRE_MODULE(Core::tasks_enabled(), "tasks", callback);
-    if (!require_valid_uuid(id, callback)) {
-        return;
-    }
-    with_repo_errors(callback, "medical.visits.task", [&] {
-        const auto a = VisitRepository().follow_up_task(owner, id);
-        const json body{{"data", {{"visit", a.visit}, {"task", a.task}, {"created", a.created}}}};
-        callback(a.created ? Response::created(body) : Response::ok(body));
-    });
-}
-
 // ── records ─────────────────────────────────────────────────────────────────
 
 void MedicalController::listRecords(const HttpRequestPtr& req, Callback&& callback) {
@@ -488,19 +475,6 @@ void MedicalController::deleteMedication(const HttpRequestPtr& req, Callback&& c
     with_repo_errors(callback, "medical.medications.delete", [&] {
         MedicationRepository().remove(owner, id);
         no_content(callback);
-    });
-}
-
-void MedicalController::medicationTask(const HttpRequestPtr& req, Callback&& callback, const std::string& id) {
-    MEDICAL_GUARD(req, callback, owner);
-    API_REQUIRE_MODULE(Core::tasks_enabled(), "tasks", callback);
-    if (!require_valid_uuid(id, callback)) {
-        return;
-    }
-    with_repo_errors(callback, "medical.medications.task", [&] {
-        const auto a = MedicationRepository().end_task(owner, id);
-        const json body{{"data", {{"medication", a.medication}, {"task", a.task}, {"created", a.created}}}};
-        callback(a.created ? Response::created(body) : Response::ok(body));
     });
 }
 

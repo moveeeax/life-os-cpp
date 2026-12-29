@@ -4,7 +4,7 @@
  *        records and travel documents (FilesController.hpp).
  */
 
-#include "modules/files/api/FilesController.hpp"
+#include "account/files/api/FilesController.hpp"
 
 #include <exception>
 #include <optional>
@@ -21,7 +21,7 @@
 #include "http/HandlerSupport.hpp"
 #include "http/RequestUtils.hpp"
 #include "http/Validation.hpp"
-#include "modules/files/data/FileRepository.hpp"
+#include "platform/files/data/FileRepository.hpp"
 #include "platform/storage/ObjectStore.hpp"
 #include "platform/storage/S3Presign.hpp"
 #include "platform/utils/ErrorResponse.hpp"

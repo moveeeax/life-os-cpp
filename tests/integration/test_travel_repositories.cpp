@@ -1,9 +1,8 @@
 /**
  * @file test_travel_repositories.cpp
  * @brief The travel repositories against a real database: the owner scope of
- *        crossings, rules and trips, the two rule templates, linking only the
- *        owner's posted spends, a deleted trip leaving its tasks and spends
- *        unlinked, packing counted from the trip's tasks.
+ *        crossings, rules and trips, the two rule templates, and a trip's
+ *        plan.
  */
 
 #include <chrono>
@@ -45,18 +44,12 @@ protected:
         if (::testing::Test::IsSkipped())
             return;
         Database::get().execute_write([](auto& txn) {
-            // DELETE, not TRUNCATE: task_items and money_transactions reference travel_trips.
             for (const char* table :
                  {"travel_trip_items", "travel_trips", "travel_rules", "travel_crossings", "travel_settings"}) {
                 txn.exec(std::string("DELETE FROM ") + table);
             }
             for (const char* id : {kAnna, kBoris}) {
                 const std::string o = id;
-                txn.exec_params("DELETE FROM task_items WHERE owner_id = $1::uuid", o);
-                txn.exec_params("DELETE FROM money_transactions WHERE owner_id = $1::uuid", o);
-                txn.exec_params("DELETE FROM money_accounts WHERE owner_id = $1::uuid", o);
-                txn.exec_params("DELETE FROM money_categories WHERE owner_id = $1::uuid", o);
-                txn.exec_params("DELETE FROM money_currencies WHERE owner_id = $1::uuid", o);
                 txn.exec_params(
                     "INSERT INTO users (id, email, confirmed, role_id) "
                     "VALUES ($1::uuid, $2, TRUE, (SELECT id FROM roles ORDER BY id LIMIT 1)) "
@@ -65,25 +58,6 @@ protected:
                     o + "@example.test");
             }
             return true;
-        });
-    }
-
-    /// One posted spend of @p owner on @p date; its id.
-    static std::string spend(const char* owner, const char* date, const char* type = "expense") {
-        return Database::get().execute_write([&](auto& txn) {
-            const std::string o = owner;
-            txn.exec_params(
-                "INSERT INTO money_currencies (owner_id, code) VALUES ($1::uuid, 'THB') ON CONFLICT DO NOTHING", o);
-            auto r = txn.exec_params(
-                "WITH a AS (INSERT INTO money_accounts (owner_id, name, currency) VALUES ($1::uuid, 'Cash', 'THB') "
-                " RETURNING id), c AS (INSERT INTO money_categories (owner_id, name, kind) VALUES ($1::uuid, 'Food', "
-                " $3) RETURNING id) "
-                "INSERT INTO money_transactions (owner_id, type, date, account_id, category_id, amount, name) "
-                "SELECT $1::uuid, $3, $2::date, a.id, c.id, 350, 'Lunch' FROM a, c RETURNING id::text",
-                o,
-                std::string(date),
-                std::string(type));
-            return r[0][0].template as<std::string>();
         });
     }
 
@@ -136,45 +110,16 @@ TEST_F(TravelRepositoriesTest, AHomeCountryIsKeptPerOwner) {
     EXPECT_FALSE(settings.home(kBoris).has_value());
 }
 
-TEST_F(TravelRepositoriesTest, OnlyTheOwnersPostedSpendsLink) {
+TEST_F(TravelRepositoriesTest, ADeletedTripTakesItsPlan) {
     const auto t = trip(kAnna);
-    const auto mine = spend(kAnna, "2026-11-03");
-    const auto income = spend(kAnna, "2026-11-04", "income");
-    const auto theirs = spend(kBoris, "2026-11-03");
-    EXPECT_EQ(trips.candidate_spends(kAnna, t).size(), 1U) << "the expense of the dates, not the income";
-    EXPECT_EQ(trips.link_spends(kAnna, t, {mine, income, theirs}, true), 1);
-    ASSERT_EQ(trips.spends(kAnna, t).size(), 1U);
-    EXPECT_THROW(trips.link_spends(kBoris, t, {theirs}, true), NotFound) << "not Boris's trip";
-    const auto other = trips.create(kAnna, {"Laos", "2026-11-01", "2026-11-20", {"LA"}, ""})["id"].get<std::string>();
-    EXPECT_EQ(trips.link_spends(kAnna, other, {mine}, true), 0) << "already linked to another trip";
-    EXPECT_EQ(trips.link_spends(kAnna, t, {mine}, false), 1);
-    EXPECT_EQ(trips.spends(kAnna, t).size(), 0U);
-}
-
-TEST_F(TravelRepositoriesTest, ADeletedTripLeavesItsTasksAndSpends) {
-    const auto t = trip(kAnna);
-    const auto s = spend(kAnna, "2026-11-03");
-    trips.link_spends(kAnna, t, {s}, true);
-    Database::get().execute_write([&](auto& txn) {
-        txn.exec_params(
-            "INSERT INTO task_items (owner_id, title, area, trip_id, status, completed_at) VALUES ($1::uuid, "
-            "'Adapter', 'travel', $2::uuid, 'done', now()), ($1::uuid, 'Insurance', 'travel', $2::uuid, 'open', NULL)",
-            std::string(kAnna),
-            t);
-        return true;
-    });
-    EXPECT_EQ(trips.packing(kAnna, t), (std::pair<int, int>{1, 2}));
     trips.add_item(kAnna, t, {"flight", "2026-11-01", std::string("23:40"), "ALA to BKK", "X7K2PD", "", ""});
     trips.remove(kAnna, t);
     const auto left = Database::get().execute_read([&](auto& txn) {
-        auto r = txn.exec_params(
-            "SELECT (SELECT count(*) FROM task_items WHERE owner_id = $1::uuid AND trip_id IS NULL), "
-            " (SELECT count(*) FROM money_transactions WHERE owner_id = $1::uuid AND trip_id IS NULL), "
-            " (SELECT count(*) FROM travel_trip_items WHERE owner_id = $1::uuid)",
-            std::string(kAnna));
-        return std::vector<long>{r[0][0].template as<long>(), r[0][1].template as<long>(), r[0][2].template as<long>()};
+        auto r =
+            txn.exec_params("SELECT count(*) FROM travel_trip_items WHERE owner_id = $1::uuid", std::string(kAnna));
+        return r[0][0].template as<long>();
     });
-    EXPECT_EQ(left, (std::vector<long>{2, 1, 0})) << "tasks and spends stay, unlinked; the plan goes";
+    EXPECT_EQ(left, 0);
 }
 
 TEST_F(TravelRepositoriesTest, TripsAndItemsAreTheOwnersAlone) {

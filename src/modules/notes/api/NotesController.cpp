@@ -2,7 +2,7 @@
  * @file NotesController.cpp
  * @brief Notes: a slug made from the title when none is given (kept unique per
  *        owner), tags as a list (no commas: tarassov.me stores them joined), a
- *        project, course, task or freelance deal link of the caller only, an
+ *        project, course, task or freelance deal link stored as given, an
  *        optional day the note is about (the list filters on it with from and
  *        to); private for now.
  */
@@ -22,14 +22,10 @@
 #include "http/FieldChecks.hpp"
 #include "http/Guards.hpp"
 #include "http/HandlerSupport.hpp"
-#include "http/LinkChecks.hpp"
 #include "http/RequestUtils.hpp"
 #include "http/Validation.hpp"
-#include "modules/freelance/data/DealRepository.hpp"
 #include "modules/notes/data/NoteRepository.hpp"
 #include "modules/notes/domain/Slug.hpp"
-#include "modules/tasks/data/ProjectRepository.hpp"
-#include "modules/tasks/data/TaskRepository.hpp"
 #include "platform/utils/ErrorResponse.hpp"
 #include "platform/utils/Modules.hpp"
 #include "platform/utils/Utf8.hpp"
@@ -78,8 +74,8 @@ std::optional<std::vector<std::string>> tags_field(Validation::Errors& errs, con
     return out;
 }
 
-/// Shared checks of create and edit; the links must be the caller's.
-void note_fields(Validation::Errors& errs, const json& body, const std::string& owner, bool create) {
+/// Shared checks of create and edit. The links name rows of other modules and are stored as given.
+void note_fields(Validation::Errors& errs, const json& body, bool create) {
     if (create) {
         Validation::require_string(errs, body, "title");
     }
@@ -102,12 +98,6 @@ void note_fields(Validation::Errors& errs, const json& body, const std::string& 
             Validation::uuid(errs, body, link);
         }
     }
-    if (errs.any()) {
-        return;
-    }
-    Links::project(errs, body, owner);
-    Links::task(errs, body, owner);
-    Links::deal(errs, body, owner);
 }
 
 }  // namespace
@@ -150,7 +140,7 @@ void NotesController::createNote(const HttpRequestPtr& req, Callback&& callback)
         return;
     }
     Validation::Errors errs;
-    note_fields(errs, body, owner, true);
+    note_fields(errs, body, true);
     const auto tags = tags_field(errs, body);
     if (errs.any()) {
         callback(Validation::response_400(errs));
@@ -198,7 +188,7 @@ void NotesController::updateNote(const HttpRequestPtr& req, Callback&& callback,
         return;
     }
     Validation::Errors errs;
-    note_fields(errs, body, owner, false);
+    note_fields(errs, body, false);
     const auto tags = tags_field(errs, body);
     if (errs.any()) {
         callback(Validation::response_400(errs));

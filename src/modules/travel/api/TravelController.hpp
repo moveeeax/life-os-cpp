@@ -40,8 +40,6 @@ public:
     ADD_METHOD_TO(TravelController::addItem, "/api/v1/travel/trips/{id}/items", Post);
     ADD_METHOD_TO(TravelController::updateItem, "/api/v1/travel/trips/{id}/items/{child}", Patch);
     ADD_METHOD_TO(TravelController::deleteItem, "/api/v1/travel/trips/{id}/items/{child}", Delete);
-    ADD_METHOD_TO(TravelController::candidateSpends, "/api/v1/travel/trips/{id}/candidate-spends", Get);
-    ADD_METHOD_TO(TravelController::linkSpends, "/api/v1/travel/trips/{id}/spends", Post);
     ADD_METHOD_TO(TravelController::addContact, "/api/v1/travel/trips/{id}/contacts", Post);
     ADD_METHOD_TO(TravelController::updateContact, "/api/v1/travel/trips/{id}/contacts/{child}", Patch);
     ADD_METHOD_TO(TravelController::deleteContact, "/api/v1/travel/trips/{id}/contacts/{child}", Delete);
@@ -77,8 +75,6 @@ public:
     void addItem(const HttpRequestPtr& req, Callback&& callback, const std::string& id);
     void updateItem(const HttpRequestPtr& req, Callback&& callback, const std::string& id, const std::string& child);
     void deleteItem(const HttpRequestPtr& req, Callback&& callback, const std::string& id, const std::string& child);
-    void candidateSpends(const HttpRequestPtr& req, Callback&& callback, const std::string& id);
-    void linkSpends(const HttpRequestPtr& req, Callback&& callback, const std::string& id);
     void addContact(const HttpRequestPtr& req, Callback&& callback, const std::string& id);
     void updateContact(const HttpRequestPtr& req, Callback&& callback, const std::string& id, const std::string& child);
     void deleteContact(const HttpRequestPtr& req, Callback&& callback, const std::string& id, const std::string& child);

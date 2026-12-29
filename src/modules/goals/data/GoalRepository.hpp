@@ -1,8 +1,7 @@
 /**
  * @file GoalRepository.hpp
  * @brief goal_items and what hangs on a goal: check-ins of a number goal,
- *        sections of a steps goal, milestones, and the counts of the tasks
- *        linked to it. A binary result closes the goal in the same UPDATE.
+ *        sections of a steps goal and milestones. A binary result closes the goal in the same UPDATE.
  */
 
 #pragma once
@@ -16,7 +15,6 @@
 
 #include "modules/goals/data/Errors.hpp"
 #include "modules/goals/domain/Progress.hpp"
-#include "modules/tasks/data/TaskRepository.hpp"
 #include "platform/database/Database.hpp"
 #include "platform/database/JsonRows.hpp"
 #include "platform/database/SqlTime.hpp"
@@ -142,7 +140,7 @@ public:
             &detail::translate);
     }
 
-    /// The goal and its check-ins, sections and milestones go; its tasks stay, unlinked.
+    /// The goal and its check-ins, sections and milestones go.
     void remove(const std::string& owner, const std::string& id) {
         Database::get().execute_write([&](auto& txn) {
             auto r = txn.exec_params(
@@ -302,7 +300,7 @@ public:
             &detail::translate);
     }
 
-    /// The section goes; its tasks stay on the goal without a section.
+    /// Deletes a section of the goal.
     void remove_section(const std::string& owner, const std::string& goal, const std::string& id) {
         remove_child("goal_sections", owner, goal, id, "goal_section");
     }
@@ -350,37 +348,6 @@ public:
         remove_child("goal_milestones", owner, goal, id, "goal_milestone");
     }
 
-    // ── tasks of goals ─────────────────────────────────────────────────────
-
-    /// Goal id -> its tasks done and total, for every goal of the owner that has tasks.
-    std::map<std::string, ::Goals::Progress::Counts> task_counts(const std::string& owner) {
-        return Database::get().execute_read([&](auto& txn) {
-            std::map<std::string, ::Goals::Progress::Counts> out;
-            for (const auto& row : txn.exec_params(
-                     "SELECT goal_id::text, count(*) FILTER (WHERE status = 'done'), count(*) FROM task_items "
-                     "WHERE owner_id = $1::uuid AND goal_id IS NOT NULL GROUP BY goal_id",
-                     owner)) {
-                out[row[0].template as<std::string>()] =
-                    ::Goals::Progress::Counts{row[1].template as<int>(), row[2].template as<int>()};
-            }
-            return out;
-        });
-    }
-
-    /// The goal's tasks, in section order then by creation.
-    nlohmann::json tasks_of(const std::string& owner, const std::string& goal) {
-        return Database::get().execute_read([&](auto& txn) {
-            return Repositories::JsonRows::many(
-                txn,
-                "SELECT " + std::string(Repositories::Tasks::TaskRepository::kColumns) +
-                    " FROM task_items WHERE owner_id = $1::uuid AND goal_id = $2::uuid "
-                    " ORDER BY (SELECT s.position FROM goal_sections s WHERE s.id = task_items.goal_section_id) "
-                    " NULLS LAST, created_at",
-                owner,
-                goal);
-        });
-    }
-
     /// The kind of the owner's goal, or nullopt when it is not theirs.
     template <typename Txn>
     static std::optional<std::string> kind_in(Txn& txn, const std::string& owner, const std::string& goal) {
@@ -390,23 +357,6 @@ public:
             return std::nullopt;
         }
         return r[0][0].template as<std::string>();
-    }
-
-    std::optional<std::string> kind_of(const std::string& owner, const std::string& goal) {
-        return Database::get().execute_read([&](auto& txn) { return kind_in(txn, owner, goal); });
-    }
-
-    /// Whether the section belongs to that goal of the owner.
-    bool section_of_goal(const std::string& owner, const std::string& section, const std::string& goal) {
-        return Database::get().execute_read([&](auto& txn) {
-            return !txn.exec_params(
-                           "SELECT 1 FROM goal_sections WHERE owner_id = $1::uuid AND id = $2::uuid AND goal_id = "
-                           "$3::uuid",
-                           owner,
-                           section,
-                           goal)
-                        .empty();
-        });
     }
 
     /// The computation's view of a goal row as the API shows it.
