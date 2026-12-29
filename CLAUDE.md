@@ -30,7 +30,7 @@ fragments and docs in this repository are in English.
 - Format C++ with clang-format 17 exactly (`.clang-format`); other major
   versions reformat unrelated lines and fail `lint-format`.
 - Run the gates before pushing: `scripts/check-routes-registered.sh`,
-  `check-openapi-drift.sh`, `check-openapi-breaking.sh` (needs the oasdiff
+  `assemble-openapi.sh --check`, `check-openapi-drift.sh`, `check-openapi-breaking.sh` (needs the oasdiff
   binary pinned in the `openapi-drift` CI job; the spec is additive-only
   against master), `check-openapi-gen-fresh.sh` (after a spec edit, run
   `gen-openapi-json.sh`), `check-module-deps.sh` (add edges to
@@ -43,8 +43,9 @@ fragments and docs in this repository are in English.
   `config/config.json`, `config/config.sample.json`, both services in
   `docker/docker-compose.yml`, both app charts (values + deployment env),
   `docs/CONFIG.md`, `deploy/values-prod.yaml` and `deploy/values-worker-prod.yaml`.
-- A route change goes into `src/api/Endpoints.hpp` and `docs/openapi.yaml`;
-  then `scripts/gen-openapi-json.sh` and, in `frontend/`, `npm run -s gen:api`
+- A route change goes into `src/api/Endpoints.hpp` and the spec source
+  (`src/modules/<name>/openapi.yaml`, or `docs/openapi/base.yaml` for the base
+  template); then `scripts/assemble-openapi.sh`, `scripts/gen-openapi-json.sh` and, in `frontend/`, `npm run -s gen:api`
   (never run prettier on `src/lib/api/schema.gen.ts`).
 - Migrations are idempotent (`IF NOT EXISTS`), without `BEGIN`/`COMMIT`; a new
   owner table goes into `kOwnedTables` in `src/account/data/UserRepository.hpp`,

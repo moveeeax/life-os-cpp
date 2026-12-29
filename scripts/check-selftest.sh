@@ -746,6 +746,12 @@ with open(path, "w", encoding="utf-8") as fh:
 PY
 }
 
+# 14f. A module's spec edited, docs/openapi.yaml not reassembled.
+break_openapi_unassembled() {
+    printf '  /api/v1/selftest-planted:\n    get:\n      responses:\n        "200": { description: OK }\n' \
+        >>"$1/src/modules/notes/openapi.yaml"
+}
+
 # 15. A config knob read in code that config.json (and every other copy)
 #     never heard of — the "added the key, forgot the skeletons and docs"
 #     drift the config-sync gate exists to stop.
@@ -889,6 +895,10 @@ if python3 -c 'import yaml' >/dev/null 2>&1; then
 else
     skip_case openapi-gen-stale 'python3 has no yaml module (pyyaml), the generator cannot run here'
 fi
+
+run_case openapi-unassembled "assemble-openapi.sh --check" break_openapi_unassembled \
+    "docs/openapi.yaml docs/openapi/base.yaml src/modules" \
+    'differs from its sources'
 
 run_case rogue-controller-route check-routes-registered.sh break_rogue_controller_route \
     "src" \

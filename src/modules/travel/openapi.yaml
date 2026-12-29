@@ -1,0 +1,1330 @@
+# The travel module's part of docs/openapi.yaml (scripts/assemble-openapi.sh).
+components:
+  schemas:
+    TravelCrossing:
+      type: object
+      required: [id, date, from_country, to_country, time, place, note]
+      properties:
+        id: { type: string, format: uuid }
+        date: { type: string, format: date }
+        from_country: { type: string, pattern: '^[A-Z]{2}$' }
+        to_country: { type: string, pattern: '^[A-Z]{2}$' }
+        time: { type: [string, 'null'], description: HH:MM }
+        place: { type: string }
+        note: { type: string }
+    TravelCrossingInput:
+      type: object
+      required: [date, from, to]
+      properties:
+        date: { type: string, format: date }
+        from: { type: string, pattern: '^[A-Z]{2}$' }
+        to: { type: string, pattern: '^[A-Z]{2}$' }
+        time: { type: [string, 'null'], description: HH:MM }
+        place: { type: string, maxLength: 120 }
+        note: { type: string, maxLength: 500 }
+    TravelRule:
+      type: object
+      required: [id, name, countries, window_kind, window_days, threshold_days, threshold_kind, count_crossing_days, source, position]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        countries: { type: array, items: { type: string }, description: ISO codes or the group key SCHENGEN }
+        window_kind: { type: string, enum: [rolling_days, rolling_12_months_in_year, calendar_year, since_last_entry] }
+        window_days: { type: [integer, 'null'] }
+        threshold_days: { type: integer }
+        threshold_kind: { type: string, enum: [at_most, over] }
+        count_crossing_days: { type: boolean }
+        source: { type: string }
+        position: { type: integer }
+    TravelRuleInput:
+      type: object
+      required: [name, countries, window_kind, threshold_days, threshold_kind]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        countries: { type: array, items: { type: string }, maxItems: 60 }
+        window_kind: { type: string, enum: [rolling_days, rolling_12_months_in_year, calendar_year, since_last_entry] }
+        window_days: { type: [integer, 'null'], minimum: 1, maximum: 3650 }
+        threshold_days: { type: integer, minimum: 1, maximum: 3650 }
+        threshold_kind: { type: string, enum: [at_most, over] }
+        count_crossing_days: { type: boolean }
+        source: { type: string, maxLength: 600 }
+    TravelCounter:
+      type: object
+      required: [id, name, countries, window_kind, window_days, threshold_days, threshold_kind, used, left, reached_on, reentry, source]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        countries: { type: array, items: { type: string } }
+        window_kind: { type: string }
+        window_days: { type: [integer, 'null'] }
+        threshold_days: { type: integer }
+        threshold_kind: { type: string, enum: [at_most, over] }
+        used: { type: integer, description: Days counted in the window }
+        left: { type: integer, description: 'Days until the threshold: at_most N → N − used, over N → N + 1 − used' }
+        reached_on: { type: [string, 'null'], format: date, description: The day a running stay meets the threshold }
+        reentry: { type: [string, 'null'], format: date, description: 'rolling_days and at_most: the first day a full stay fits again' }
+        source: { type: string }
+    TravelTripItem:
+      type: object
+      required: [id, trip_id, kind, date, time, title, reference, link, note, no_crossing, end_date]
+      properties:
+        id: { type: string, format: uuid }
+        trip_id: { type: string, format: uuid }
+        kind: { type: string, enum: [flight, stay, booking, note] }
+        date: { type: string, format: date }
+        time: { type: [string, 'null'] }
+        title: { type: string }
+        reference: { type: string, description: The booking reference }
+        link: { type: string }
+        note: { type: string }
+        no_crossing: { type: boolean, description: 'A flight that crosses no border of the owner: domestic, or one the owner is not on' }
+        end_date: { type: [string, 'null'], format: date, description: 'A stay only: the check-out day' }
+    TravelTripItemInput:
+      type: object
+      required: [kind, date, title]
+      properties:
+        kind: { type: string, enum: [flight, stay, booking, note] }
+        date: { type: string, format: date }
+        time: { type: [string, 'null'] }
+        title: { type: string, minLength: 1, maxLength: 200 }
+        reference: { type: string, maxLength: 80 }
+        link: { type: string, maxLength: 500, description: "A web address (https:// or http://), or empty" }
+        note: { type: string, maxLength: 1000 }
+        no_crossing: { type: boolean, default: false, description: 'A flight that crosses no border of the owner: domestic, or one the owner is not on' }
+        end_date: { type: [string, 'null'], format: date, description: 'A stay only (400 not_allowed on another kind): the check-out day, on or after date' }
+    TravelBookedCost:
+      type: [object, 'null']
+      description: 'What the bookings of a trip cost, in the currency they were paid in, never converted; null when not set (on a write, null clears it)'
+      required: [amount, currency]
+      properties:
+        amount: { type: number, description: 'From 0 to 10^12, at most 15 significant digits' }
+        currency: { type: string, description: 'A currency code, 3 to 10 capital letters' }
+    TravelTripContact:
+      type: object
+      required: [id, trip_id, name, role, phone, email, link, note]
+      properties:
+        id: { type: string, format: uuid }
+        trip_id: { type: string, format: uuid }
+        name: { type: string }
+        role: { type: string }
+        phone: { type: string }
+        email: { type: string }
+        link: { type: string }
+        note: { type: string }
+    TravelTripContactInput:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        role: { type: string, maxLength: 80, description: 'Free text: host, guide, driver, embassy' }
+        phone: { type: string, maxLength: 40 }
+        email: { type: string, maxLength: 200, description: An email address, or empty }
+        link: { type: string, maxLength: 500, description: "A web address (https:// or http://), or empty" }
+        note: { type: string, maxLength: 500 }
+    TravelTripMoment:
+      type: object
+      required: [id, trip_id, date, text, place]
+      properties:
+        id: { type: string, format: uuid }
+        trip_id: { type: string, format: uuid }
+        date: { type: string, format: date }
+        text: { type: string }
+        place: { type: string }
+    TravelTripMomentInput:
+      type: object
+      required: [date, text]
+      properties:
+        date: { type: string, format: date }
+        text: { type: string, minLength: 1, maxLength: 2000 }
+        place: { type: string, maxLength: 120 }
+    TravelSpend:
+      type: object
+      required: [id, date, name, amount, currency, linked]
+      properties:
+        id: { type: string, format: uuid }
+        date: { type: string, format: date }
+        name: { type: string }
+        amount: { type: number }
+        currency: { type: string }
+        linked: { type: boolean }
+    TravelSpends:
+      type: object
+      required: [by_currency, total, count]
+      properties:
+        by_currency:
+          type: array
+          items:
+            type: object
+            required: [currency, amount]
+            properties:
+              currency: { type: string }
+              amount: { type: number }
+        total:
+          type: object
+          required: [currency, amount, partial, rate_date]
+          properties:
+            currency: { type: string }
+            amount: { type: number }
+            partial: { type: boolean, description: A spend without a rate is left out }
+            rate_date: { type: [string, 'null'], format: date, description: The oldest rate day used }
+        count: { type: integer }
+    TravelDocument:
+      type: object
+      required: [id, holder, kind, number, valid_until, note]
+      properties:
+        id: { type: string, format: uuid }
+        holder: { type: string }
+        kind: { type: string, enum: [passport, visa, insurance, other] }
+        number: { type: string }
+        valid_until: { type: string, format: date }
+        note: { type: string }
+    TravelDocumentInput:
+      type: object
+      required: [holder, kind, valid_until]
+      properties:
+        holder: { type: string, minLength: 1, maxLength: 80 }
+        kind: { type: string, enum: [passport, visa, insurance, other] }
+        number: { type: string, maxLength: 60 }
+        valid_until: { type: string, format: date }
+        note: { type: string, maxLength: 500 }
+    TravelDocumentWarning:
+      type: object
+      required: [document_id, holder, kind, valid_until, reason]
+      properties:
+        document_id: { type: string, format: uuid }
+        holder: { type: string }
+        kind: { type: string }
+        valid_until: { type: string, format: date }
+        reason: { type: string, enum: [passport_6_months, expires_during_trip], description: 'A passport valid less than six months past the end, or a visa or insurance ending before it' }
+    TravelTrip:
+      type: object
+      required: [id, name, start_date, end_date, countries, note, purpose, booked_cost, packing, spends]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        start_date: { type: string, format: date }
+        end_date: { type: string, format: date }
+        countries: { type: array, items: { type: string } }
+        note: { type: string }
+        purpose: { type: [string, 'null'], enum: [leisure, business, family, relocation, other, null] }
+        booked_cost: { $ref: '#/components/schemas/TravelBookedCost' }
+        packing:
+          type: object
+          required: [done, total]
+          properties:
+            done: { type: integer }
+            total: { type: integer }
+        spends: { $ref: '#/components/schemas/TravelSpends' }
+        document_warnings:
+          type: array
+          description: GET of one trip only
+          items: { $ref: '#/components/schemas/TravelDocumentWarning' }
+        allowed:
+          type: array
+          description: 'GET of one trip only, coming trips: how many days in a row a stay from the start may last under each rolling "at most" rule counting one of its countries'
+          items:
+            type: object
+            required: [rule, days]
+            properties:
+              rule: { type: string }
+              days: { type: integer }
+        items: { type: array, items: { $ref: '#/components/schemas/TravelTripItem' } }
+        spend_rows: { type: array, items: { $ref: '#/components/schemas/TravelSpend' } }
+        contacts:
+          type: array
+          description: GET of one trip only, by name
+          items: { $ref: '#/components/schemas/TravelTripContact' }
+        moments:
+          type: array
+          description: GET of one trip only, the earliest first
+          items: { $ref: '#/components/schemas/TravelTripMoment' }
+    TravelTripInput:
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        start_date: { type: string, format: date }
+        end_date: { type: string, format: date }
+        countries: { type: array, items: { type: string, pattern: '^[A-Z]{2}$' }, maxItems: 60 }
+        note: { type: string, maxLength: 2000 }
+        purpose: { type: [string, 'null'], enum: [leisure, business, family, relocation, other, null], description: 'null clears it' }
+        booked_cost: { $ref: '#/components/schemas/TravelBookedCost' }
+paths:
+  /api/v1/travel/settings:
+    get:
+      summary: The home country
+      tags: [travel]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: object, properties: { home_country: { type: [string, 'null'] } } }
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Not found, or the travel module is off
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    put:
+      summary: Set the home country
+      tags: [travel]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [home_country], properties: { home_country: { type: string, pattern: '^[A-Z]{2}$' } } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: object, properties: { home_country: { type: string } } }
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Not found, or the travel module is off
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/v1/travel/crossings:
+    get:
+      summary: Border crossings, newest first
+      tags: [travel]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 100 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, total, limit, offset]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/TravelCrossing' } }
+                  total: { type: integer }
+                  limit: { type: integer }
+                  offset: { type: integer }
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Not found, or the travel module is off
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    post:
+      summary: Record a border crossing
+      tags: [travel]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TravelCrossingInput' }
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/TravelCrossing' }
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Not found, or the travel module is off
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/v1/travel/crossings/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      summary: Replace a crossing (all fields)
+      tags: [travel]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TravelCrossingInput' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/TravelCrossing' }
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Not found, or the travel module is off
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    delete:
+      summary: Delete a crossing
+      tags: [travel]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '204':
+          description: Deleted
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Not found, or the travel module is off
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/v1/travel/rules:
+    get:
+      summary: The day counter rules
+      tags: [travel]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/TravelRule' } }
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Not found, or the travel module is off
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    post:
+      summary: Add a day counter rule
+      tags: [travel]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TravelRuleInput' }
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/TravelRule' }
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Not found, or the travel module is off
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/v1/travel/rules/templates/{key}:
+    parameters:
+      - { name: key, in: path, required: true, schema: { type: string, enum: [schengen, kz_tax] } }
+    post:
+      summary: Add the Schengen 90/180 or the Kazakhstan tax residency rule
+      tags: [travel]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/TravelRule' }
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Not found, or the travel module is off
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/v1/travel/rules/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      summary: Replace a rule (all fields)
+      tags: [travel]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TravelRuleInput' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/TravelRule' }
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Not found, or the travel module is off
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    delete:
+      summary: Delete a rule
+      tags: [travel]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '204':
+          description: Deleted
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Not found, or the travel module is off
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/v1/travel/counters:
+    get:
+      summary: Every rule counted on a date
+      tags: [travel]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: date, in: query, schema: { type: string, format: date }, description: 'Today in UTC by default' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, date, current_country]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/TravelCounter' } }
+                  date: { type: string, format: date }
+                  current_country:
+                    type: [array, 'null']
+                    description: The countries of the date (two on a crossing day); null with no home and no crossings
+                    items: { type: string }
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Not found, or the travel module is off
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/v1/travel/days:
+    get:
+      summary: The countries of each day of a range (at most 800 days)
+      tags: [travel]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { type: object, required: [date, countries], properties: { date: { type: string, format: date }, countries: { type: array, items: { type: string } } } } }
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Not found, or the travel module is off
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/v1/travel/documents:
+    get:
+      summary: The caller's travel documents, the soonest to expire first
+      tags: [travel]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: The documents
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/TravelDocument' } }
+        '401': { description: Not authenticated }
+        '404': { description: Travel module disabled }
+    post:
+      summary: Add a travel document
+      tags: [travel]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TravelDocumentInput' }
+      responses:
+        '201':
+          description: The document
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/TravelDocument' }
+        '400': { description: Validation failed }
+        '401': { description: Not authenticated }
+        '404': { description: Travel module disabled }
+  /api/v1/travel/documents/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      summary: Replace a travel document (every field)
+      tags: [travel]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TravelDocumentInput' }
+      responses:
+        '200':
+          description: The document
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/TravelDocument' }
+        '400': { description: Validation failed }
+        '401': { description: Not authenticated }
+        '404': { description: 'Travel module disabled, or not the caller''s document' }
+    delete:
+      summary: Delete a travel document
+      tags: [travel]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '204': { description: Deleted }
+        '401': { description: Not authenticated }
+        '404': { description: 'Travel module disabled, or not the caller''s document' }
+  /api/v1/travel/trips:
+    get:
+      summary: Trips, the latest first
+      tags: [travel]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: currency, in: query, schema: { type: string, default: USD } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 500 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/TravelTrip' } }
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Not found, or the travel module is off
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    post:
+      summary: Create a trip
+      tags: [travel]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: currency, in: query, schema: { type: string, default: USD }, description: 'The currency of the spends total in the answer' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TravelTripInput' }
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/TravelTrip' }
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Not found, or the travel module is off
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/v1/travel/trips/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: A trip with its plan
+      tags: [travel]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: currency, in: query, schema: { type: string, default: USD } }
+        - { name: date, in: query, schema: { type: string, format: date }, description: 'Today in UTC by default' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/TravelTrip' }
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Not found, or the travel module is off
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    patch:
+      summary: Update a trip
+      tags: [travel]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: currency, in: query, schema: { type: string, default: USD }, description: 'The currency of the spends total in the answer' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TravelTripInput' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/TravelTrip' }
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Not found, or the travel module is off
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    delete:
+      summary: Delete a trip; its tasks and spends stay, unlinked
+      tags: [travel]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '204':
+          description: Deleted
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Not found, or the travel module is off
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/v1/travel/trips/{id}/items:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: Add an item to the plan
+      tags: [travel]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TravelTripItemInput' }
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/TravelTripItem' }
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Not found, or the travel module is off
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/v1/travel/trips/{id}/items/{child}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: child, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      summary: Replace a plan item (all fields)
+      tags: [travel]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TravelTripItemInput' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/TravelTripItem' }
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Not found, or the travel module is off
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    delete:
+      summary: Delete a plan item
+      tags: [travel]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '204':
+          description: Deleted
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Not found, or the travel module is off
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/v1/travel/trips/{id}/contacts:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: Add a contact to a trip
+      tags: [travel]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TravelTripContactInput' }
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/TravelTripContact' }
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Not found, or the travel module is off
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/v1/travel/trips/{id}/contacts/{child}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: child, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      summary: Replace a trip contact (all fields)
+      tags: [travel]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TravelTripContactInput' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/TravelTripContact' }
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Not found, or the travel module is off
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    delete:
+      summary: Delete a trip contact
+      tags: [travel]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '204':
+          description: Deleted
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Not found, or the travel module is off
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/v1/travel/trips/{id}/moments:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: Add a moment to a trip
+      tags: [travel]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TravelTripMomentInput' }
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/TravelTripMoment' }
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Not found, or the travel module is off
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/v1/travel/trips/{id}/moments/{child}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: child, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      summary: Replace a trip moment (all fields)
+      tags: [travel]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TravelTripMomentInput' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/TravelTripMoment' }
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Not found, or the travel module is off
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    delete:
+      summary: Delete a trip moment
+      tags: [travel]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '204':
+          description: Deleted
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Not found, or the travel module is off
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }

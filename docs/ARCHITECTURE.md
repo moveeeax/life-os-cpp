@@ -230,7 +230,9 @@ server-side templates are the email bodies in `templates/email/`.
 
 - The frontend is a Vite + React + TypeScript SPA in `frontend/`, shipped as
   its own nginx image.
-- `docs/openapi.yaml` is the contract. `npm run gen:api` generates
+- `docs/openapi.yaml` is the contract, assembled by
+  `scripts/assemble-openapi.sh` from `docs/openapi/base.yaml` and each
+  module's `openapi.yaml`. `npm run gen:api` generates
   `schema.gen.ts` from it with openapi-typescript, and the hand-written fetch
   wrapper in `frontend/src/lib/api/client.ts` uses those types.
 - Sessions are HttpOnly cookies (`__Host-access`, `__Host-refresh`) set by the

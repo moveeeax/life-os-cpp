@@ -1,0 +1,1 @@
+The API spec is assembled by `scripts/assemble-openapi.sh` from `docs/openapi/base.yaml` and one `openapi.yaml` per module; the content of `docs/openapi.yaml` is unchanged, its blocks are reordered (stage 7 of the refactoring).
