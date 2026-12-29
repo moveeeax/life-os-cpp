@@ -14,7 +14,7 @@
 
 #include "agent/TelegramPoll.hpp"
 #include "agent/TelegramTools.hpp"
-#include "telegram/Gateway.hpp"
+#include "modules/telegram/domain/Gateway.hpp"
 
 namespace {
 

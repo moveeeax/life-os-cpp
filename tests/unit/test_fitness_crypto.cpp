@@ -18,7 +18,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "fitness/xiaomi/Crypto.hpp"
+#include "modules/fitness/xiaomi/Crypto.hpp"
 
 namespace {
 

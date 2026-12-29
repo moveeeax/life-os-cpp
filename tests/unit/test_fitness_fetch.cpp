@@ -8,8 +8,8 @@
 #include <gtest/gtest.h>
 
 #include "fitness/FakeHttpTransport.hpp"
-#include "fitness/xiaomi/CloudClient.hpp"
-#include "fitness/xiaomi/Regions.hpp"
+#include "modules/fitness/xiaomi/CloudClient.hpp"
+#include "modules/fitness/xiaomi/Regions.hpp"
 
 namespace {
 

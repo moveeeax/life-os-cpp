@@ -1,6 +1,6 @@
 /**
  * @file test_now_day.cpp
- * @brief The day ribbon's own data (repositories/now/DayRepository.hpp): focus
+ * @brief The day ribbon's own data (modules/now/data/DayRepository.hpp): focus
  *        sessions and workouts of the local day (a workout still running has
  *        no end), tasks with a time on that day, in the person's zone.
  */
@@ -13,8 +13,8 @@
 #include <nlohmann/json.hpp>
 
 #include "database/Database.hpp"
-#include "repositories/now/DayRepository.hpp"
-#include "repositories/tasks/TaskRepository.hpp"
+#include "modules/now/data/DayRepository.hpp"
+#include "modules/tasks/data/TaskRepository.hpp"
 #include "test_helpers.hpp"
 
 namespace {

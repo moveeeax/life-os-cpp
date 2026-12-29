@@ -1,6 +1,6 @@
 /**
  * @file test_habits_eval.cpp
- * @brief The pure habit evaluation (src/habits/Habits.hpp): a day done by
+ * @brief The pure habit evaluation (src/modules/habits/domain/Habits.hpp): a day done by
  *        hand or by a catalog source meeting its goal at least or at most, a
  *        presence source without a goal, the sources a set of habits reads
  *        once each, the daily streak with an open today across a month and a
@@ -23,9 +23,9 @@
 
 #include <nlohmann/json.hpp>
 
-#include "habits/Habits.hpp"
-#include "habits/Mood.hpp"
-#include "metrics/Catalog.hpp"
+#include "modules/habits/domain/Habits.hpp"
+#include "modules/habits/domain/Mood.hpp"
+#include "modules/metrics/domain/Catalog.hpp"
 
 using Habits::Day;
 using Habits::Direction;

@@ -16,11 +16,11 @@
 #include <nlohmann/json.hpp>
 
 #include "database/Database.hpp"
-#include "repositories/travel/CrossingRepository.hpp"
-#include "repositories/travel/Errors.hpp"
-#include "repositories/travel/RuleRepository.hpp"
-#include "repositories/travel/SettingsRepository.hpp"
-#include "repositories/travel/TripRepository.hpp"
+#include "modules/travel/data/CrossingRepository.hpp"
+#include "modules/travel/data/Errors.hpp"
+#include "modules/travel/data/RuleRepository.hpp"
+#include "modules/travel/data/SettingsRepository.hpp"
+#include "modules/travel/data/TripRepository.hpp"
 #include "test_helpers.hpp"
 
 namespace {

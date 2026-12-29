@@ -19,8 +19,8 @@
 #include "agent/Intake.hpp"
 #include "agent/VoiceBrief.hpp"
 #include "cache/Lock.hpp"
-#include "repositories/telegram/LinkRepository.hpp"
-#include "telegram/Gateway.hpp"
+#include "modules/telegram/data/LinkRepository.hpp"
+#include "modules/telegram/domain/Gateway.hpp"
 #include "utils/Utf8.hpp"
 
 namespace Agent::TelegramPoll {

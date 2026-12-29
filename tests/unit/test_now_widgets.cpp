@@ -1,6 +1,6 @@
 /**
  * @file test_now_widgets.cpp
- * @brief The widget board of Now (now/Settings.hpp widgets_problem): at most
+ * @brief The widget board of Now (modules/now/domain/Settings.hpp widgets_problem): at most
  *        six, known kinds, a series with a catalog id, each widget once.
  */
 
@@ -10,7 +10,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "now/Settings.hpp"
+#include "modules/now/domain/Settings.hpp"
 
 using nlohmann::json;
 using Now::Settings::widgets_problem;

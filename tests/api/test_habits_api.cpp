@@ -25,11 +25,11 @@
 
 #include <nlohmann/json.hpp>
 
-#include "api/HabitsController.hpp"
-#include "api/TodayController.hpp"
 #include "database/Database.hpp"
 #include "domain/Role.hpp"
-#include "repositories/habits/Days.hpp"
+#include "modules/habits/api/HabitsController.hpp"
+#include "modules/habits/data/Days.hpp"
+#include "modules/now/api/TodayController.hpp"
 #include "test_helpers.hpp"
 
 using json = nlohmann::json;

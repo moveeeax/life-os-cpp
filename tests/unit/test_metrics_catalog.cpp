@@ -1,6 +1,6 @@
 /**
  * @file test_metrics_catalog.cpp
- * @brief The catalog of daily series (src/metrics/Catalog.hpp): every spec id
+ * @brief The catalog of daily series (src/modules/metrics/domain/Catalog.hpp): every spec id
  *        is there once, the legacy habit sources map to catalog ids, the
  *        parameters of money, practice and habit ids are checked, and an id
  *        parsed and written back is the same id.
@@ -11,7 +11,7 @@
 
 #include <gtest/gtest.h>
 
-#include "metrics/Catalog.hpp"
+#include "modules/metrics/domain/Catalog.hpp"
 
 namespace {
 

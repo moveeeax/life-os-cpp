@@ -12,8 +12,8 @@
 
 #include <nlohmann/json.hpp>
 
-#include "now/Today.hpp"
-#include "tasks/Agenda.hpp"
+#include "modules/now/domain/Today.hpp"
+#include "modules/tasks/domain/Agenda.hpp"
 
 using json = nlohmann::json;
 using Now::Today::Part;

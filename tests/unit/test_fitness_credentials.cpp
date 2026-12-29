@@ -7,7 +7,7 @@
 
 #include <gtest/gtest.h>
 
-#include "fitness/xiaomi/Credentials.hpp"
+#include "modules/fitness/xiaomi/Credentials.hpp"
 
 namespace {
 // 32 zero bytes in base64: the encryption key for tests.

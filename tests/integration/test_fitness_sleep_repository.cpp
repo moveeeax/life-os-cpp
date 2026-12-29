@@ -11,7 +11,7 @@
 #include <nlohmann/json.hpp>
 
 #include "database/Database.hpp"
-#include "repositories/fitness/SleepRepository.hpp"
+#include "modules/fitness/data/SleepRepository.hpp"
 #include "test_helpers.hpp"
 
 namespace {

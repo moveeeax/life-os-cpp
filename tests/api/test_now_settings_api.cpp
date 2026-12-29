@@ -19,13 +19,13 @@
 
 #include <nlohmann/json.hpp>
 
-#include "api/TodayController.hpp"
 #include "cache/Cache.hpp"
 #include "database/Database.hpp"
 #include "domain/Role.hpp"
+#include "modules/now/api/TodayController.hpp"
+#include "modules/now/data/NoteRepository.hpp"
+#include "modules/now/domain/Weather.hpp"
 #include "net/Http.hpp"
-#include "now/Weather.hpp"
-#include "repositories/now/NoteRepository.hpp"
 #include "test_helpers.hpp"
 #include "utils/Utf8.hpp"
 

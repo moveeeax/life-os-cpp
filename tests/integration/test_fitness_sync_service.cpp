@@ -16,12 +16,12 @@
 
 #include "database/Database.hpp"
 #include "fitness/FakeHttpTransport.hpp"
-#include "fitness/sync/Rebuild.hpp"
-#include "fitness/sync/SyncService.hpp"
-#include "fitness/xiaomi/Crypto.hpp"
-#include "fitness/xiaomi/Regions.hpp"
-#include "repositories/fitness/RawRepository.hpp"
-#include "repositories/fitness/SyncRunRepository.hpp"
+#include "modules/fitness/data/RawRepository.hpp"
+#include "modules/fitness/data/SyncRunRepository.hpp"
+#include "modules/fitness/sync/Rebuild.hpp"
+#include "modules/fitness/sync/SyncService.hpp"
+#include "modules/fitness/xiaomi/Crypto.hpp"
+#include "modules/fitness/xiaomi/Regions.hpp"
 #include "test_helpers.hpp"
 
 namespace {

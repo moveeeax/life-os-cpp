@@ -14,11 +14,11 @@
 #include <nlohmann/json.hpp>
 
 #include "database/Database.hpp"
+#include "modules/food/data/EntryRepository.hpp"
+#include "modules/food/data/GoalsRepository.hpp"
+#include "modules/food/data/ItemRepository.hpp"
+#include "modules/food/data/WaterRepository.hpp"
 #include "repositories/RepoErrors.hpp"
-#include "repositories/food/EntryRepository.hpp"
-#include "repositories/food/GoalsRepository.hpp"
-#include "repositories/food/ItemRepository.hpp"
-#include "repositories/food/WaterRepository.hpp"
 #include "test_helpers.hpp"
 
 using json = nlohmann::json;

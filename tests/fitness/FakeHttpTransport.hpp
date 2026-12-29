@@ -14,9 +14,9 @@
 #include <string>
 #include <vector>
 
-#include "fitness/xiaomi/Crypto.hpp"
-#include "fitness/xiaomi/Errors.hpp"
-#include "fitness/xiaomi/HttpTransport.hpp"
+#include "modules/fitness/xiaomi/Crypto.hpp"
+#include "modules/fitness/xiaomi/Errors.hpp"
+#include "modules/fitness/xiaomi/HttpTransport.hpp"
 
 class FakeHttpTransport : public Xiaomi::HttpTransport {
 public:

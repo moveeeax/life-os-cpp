@@ -18,9 +18,9 @@
 
 #include <nlohmann/json.hpp>
 
-#include "api/SoundsController.hpp"
 #include "database/Database.hpp"
 #include "domain/Role.hpp"
+#include "modules/now/api/SoundsController.hpp"
 #include "storage/ObjectStore.hpp"
 #include "test_helpers.hpp"
 

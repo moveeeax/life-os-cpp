@@ -11,7 +11,7 @@
 
 #include <gtest/gtest.h>
 
-#include "travel/Documents.hpp"
+#include "modules/travel/domain/Documents.hpp"
 
 using Travel::Document;
 

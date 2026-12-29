@@ -16,11 +16,11 @@
 #include "domain/AniLevel.hpp"
 #include "http/Guards.hpp"
 #include "http/HandlerSupport.hpp"
+#include "modules/fitness/data/GoalsRepository.hpp"
+#include "modules/food/data/GoalsBody.hpp"
+#include "modules/food/data/WaterRepository.hpp"
 #include "repositories/Zones.hpp"
 #include "repositories/agent/LevelRepository.hpp"
-#include "repositories/fitness/GoalsRepository.hpp"
-#include "repositories/food/GoalsBody.hpp"
-#include "repositories/food/WaterRepository.hpp"
 #include "utils/ErrorResponse.hpp"
 
 namespace Api {

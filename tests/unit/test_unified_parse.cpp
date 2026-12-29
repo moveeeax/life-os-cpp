@@ -1,6 +1,6 @@
 /**
  * @file test_unified_parse.cpp
- * @brief The pure half of the unified parse (parse/Unified.hpp): the prompt
+ * @brief The pure half of the unified parse (modules/parse/domain/Unified.hpp): the prompt
  *        made of the module prompts, the meal by the hour, and the answer
  *        split into parts each checked by its module's rules.
  */
@@ -11,7 +11,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "parse/Unified.hpp"
+#include "modules/parse/domain/Unified.hpp"
 
 using json = nlohmann::json;
 

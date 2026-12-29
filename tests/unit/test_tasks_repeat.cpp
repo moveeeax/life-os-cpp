@@ -4,7 +4,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "tasks/Repeat.hpp"
+#include "modules/tasks/domain/Repeat.hpp"
 
 using nlohmann::json;
 using Tasks::Repeat::Rule;

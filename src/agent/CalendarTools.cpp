@@ -13,8 +13,8 @@
 #include "agent/SiteApi.hpp"
 #include "agent/ToolArgs.hpp"
 #include "agent/Tools.hpp"
-#include "calendar/Google.hpp"
-#include "repositories/calendar/LinkRepository.hpp"
+#include "modules/calendar/data/LinkRepository.hpp"
+#include "modules/calendar/domain/Google.hpp"
 #include "utils/Date.hpp"
 
 namespace Agent::CalendarTools {

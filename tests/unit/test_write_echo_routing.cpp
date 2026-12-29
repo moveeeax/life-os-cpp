@@ -17,8 +17,8 @@
 #include <gtest/gtest.h>
 
 #include "database/Database.hpp"
-#include "repositories/fitness/GoalsRepository.hpp"
-#include "repositories/food/PlanRepository.hpp"
+#include "modules/fitness/data/GoalsRepository.hpp"
+#include "modules/food/data/PlanRepository.hpp"
 
 namespace {
 

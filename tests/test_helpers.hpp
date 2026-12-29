@@ -28,9 +28,9 @@
 #include "domain/Role.hpp"
 #include "e2e/openapi_check.hpp"
 #include "jobs/Jobs.hpp"
+#include "modules/tasks/domain/Tasks.hpp"
 #include "observability/Observability.hpp"
 #include "security/Auth.hpp"
-#include "tasks/Tasks.hpp"
 #include "utils/Config.hpp"
 #include "utils/Retry.hpp"
 

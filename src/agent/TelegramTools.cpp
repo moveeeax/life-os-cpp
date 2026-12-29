@@ -13,9 +13,9 @@
 #include "agent/SiteApi.hpp"
 #include "agent/ToolArgs.hpp"
 #include "agent/Tools.hpp"
+#include "modules/telegram/data/LinkRepository.hpp"
+#include "modules/telegram/domain/Gateway.hpp"
 #include "repositories/UserRepository.hpp"
-#include "repositories/telegram/LinkRepository.hpp"
-#include "telegram/Gateway.hpp"
 
 namespace Agent::TelegramTools {
 

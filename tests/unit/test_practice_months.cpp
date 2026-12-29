@@ -7,7 +7,7 @@
 
 #include <gtest/gtest.h>
 
-#include "practice/Months.hpp"
+#include "modules/practice/domain/Months.hpp"
 
 TEST(PracticeMonths, AMonthIsItsDayRange) {
     const auto oct = Practice::Months::parse("2026-10");

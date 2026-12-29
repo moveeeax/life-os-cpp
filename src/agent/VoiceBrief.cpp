@@ -10,11 +10,11 @@
 #include <spdlog/spdlog.h>
 
 #include "agent/Manifest.hpp"
-#include "now/Voice.hpp"
+#include "modules/now/domain/Voice.hpp"
+#include "modules/telegram/data/LinkRepository.hpp"
+#include "modules/telegram/domain/Gateway.hpp"
 #include "repositories/agent/BriefRepository.hpp"
 #include "repositories/agent/TurnRepository.hpp"
-#include "repositories/telegram/LinkRepository.hpp"
-#include "telegram/Gateway.hpp"
 
 namespace Agent::VoiceBrief {
 

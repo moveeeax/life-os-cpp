@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include "tasks/ParseAnswer.hpp"
+#include "modules/tasks/domain/ParseAnswer.hpp"
 
 using Tasks::Parse::Invalid;
 using Tasks::Parse::parse_answer;

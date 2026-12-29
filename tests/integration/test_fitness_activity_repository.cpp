@@ -11,7 +11,7 @@
 #include <gtest/gtest.h>
 
 #include "database/Database.hpp"
-#include "repositories/fitness/ActivityRepository.hpp"
+#include "modules/fitness/data/ActivityRepository.hpp"
 #include "test_helpers.hpp"
 
 namespace {

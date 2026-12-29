@@ -20,7 +20,7 @@
 #
 # What it does:
 #   1. Creates src/api/<ControllerName>.hpp (routes + declarations, the shape
-#      of api/NotesController.hpp) and src/api/<ControllerName>.cpp with the
+#      of modules/notes/api/NotesController.hpp) and src/api/<ControllerName>.cpp with the
 #      handler body.
 #      - Path placeholders ({1},{2},...) become trailing `const std::string&`
 #        params (Drogon binds one per placeholder). A single {1} gets a uuid

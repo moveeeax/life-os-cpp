@@ -3,7 +3,7 @@
  * @brief The /api/v1/ani routes: the state of the caller's agent pod
  *        (agent/Lifecycle.hpp), waking and stopping it, and the chat with it
  *        (agent/Turn.hpp): a message queues a turn, the page polls the turn
- *        for the reply and fetches it spoken (now/Voice.hpp). A turn can be
+ *        for the reply and fetches it spoken (modules/now/domain/Voice.hpp). A turn can be
  *        deleted, and clearing the chat also starts a new conversation for
  *        the agent. A change the agent proposed (agent/Actions.hpp) is
  *        confirmed, which queues it for the worker, or cancelled. 404 while the agent is switched off; a browser

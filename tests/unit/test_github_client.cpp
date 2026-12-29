@@ -1,6 +1,6 @@
 /**
  * @file test_github_client.cpp
- * @brief GitHub's client over a scripted transport (github/Client.hpp): the
+ * @brief GitHub's client over a scripted transport (modules/github/domain/Client.hpp): the
  *        authorize URL, the code exchange, the mapping of a GraphQL node to
  *        a repository and its facts, a pull over pages and organisations,
  *        and the codes a refusal gets (401, rate limits, no answer).
@@ -15,7 +15,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "github/Client.hpp"
+#include "modules/github/domain/Client.hpp"
 #include "net/Http.hpp"
 
 namespace {

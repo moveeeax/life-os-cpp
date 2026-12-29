@@ -12,8 +12,8 @@
 
 #include <gtest/gtest.h>
 
-#include "food/Http.hpp"
-#include "food/OpenFoodFacts.hpp"
+#include "modules/food/domain/Http.hpp"
+#include "modules/food/domain/OpenFoodFacts.hpp"
 
 namespace {
 

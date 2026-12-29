@@ -15,11 +15,11 @@
 
 #include "core/JobHandlers.hpp"
 #include "database/Database.hpp"
-#include "food/Http.hpp"
-#include "food/jobs/ParseJob.hpp"
 #include "jobs/Dispatcher.hpp"
-#include "repositories/food/ItemRepository.hpp"
-#include "repositories/food/ParseJobRepository.hpp"
+#include "modules/food/data/ItemRepository.hpp"
+#include "modules/food/data/ParseJobRepository.hpp"
+#include "modules/food/domain/Http.hpp"
+#include "modules/food/jobs/ParseJob.hpp"
 #include "test_helpers.hpp"
 
 using json = nlohmann::json;
