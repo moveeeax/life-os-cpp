@@ -1,10 +1,8 @@
 import { useState, type FormEvent } from 'react';
 
 import { ConfirmDialog } from '@/components/ConfirmDialog';
-import { useGoal, useGoals } from '@/hooks/useGoals';
 import { useProjects } from '@/hooks/useProjects';
 import { useDeleteTask, useUpdateTask } from '@/hooks/useTasks';
-import { todayLocal } from '@/lib/dates';
 import {
   AREAS,
   EFFORT_LABEL,
@@ -40,22 +38,12 @@ export function TaskForm({ task, onClose }: { task: Task; onClose: () => void })
   const [next, setNext] = useState(task.next_step);
   const [note, setNote] = useState(task.note);
   const [status, setStatus] = useState<Task['status']>(task.status);
-  const [goalId, setGoalId] = useState(task.goal_id ?? '');
-  const [sectionId, setSectionId] = useState(task.goal_section_id ?? '');
   const [projectId, setProjectId] = useState(task.project_id ?? '');
   const [repeat, setRepeat] = useState<RepeatDraft>(repeatDraft(task.repeat, task.due));
   const rule = repeatOf(repeat);
   const projects = (useProjects().data ?? []).filter(
     (p) => p.status !== 'done' || p.id === task.project_id,
   );
-  const today = todayLocal();
-  const active = useGoals('active', today).data ?? [];
-  // A task of a done or dropped goal still shows that goal, by its title.
-  const goals =
-    task.goal_id && !active.some((g) => g.id === task.goal_id)
-      ? [{ id: task.goal_id, title: task.goal_title ?? 'This goal' }, ...active]
-      : active;
-  const goal = useGoal(goalId || null, today).data;
   const [confirm, setConfirm] = useState(false);
   const update = useUpdateTask(task.id, onClose);
   const remove = useDeleteTask(onClose);
@@ -73,8 +61,6 @@ export function TaskForm({ task, onClose }: { task: Task; onClose: () => void })
       next,
       note,
       status,
-      goalId,
-      sectionId,
       projectId,
       repeat: rule,
     });
@@ -210,47 +196,6 @@ export function TaskForm({ task, onClose }: { task: Task; onClose: () => void })
               ))}
             </select>
           </div>
-          <div>
-            <label htmlFor="task-goal" className={labelClass}>
-              Goal
-            </label>
-            <select
-              id="task-goal"
-              value={goalId}
-              onChange={(e) => {
-                setGoalId(e.target.value);
-                setSectionId('');
-              }}
-              className={inputClass}
-            >
-              <option value="">None</option>
-              {goals.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.title}
-                </option>
-              ))}
-            </select>
-          </div>
-          {goal?.kind === 'steps' && goal.sections.length > 0 && (
-            <div>
-              <label htmlFor="task-section" className={labelClass}>
-                Section
-              </label>
-              <select
-                id="task-section"
-                value={sectionId}
-                onChange={(e) => setSectionId(e.target.value)}
-                className={inputClass}
-              >
-                <option value="">None</option>
-                {goal.sections.map((sec) => (
-                  <option key={sec.id} value={sec.id}>
-                    {sec.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
           <RepeatField draft={repeat} onChange={setRepeat} />
           <div className="sm:col-span-2">
             <label htmlFor="task-note" className={labelClass}>

@@ -56,41 +56,8 @@ describe('taskPatch', () => {
         next: '',
         note: '',
         status: 'open',
-        goalId: '',
-        sectionId: '',
       }),
     ).toEqual({ due: '2026-10-21' });
-  });
-  it('a section travels with its goal', () => {
-    expect(
-      taskPatch(task, {
-        title: 'Pay rent',
-        area: 'finance',
-        effort: '',
-        due: '2026-10-20',
-        next: '',
-        note: '',
-        status: 'open',
-        goalId: 'g1',
-        sectionId: 's1',
-      }),
-    ).toEqual({ goal_id: 'g1', goal_section_id: 's1' });
-    expect(
-      taskPatch(
-        { ...task, goal_id: 'g1', goal_section_id: 's1' },
-        {
-          title: 'Pay rent',
-          area: 'finance',
-          effort: '',
-          due: '2026-10-20',
-          next: '',
-          note: '',
-          status: 'open',
-          goalId: '',
-          sectionId: 's1',
-        },
-      ),
-    ).toEqual({ goal_id: null, goal_section_id: null });
   });
 });
 

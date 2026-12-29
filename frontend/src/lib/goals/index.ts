@@ -55,23 +55,9 @@ export function paceWord(goal: Pick<Goal, 'kind' | 'unit' | 'progress'>): {
     if (p.pace === 'on_track') return { text: 'on track', tone: 'ok' };
     return { text: `behind ${formatValue(Math.abs(p.gap ?? 0), goal.unit)}`, tone: 'behind' };
   }
-  if (goal.kind === 'count') {
-    if (p.reached) return { text: 'reached', tone: 'ok' };
-    if (p.pace === 'on_track') return { text: 'on track', tone: 'ok' };
-    // The server calls it behind when done < floor(expected) (Progress.hpp).
-    const behind = Math.max(1, Math.floor((p.expected ?? 0) + 1e-9) - (p.done ?? 0));
-    return { text: `behind ${behind}`, tone: 'behind' };
-  }
-  return p.pace === 'on_track'
-    ? { text: 'on track', tone: 'ok' }
-    : { text: 'behind', tone: 'behind' };
-}
-
-/** The cells of a count goal's shelf: done ones, the next one, the rest. */
-export function shelf(target: number, done: number): ('done' | 'next' | 'empty')[] {
-  return Array.from({ length: target }, (_, i) =>
-    i < done ? 'done' : i === done ? 'next' : 'empty',
-  );
+  // steps and count are measured by tasks, which are not connected to goals for now.
+  if (p.reached) return { text: 'reached', tone: 'ok' };
+  return { text: 'not tracked', tone: 'stale' };
 }
 
 /** A point of the chart: the start of the line, a day of the source, or a check-in. */

@@ -3,13 +3,10 @@ import { useState, type FormEvent } from 'react';
 import { useErrorToast } from '@/hooks/useErrorToast';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 
-import { useAddMilestone, useAddSection, usePutCheckin, useSaveGoal } from '@/hooks/useGoals';
-import { useCreateTask, useUpdateTask } from '@/hooks/useTasks';
+import { useAddMilestone, usePutCheckin, useSaveGoal } from '@/hooks/useGoals';
 import { parseAmount } from '@/lib/amounts';
 import { daysBetween, formatDay } from '@/lib/dates';
-import { axisLabels, formatValue, goalChart, shelf, type GoalDetail } from '@/lib/goals';
-import { dueLabel, type Task } from '@/lib/tasks';
-import { cn } from '@/lib/utils';
+import { axisLabels, formatValue, goalChart, type GoalDetail } from '@/lib/goals';
 import { Meter, Num } from '@/shell/kit';
 import { inputClass } from '@/shell/kit/styles';
 
@@ -18,11 +15,6 @@ const day = (s: string) => Date.parse(`${s}T12:00:00Z`);
 const shortDate = (s: string) => formatDay(s, { locale: 'en-GB' });
 const compactInput = `${inputClass} k-compact`;
 const ghost = 'k-link';
-const STATUS: Record<Task['status'], string> = {
-  done: 'done',
-  in_progress: 'in progress',
-  open: 'not started',
-};
 
 /**
  * The goal's points against the even-pace line, drawn to scale: the days of its
@@ -210,168 +202,18 @@ export function NumberPart({ goal, today }: { goal: GoalDetail; today: string })
   );
 }
 
-/** A task line inside a goal: round check, title, status or done word. */
-function GoalTask({ task, today }: { task: Task; today: string }) {
-  const update = useUpdateTask(task.id);
-  useErrorToast(update.error);
-  const done = task.status === 'done';
-  const due = done ? null : dueLabel(task.due, today);
+/** A goal measured by its tasks: tasks are not connected to goals for now. */
+export function TasksPart({ goal }: { goal: GoalDetail }) {
   return (
-    <li className="grid grid-cols-[18px_minmax(0,1fr)_auto] items-center gap-2.5 py-1 text-theme-sm">
-      <button
-        type="button"
-        aria-label={done ? `Reopen: ${task.title}` : `Done: ${task.title}`}
-        disabled={update.isPending}
-        onClick={() => update.mutate({ status: done ? 'open' : 'done' })}
-        className={cn(
-          'size-4 rounded-full border-[1.5px]',
-          done ? 'border-success-500 bg-success-500' : 'border-gray-400',
-        )}
-      />
-      <span className={cn('truncate', done ? 'k-muted line-through' : '')} data-num-ok>
-        {task.title}
-      </span>
-      <span
-        className={cn(
-          'text-theme-xs whitespace-nowrap',
-          task.status === 'in_progress' ? 'text-brand-500' : 'k-muted',
-        )}
-      >
-        {due ? due.text : STATUS[task.status]}
-      </span>
-    </li>
-  );
-}
-
-function AddTask({
-  goal,
-  sectionId,
-  placeholder,
-}: {
-  goal: GoalDetail;
-  sectionId?: string;
-  placeholder: string;
-}) {
-  const [text, setText] = useState('');
-  const create = useCreateTask(() => setText(''));
-  useErrorToast(create.error);
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    if (!text.trim()) return;
-    create.mutate({
-      title: text.trim().slice(0, 200),
-      area: goal.area,
-      goal_id: goal.id,
-      ...(sectionId ? { goal_section_id: sectionId } : {}),
-    });
-  };
-  return (
-    <form onSubmit={submit} className="flex items-center gap-2 pt-1">
-      <span className="text-brand-500" aria-hidden="true">
-        +
-      </span>
-      <input
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        placeholder={placeholder}
-        aria-label={placeholder}
-        className="min-w-0 flex-1 bg-transparent py-1 text-theme-sm outline-none placeholder:k-muted"
-      />
-    </form>
-  );
-}
-
-export function StepsPart({ goal, today }: { goal: GoalDetail; today: string }) {
-  const [name, setName] = useState('');
-  const add = useAddSection(goal.id, () => setName(''));
-  useErrorToast(add.error);
-  const block = (key: string, title: string, tasks: Task[], sectionId?: string) => {
-    const k = tasks.filter((t) => t.status === 'done').length;
-    return (
-      <div
-        key={key}
-        className="grid gap-1 rounded-lg border border-gray-200 px-3 py-2.5 dark:border-white/10"
-      >
-        <div className="grid grid-cols-[minmax(0,1fr)_88px_auto] items-center gap-3">
-          <span className="truncate text-theme-sm font-medium" data-num-ok>
-            {title}
-          </span>
-          <span className="h-1.5 overflow-hidden rounded-full bg-gray-100 dark:bg-white/10">
-            <span
-              className="block h-full rounded-full bg-brand-500"
-              style={{ width: `${tasks.length ? (k / tasks.length) * 100 : 0}%` }}
-            />
-          </span>
-          <span className="text-theme-xs k-muted num">
-            {k}/{tasks.length}
-          </span>
-        </div>
-        <ul>
-          {tasks.map((t) => (
-            <GoalTask key={t.id} task={t} today={today} />
-          ))}
-        </ul>
-        <AddTask goal={goal} sectionId={sectionId} placeholder="A task in this section" />
-      </div>
-    );
-  };
-  return (
-    <div className="grid gap-2.5">
-      {goal.sections.map((s) => block(s.id, s.name, s.tasks, s.id))}
-      {(goal.tasks.length > 0 || goal.sections.length === 0) &&
-        block('loose', goal.sections.length ? 'Other' : 'Tasks', goal.tasks)}
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (name.trim()) add.mutate(name.trim());
-        }}
-        className="flex items-center gap-2"
-      >
-        <input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="+ Section"
-          aria-label="New section"
-          className="min-w-0 flex-1 bg-transparent py-1 text-theme-sm k-muted outline-none placeholder:k-muted"
-        />
-      </form>
-    </div>
-  );
-}
-
-export function CountPart({ goal, today }: { goal: GoalDetail; today: string }) {
-  const tasks = goal.tasks.concat(goal.sections.flatMap((s) => s.tasks));
-  const done = tasks.filter((t) => t.status === 'done').length;
-  const target = goal.target_count ?? 1;
-  return (
-    <div className="grid gap-3">
-      <div
-        className="grid gap-1"
-        style={{ gridTemplateColumns: `repeat(${Math.min(target, 24)}, minmax(0, 1fr))` }}
-        aria-label={`${done} of ${target}`}
-      >
-        {shelf(Math.min(target, 24), done).map((c, i) => (
-          <span
-            key={i}
-            className={cn(
-              'h-6 rounded',
-              c === 'done'
-                ? 'bg-brand-500'
-                : c === 'next'
-                  ? 'border-[1.5px] border-dashed border-brand-500 bg-brand-50 dark:bg-brand-500/15'
-                  : 'bg-gray-100 dark:bg-white/10',
-            )}
-          />
-        ))}
-      </div>
-      <div className="rounded-lg border border-gray-200 px-3 py-2 dark:border-white/10">
-        <ul>
-          {tasks.map((t) => (
-            <GoalTask key={t.id} task={t} today={today} />
-          ))}
-        </ul>
-        <AddTask goal={goal} placeholder="Next one" />
-      </div>
+    <div className="grid gap-1">
+      {goal.sections.length > 0 && (
+        <p className="text-theme-sm" data-num-ok>
+          {goal.sections.map((s) => s.name).join(' · ')}
+        </p>
+      )}
+      <p className="k-sub">
+        Tasks are not connected to goals for now, so this goal shows no progress from them.
+      </p>
     </div>
   );
 }

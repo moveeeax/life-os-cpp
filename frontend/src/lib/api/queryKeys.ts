@@ -140,7 +140,6 @@ export const qk = {
     counters: (date: string) => ['travel', 'counters', date] as const,
     trips: (currency: string) => ['travel', 'trips', currency] as const,
     trip: (id: string, currency: string) => ['travel', 'trip', id, currency] as const,
-    candidates: (id: string) => ['travel', 'candidates', id] as const,
     packing: (id: string) => ['travel', 'packing', id] as const,
     documents: () => ['travel', 'documents'] as const,
     /** Outside ['travel'], so a write in travel does not re-run the probe. */

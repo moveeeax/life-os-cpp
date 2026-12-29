@@ -1,8 +1,7 @@
-import { useNavigate } from 'react-router';
+import { Link } from 'react-router';
 
-import { useToast } from '@/components/ui/toaster';
 import { useErrorToast } from '@/hooks/useErrorToast';
-import { useGithubMute, useGithubRepo, useGithubTask } from '@/hooks/useGithub';
+import { useGithubMute, useGithubRepo } from '@/hooks/useGithub';
 import { todayLocal } from '@/lib/dates';
 import {
   CHECKS_LABEL,
@@ -17,35 +16,17 @@ import {
 } from '@/lib/github';
 import { Facts, Num, Sheet } from '@/shell/kit';
 
-/** One reason of the attention list with its two actions. */
+/** One reason of the attention list: mute it, or open the task made from it before. */
 function AttentionItem({
   repo,
   item,
   mute,
-  task,
 }: {
   repo: GithubRepo;
   item: GithubAttentionItem;
   mute: ReturnType<typeof useGithubMute>;
-  task: ReturnType<typeof useGithubTask>;
 }) {
-  const navigate = useNavigate();
-  const toast = useToast();
   const existing = repo.tasks[item.rule];
-  const busy = task.isPending && task.variables === item.rule;
-  const makeOrOpen = () => {
-    if (existing) {
-      navigate(taskLink(existing));
-      return;
-    }
-    task.mutate(item.rule, {
-      onSuccess: (d) => {
-        if (d.created)
-          toast.success(`Task made: ${repo.name}, ${RULE_LABEL[item.rule].toLowerCase()}`);
-        else navigate(taskLink(d.task_id));
-      },
-    });
-  };
   return (
     <li className="gh-item">
       <span className="gh-item-head">
@@ -53,9 +34,11 @@ function AttentionItem({
         <Num className="k-muted">{item.detail}</Num>
       </span>
       <span className="k-actions">
-        <button type="button" className="k-link" disabled={busy} onClick={makeOrOpen}>
-          {busy ? 'Making…' : existing ? 'Open task' : 'Make a task'}
-        </button>
+        {existing && (
+          <Link to={taskLink(existing)} className="k-link">
+            Open task
+          </Link>
+        )}
         <button
           type="button"
           className="k-link"
@@ -77,9 +60,7 @@ export function RepoSheet({ seed, onClose }: { seed: GithubRepo; onClose: () => 
   const today = todayLocal();
   const repo = useGithubRepo(seed.full_name, seed).data ?? seed;
   const mute = useGithubMute(repo.full_name);
-  const task = useGithubTask(repo.full_name);
   useErrorToast(mute.error);
-  useErrorToast(task.error);
   const facts = [
     { label: 'Kind', value: <span data-num-ok>{kindLine(repo)}</span> },
     { label: 'License', value: <span data-num-ok>{repo.license || 'none'}</span> },
@@ -114,7 +95,7 @@ export function RepoSheet({ seed, onClose }: { seed: GithubRepo; onClose: () => 
           ) : (
             <ul className="k-plain-list">
               {repo.attention.map((item) => (
-                <AttentionItem key={item.rule} repo={repo} item={item} mute={mute} task={task} />
+                <AttentionItem key={item.rule} repo={repo} item={item} mute={mute} />
               ))}
             </ul>
           )}

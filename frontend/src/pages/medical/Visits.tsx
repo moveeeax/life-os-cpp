@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { useConfirmDelete } from '@/hooks/useConfirmDelete';
-import { useDateTask, useDeleteVisit, usePeople, useVisits } from '@/hooks/useMedical';
+import { useDeleteVisit, usePeople, useVisits } from '@/hooks/useMedical';
 import { useErrorToast } from '@/hooks/useErrorToast';
 import { formatDay, todayLocal } from '@/lib/dates';
 import { upcomingFollowUps, type MedicalVisit } from '@/lib/medical';
@@ -10,29 +10,9 @@ import { Group, Row } from '@/shell/kit';
 import { LoadError, MedicalFrame, NewButton, Placeholder } from './frame';
 import { VisitSheet } from './Sheets';
 
-/** The task button of a date: "Add to tasks" until there is one, then a quiet "In tasks". */
-export function DateTaskButton({
-  path,
-  id,
-  taskId,
-}: {
-  path: 'visits' | 'medications';
-  id: string;
-  taskId: string | null;
-}) {
-  const task = useDateTask(path);
-  useErrorToast(task.error);
-  if (taskId) return <span className="k-muted">In tasks</span>;
-  return (
-    <button
-      type="button"
-      className="k-link"
-      disabled={task.isPending}
-      onClick={() => task.mutate(id)}
-    >
-      {task.isPending ? 'Adding…' : 'Add to tasks'}
-    </button>
-  );
+/** The task made for a date before the two sections were separated. */
+export function DateTask({ taskId }: { taskId: string | null }) {
+  return taskId ? <span className="k-muted">In tasks</span> : null;
 }
 
 /** Visits to doctors, the newest first, with the follow-ups still ahead on top. */
@@ -56,7 +36,7 @@ export function MedicalVisitsPage() {
       {v.follow_up && (
         <span className="k-actions">
           <span>Follow-up {day(v.follow_up)}</span>
-          <DateTaskButton path="visits" id={v.id} taskId={v.follow_up_task_id} />
+          <DateTask taskId={v.follow_up_task_id} />
         </span>
       )}
       <span className="k-actions">

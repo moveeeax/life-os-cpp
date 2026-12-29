@@ -11,7 +11,6 @@ export type MedicalRecord = S['MedicalRecord'];
 export type MedicalRecordInput = S['MedicalRecordInput'];
 export type MedicalMedication = S['MedicalMedication'];
 export type MedicalMedicationInput = S['MedicalMedicationInput'];
-export type MedicalTask = S['MedicalTask'];
 
 export const RECORD_KIND: Record<MedicalRecord['kind'], string> = {
   lab: 'Lab result',

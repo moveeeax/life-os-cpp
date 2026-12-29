@@ -3,13 +3,11 @@ import { useNavigate, useParams } from 'react-router';
 
 import { useCreateTask, useCreateTasks, useUpdateTask } from '@/hooks/useTasks';
 import {
-  useCandidateSpends,
   useCrossings,
   useDeleteContact,
   useDeleteItem,
   useDeleteMoment,
   useDeleteTrip,
-  useLinkSpends,
   usePacking,
   useTrip,
   useTrips,
@@ -39,12 +37,11 @@ import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { LoadError, Placeholder, TravelFrame } from './frame';
 import { ContactSheet, CrossingSheet, ItemSheet, MomentSheet, TripSheet } from './Sheets';
 
-type Tab = 'plan' | 'packing' | 'spends' | 'contacts' | 'moments';
+type Tab = 'plan' | 'packing' | 'contacts' | 'moments';
 
 const TAB_LABEL: Record<Tab, string> = {
   plan: 'Plan',
   packing: 'Packing',
-  spends: 'Spends',
   contacts: 'Contacts',
   moments: 'Moments',
 };
@@ -193,7 +190,7 @@ function Packing({ trip }: { trip: TravelTrip }) {
   const copy = useCreateTasks();
   useErrorToast(create.error ?? copy.error);
   const [copying, setCopying] = useState(false);
-  const others = (trips.data ?? []).filter((t) => t.id !== trip.id && t.packing.total > 0);
+  const others = (trips.data ?? []).filter((t) => t.id !== trip.id);
   const add = (title: string) =>
     create.mutate({
       title: title.slice(0, 200),
@@ -233,7 +230,12 @@ function Packing({ trip }: { trip: TravelTrip }) {
       ) : (packing.data ?? []).length === 0 ? (
         <p className="k-empty">Nothing to pack yet. Each thing is a task in Tasks, area Travel.</p>
       ) : (
-        <Group label="Packing" total={<Num>{`${trip.packing.done} of ${trip.packing.total}`}</Num>}>
+        <Group
+          label="Packing"
+          total={
+            <Num>{`${packing.data.filter((t) => t.status === 'done').length} of ${packing.data.length}`}</Num>
+          }
+        >
           {(packing.data ?? []).map((t) => (
             <PackingRow key={t.id} task={t} />
           ))}
@@ -300,154 +302,6 @@ function CopyPacking({
             Copy
           </button>
         </div>
-      </div>
-    </Sheet>
-  );
-}
-
-function Spends({ trip }: { trip: TravelTrip }) {
-  const [picking, setPicking] = useState(false);
-  const link = useLinkSpends(trip.id, () => setPicking(false));
-  useErrorToast(link.error);
-  const rows = trip.spend_rows ?? [];
-  const total = trip.spends.total;
-  const booked = trip.booked_cost;
-  return (
-    <>
-      <div className="k-tools">
-        <span className="k-grow" />
-        <button type="button" className="k-btn k-solid" onClick={() => setPicking(true)}>
-          Link spends of these dates
-        </button>
-      </div>
-      {booked && (
-        <Facts
-          items={[
-            {
-              label: 'Bookings, as paid',
-              value: (
-                <Num>
-                  {formatTotal(booked.amount)} {booked.currency}
-                </Num>
-              ),
-            },
-          ]}
-        />
-      )}
-      {rows.length === 0 ? (
-        <p className="k-empty">No spends linked yet.</p>
-      ) : (
-        <>
-          <Facts
-            items={[
-              ...trip.spends.by_currency.map((c) => ({
-                label: c.currency,
-                value: <Num>{formatTotal(c.amount)}</Num>,
-              })),
-              {
-                label: `About, in ${total.currency}`,
-                value: <Num>{formatTotal(total.amount)}</Num>,
-              },
-            ]}
-          />
-          <p className="k-sub">
-            {total.rate_date ? `At the rates of each spend's day, from ${total.rate_date} on.` : ''}
-            {total.partial ? ' Some spends have no rate and are left out of the total.' : ''}
-          </p>
-          <Group label="Spends">
-            {rows.map((s) => (
-              <Row
-                key={s.id}
-                title={s.name}
-                sub={s.date}
-                right={
-                  <Num>
-                    {formatTotal(s.amount)} {s.currency}
-                  </Num>
-                }
-              >
-                <span className="k-actions">
-                  <button
-                    type="button"
-                    className="k-link"
-                    onClick={() => link.mutate({ unlink: [s.id] })}
-                  >
-                    Unlink
-                  </button>
-                </span>
-              </Row>
-            ))}
-          </Group>
-        </>
-      )}
-      {picking && (
-        <PickSpends
-          trip={trip}
-          onLink={(ids) => link.mutate({ link: ids })}
-          onClose={() => setPicking(false)}
-        />
-      )}
-    </>
-  );
-}
-
-function PickSpends({
-  trip,
-  onLink,
-  onClose,
-}: {
-  trip: TravelTrip;
-  onLink: (ids: string[]) => void;
-  onClose: () => void;
-}) {
-  const candidates = useCandidateSpends(trip.id, true);
-  const [ticked, setTicked] = useState<Set<string> | null>(null);
-  const list = candidates.data ?? [];
-  const chosen = ticked ?? new Set(list.filter((s) => !s.linked).map((s) => s.id));
-  const toggle = (id: string) => {
-    const next = new Set(chosen);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    setTicked(next);
-  };
-  return (
-    <Sheet title="Link spends of the trip dates" onClose={onClose} width={520}>
-      {candidates.isPending ? (
-        <Placeholder />
-      ) : list.length === 0 ? (
-        <p className="k-empty">No posted spends on these dates.</p>
-      ) : (
-        <div className="k-group-rows">
-          {list.map((s) => (
-            <label key={s.id} className="k-kv k-cov">
-              <span>
-                <input
-                  type="checkbox"
-                  checked={chosen.has(s.id)}
-                  onChange={() => toggle(s.id)}
-                  disabled={s.linked}
-                />{' '}
-                {s.name} <span className="k-muted">{s.date}</span>
-              </span>
-              <Num>
-                {formatTotal(s.amount)} {s.currency}
-              </Num>
-            </label>
-          ))}
-        </div>
-      )}
-      <div className="k-dlg-actions">
-        <button type="button" className="k-btn" onClick={onClose}>
-          Cancel
-        </button>
-        <button
-          type="button"
-          className="k-btn k-solid"
-          disabled={[...chosen].filter((id) => !list.find((s) => s.id === id)?.linked).length === 0}
-          onClick={() => onLink([...chosen].filter((id) => !list.find((s) => s.id === id)?.linked))}
-        >
-          Link
-        </button>
       </div>
     </Sheet>
   );
@@ -565,7 +419,7 @@ function Moments({ trip, today }: { trip: TravelTrip; today: string }) {
   );
 }
 
-/** One trip: its plan by day, packing, spends, contacts and moments. */
+/** One trip: its plan by day, packing, contacts and moments. */
 export function TravelTripPage() {
   const { id = '' } = useParams();
   const today = todayLocal();
@@ -589,6 +443,14 @@ export function TravelTripPage() {
             {t.start_date > today && <span data-num-ok> · {countdownWords(days)}</span>}
             {t.countries.length > 0 && ` · ${t.countries.map(countryName).join(', ')}`}
             {t.purpose && ` · ${PURPOSE[t.purpose]}`}
+            {t.booked_cost && (
+              <>
+                {' · bookings '}
+                <Num>
+                  {formatTotal(t.booked_cost.amount)} {t.booked_cost.currency}
+                </Num>
+              </>
+            )}
           </>
         ) : undefined
       }
@@ -632,8 +494,6 @@ export function TravelTripPage() {
         <Plan trip={trip.data} today={today} />
       ) : tab === 'packing' ? (
         <Packing trip={trip.data} />
-      ) : tab === 'spends' ? (
-        <Spends trip={trip.data} />
       ) : tab === 'contacts' ? (
         <Contacts trip={trip.data} />
       ) : (
@@ -643,7 +503,7 @@ export function TravelTripPage() {
       {confirm && t && (
         <ConfirmDialog
           title="Delete the trip?"
-          description="Its plan, contacts and moments go; its packing tasks and linked spends stay, unlinked."
+          description="Its plan, contacts and moments go; its packing tasks stay in Tasks."
           confirmLabel="Delete"
           destructive
           busy={remove.isPending}

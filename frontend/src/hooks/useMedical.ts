@@ -1,10 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { listQuery, useDeleteEntity, useSaveEntity } from '@/hooks/crud';
-import { useApiMutation } from '@/hooks/useApiMutation';
 import { MEDICAL_PROBE } from '@/hooks/moduleProbes';
 import { useModuleOn } from '@/hooks/useModuleProbe';
-import { api } from '@/lib/api/client';
 import { qk } from '@/lib/api/queryKeys';
 import type {
   MedicalMedication,
@@ -15,7 +13,6 @@ import type {
   MedicalProviderInput,
   MedicalRecord,
   MedicalRecordInput,
-  MedicalTask,
   MedicalVisit,
   MedicalVisitInput,
 } from '@/lib/medical';
@@ -24,7 +21,6 @@ const BASE = '/api/v1/health/medical';
 
 /** A medical write moves the archive; a task made from it moves Tasks too. */
 const WRITES = [qk.medical.all()] as const;
-const TASK_WRITES = [qk.medical.all(), qk.tasks.all()] as const;
 
 /** Whether the medical module is on (undefined while asked). */
 export function useMedicalOn(enabled = true): boolean | undefined {
@@ -62,16 +58,3 @@ export const useDeleteRecord = (onSuccess?: () => void) => useRemove('records', 
 export const useSaveMedication = (id: string | null, onSuccess?: (m: MedicalMedication) => void) =>
   useSave<MedicalMedicationInput, MedicalMedication>('medications', id, onSuccess);
 export const useDeleteMedication = (onSuccess?: () => void) => useRemove('medications', onSuccess);
-
-/** POST .../{id}/task: the task of a follow-up date or of a medication end. */
-export function useDateTask(path: 'visits' | 'medications') {
-  return useApiMutation(
-    async (id: string) =>
-      (
-        await api.postJson<{ data: { task: MedicalTask; created: boolean } }>(
-          `${BASE}/${path}/${id}/task`,
-        )
-      ).data,
-    { invalidate: TASK_WRITES },
-  );
-}

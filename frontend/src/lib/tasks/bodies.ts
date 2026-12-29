@@ -12,8 +12,6 @@ export interface TaskDraft {
   next: string;
   note: string;
   status: string;
-  goalId: string;
-  sectionId: string;
   /** The project or course; left out, the task keeps its own. */
   projectId?: string;
   /** The repeat rule, null for none; left out, the task keeps its own. */
@@ -22,18 +20,10 @@ export interface TaskDraft {
 
 type TaskFields = Pick<
   Task,
-  | 'title'
-  | 'area'
-  | 'effort'
-  | 'due'
-  | 'next_step'
-  | 'note'
-  | 'status'
-  | 'goal_id'
-  | 'goal_section_id'
+  'title' | 'area' | 'effort' | 'due' | 'next_step' | 'note' | 'status'
 > & { project_id?: string | null; repeat?: TaskRepeat | null; due_time?: string | null };
 
-/** Only the fields that changed; a section travels with its goal (the API checks the pair). */
+/** Only the fields that changed. */
 export function taskPatch(task: TaskFields, d: TaskDraft): TaskPatch {
   const patch: TaskPatch = {};
   if (d.title.trim() !== task.title) patch.title = d.title.trim();
@@ -46,10 +36,6 @@ export function taskPatch(task: TaskFields, d: TaskDraft): TaskPatch {
   if (d.next.trim() !== task.next_step) patch.next_step = d.next.trim();
   if (d.note !== task.note) patch.note = d.note;
   if (d.status !== task.status) patch.status = d.status as TaskPatch['status'];
-  if ((d.goalId || null) !== task.goal_id || (d.sectionId || null) !== task.goal_section_id) {
-    patch.goal_id = d.goalId || null;
-    patch.goal_section_id = d.goalId && d.sectionId ? d.sectionId : null;
-  }
   if (d.projectId !== undefined && (d.projectId || null) !== (task.project_id ?? null)) {
     patch.project_id = d.projectId || null;
   }

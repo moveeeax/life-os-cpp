@@ -16228,92 +16228,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/github/repos/{owner}/{name}/task": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                owner: string;
-                name: string;
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Make a task from an attention item
-         * @description One task per repository and rule: the first call creates a task in Tasks (the title names the repository and the reason, the note carries the GitHub link) and answers created true; a later call answers the same task with created false, or a new one when that task was deleted. Refused for API keys. Needs the tasks module.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    owner: string;
-                    name: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        rule: components["schemas"]["GithubRule"];
-                    };
-                };
-            };
-            responses: {
-                /** @description The task of this repository and rule */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** Format: uuid */
-                                task_id: string;
-                                /** @description true when this call made it */
-                                created: boolean;
-                            };
-                        };
-                    };
-                };
-                /** @description Not a rule (invalid_rule), or the body is not an object (invalid_body) */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not authenticated, or an API key (key_not_allowed) */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description The principal is not a user account (no_user_account) */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Unknown here (github_repo_not_found), not linked (github_not_linked), or a module disabled (github, tasks) */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/telegram": {
         parameters: {
             query?: never;
@@ -19963,115 +19877,6 @@ export interface paths {
         };
         trace?: never;
     };
-    "/api/v1/health/medical/visits/{id}/task": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * The task of the follow-up date
-         * @description The task linked to the follow-up date while it exists (200), else a new open task in area health due that day (201). 404 tasks while the tasks module is off.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description The linked task */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                visit: components["schemas"]["MedicalVisit"];
-                                task: components["schemas"]["MedicalTask"];
-                                created: boolean;
-                            };
-                        };
-                    };
-                };
-                /** @description A new task */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                visit: components["schemas"]["MedicalVisit"];
-                                task: components["schemas"]["MedicalTask"];
-                                created: boolean;
-                            };
-                        };
-                    };
-                };
-                /** @description Validation failed */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-                /** @description Not authenticated */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-                /** @description The principal is not a user account (no_user_account) */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-                /** @description Not found, or the medical or tasks module is off */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-                /** @description The visit has no follow-up date (no_date) */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/health/medical/records": {
         parameters: {
             query?: never;
@@ -20751,115 +20556,6 @@ export interface paths {
         };
         trace?: never;
     };
-    "/api/v1/health/medical/medications/{id}/task": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * The task of the end date
-         * @description The task linked to the end date while it exists (200), else a new open task in area health due that day (201). 404 tasks while the tasks module is off.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description The linked task */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                medication: components["schemas"]["MedicalMedication"];
-                                task: components["schemas"]["MedicalTask"];
-                                created: boolean;
-                            };
-                        };
-                    };
-                };
-                /** @description A new task */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                medication: components["schemas"]["MedicalMedication"];
-                                task: components["schemas"]["MedicalTask"];
-                                created: boolean;
-                            };
-                        };
-                    };
-                };
-                /** @description Validation failed */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-                /** @description Not authenticated */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-                /** @description The principal is not a user account (no_user_account) */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-                /** @description Not found, or the medical or tasks module is off */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-                /** @description The medication has no end date (no_date) */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/files": {
         parameters: {
             query?: never;
@@ -21305,7 +21001,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Trips with packing and spends, the latest first */
+        /** Trips, the latest first */
         get: {
             parameters: {
                 query?: {
@@ -21450,7 +21146,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** A trip with its plan, packing and spends */
+        /** A trip with its plan */
         get: {
             parameters: {
                 query?: {
@@ -22313,171 +22009,6 @@ export interface paths {
                 };
             };
         };
-        trace?: never;
-    };
-    "/api/v1/travel/trips/{id}/candidate-spends": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        /** Posted spends of the trip dates that belong to no other trip */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: components["schemas"]["TravelSpend"][];
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-                /** @description Not authenticated */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-                /** @description The principal is not a user account (no_user_account) */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-                /** @description Not found, or the travel module is off */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/travel/trips/{id}/spends": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Link or unlink posted spends */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        link?: string[];
-                        unlink?: string[];
-                    };
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                changed: number;
-                            };
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-                /** @description Not authenticated */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-                /** @description The principal is not a user account (no_user_account) */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-                /** @description Not found, or the travel module is off */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
         trace?: never;
     };
     "/api/v1/habits": {
@@ -23726,7 +23257,7 @@ export interface components {
              * @description The deal of the freelance the note is about
              */
             deal_id: string | null;
-            /** @description The title of that deal */
+            /** @description Null until an interface between modules exists */
             deal_title: string | null;
             /** Format: date-time */
             published_at: string | null;
@@ -23763,7 +23294,7 @@ export interface components {
             date?: string | null;
             /**
              * Format: uuid
-             * @description A deal of the caller's freelance (400 not_yours otherwise, or while freelance is off); null unlinks
+             * @description A deal id, stored as sent; null unlinks
              */
             deal_id?: string | null;
         };
@@ -23828,7 +23359,7 @@ export interface components {
             /** Format: date */
             end_date: string | null;
             note: string;
-            /** @description Open tasks linked to the deal */
+            /** @description Always 0 until an interface between modules exists */
             open_tasks: number;
             /** @description The incomes linked to the deal */
             received: components["schemas"]["FreelanceAmount"][];
@@ -24075,9 +23606,9 @@ export interface components {
              * @description The deal of the freelance this task is a next step of
              */
             deal_id?: string | null;
-            /** @description The title of that deal */
+            /** @description Null until an interface between modules exists */
             deal_title?: string | null;
-            /** @description The title of the goal the task belongs to */
+            /** @description Null until an interface between modules exists */
             goal_title: string | null;
             /** Format: date-time */
             created_at: string;
@@ -24111,7 +23642,7 @@ export interface components {
             goal_section_id?: string | null;
             /**
              * Format: uuid
-             * @description A trip of the caller (packing)
+             * @description A trip id
              */
             trip_id?: string | null;
             /**
@@ -24155,7 +23686,7 @@ export interface components {
             goal_section_id?: string | null;
             /**
              * Format: uuid
-             * @description A trip of the caller (packing)
+             * @description A trip id
              */
             trip_id?: string | null;
             /**
@@ -24721,14 +24252,6 @@ export interface components {
              */
             end_date?: string | null;
             note?: string;
-        };
-        MedicalTask: {
-            /** Format: uuid */
-            id: string;
-            title: string;
-            /** Format: date */
-            due: string | null;
-            status: string;
         };
         PrivateFile: {
             /** Format: uuid */
