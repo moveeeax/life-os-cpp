@@ -13,7 +13,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "core/JobHandlers.hpp"
+#include "app/JobHandlers.hpp"
 #include "modules/tasks/data/Errors.hpp"
 #include "modules/tasks/data/InboxRepository.hpp"
 #include "modules/tasks/data/ParseJobRepository.hpp"

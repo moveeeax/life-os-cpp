@@ -4,7 +4,7 @@
  *        app_core. Contract and probe semantics are documented on the
  *        declarations in the header. Core::* comes in transitively through
  *        the header — check-module-deps.sh's CORE_HPP_ALLOWED permits the
- *        direct core/Core.hpp include only there.
+ *        direct app/Core.hpp include only there.
  */
 
 #include "api/HealthController.hpp"

@@ -10,7 +10,7 @@
 # even if someone adds the edge to the declaration file:
 #
 #   1. platform/utils/ includes nothing outside platform/utils/ (it is the bottom layer).
-#   2. core/Core.hpp (the composition root that pulls every subsystem) is
+#   2. app/Core.hpp (the composition root that pulls every subsystem) is
 #      included only by the binary entry points and api/HealthController.hpp
 #      — everyone else uses the tiny platform/utils/Modules.hpp.
 #   3. platform/webhooks -> platform/email is dead (it closed the email/jobs/webhooks cycle).
@@ -35,8 +35,8 @@ DEPS="$REPO/docs/module-deps.txt"
 
 # Files (relative to src/) that may include the composition root. Everything
 # else must use platform/utils/Modules.hpp for the module switches / shutdown flag.
-# core/Core.cpp is Core.hpp's own body file (de-inlined into app_core).
-CORE_HPP_ALLOWED="main.cpp worker_main.cpp api/HealthController.hpp core/Core.cpp"
+# app/Core.cpp is Core.hpp's own body file (de-inlined into app_core).
+CORE_HPP_ALLOWED="main.cpp worker_main.cpp api/HealthController.hpp app/Core.cpp"
 
 fail=0
 
@@ -95,14 +95,14 @@ while IFS='|' read -r file edge inc; do
         continue
     fi
 
-    # Rule 2: core/Core.hpp only from the explicit allowlist.
-    if [ "$inc" = "core/Core.hpp" ]; then
+    # Rule 2: app/Core.hpp only from the explicit allowlist.
+    if [ "$inc" = "app/Core.hpp" ]; then
         ok=0
         for allowed in $CORE_HPP_ALLOWED; do
             [ "$file" = "src/$allowed" ] && ok=1
         done
         if [ "$ok" -eq 0 ]; then
-            echo "ERROR: forbidden include of the composition root: $file includes \"core/Core.hpp\"" >&2
+            echo "ERROR: forbidden include of the composition root: $file includes \"app/Core.hpp\"" >&2
             echo "  Only these may include Core.hpp: $(echo "$CORE_HPP_ALLOWED" | sed 's/[^ ]*/src\/&/g')." >&2
             echo "  For Core::<module>_enabled() / Core::is_shutting_down() include \"platform/utils/Modules.hpp\"." >&2
             fail=1

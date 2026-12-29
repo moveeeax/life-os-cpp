@@ -125,7 +125,7 @@ then throws — surfacing as 5xx and high p99.
 
 ## Job types {#job-types}
 
-The nine types a worker registers (`src/core/JobHandlers.cpp` calls each
+The nine types a worker registers (`src/app/JobHandlers.cpp` calls each
 module's `register_jobs()`), what
 puts them on the queue and what a second delivery of the same job does.
 Every handler runs at least once: the queue retries a thrown exception with

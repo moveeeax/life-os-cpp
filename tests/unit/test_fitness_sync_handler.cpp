@@ -9,7 +9,7 @@
 
 #include <gtest/gtest.h>
 
-#include "core/JobHandlers.hpp"
+#include "app/JobHandlers.hpp"
 #include "modules/fitness/jobs/SyncJob.hpp"
 #include "platform/jobs/Dispatcher.hpp"
 

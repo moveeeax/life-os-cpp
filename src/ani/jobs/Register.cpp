@@ -23,7 +23,7 @@ namespace Agent {
 void register_jobs(Jobs::Dispatcher& d) {
     d.register_handler(kStartJob, [](const nlohmann::json& payload) { return process_start(payload); });
     d.register_handler(kStopJob, [](const nlohmann::json& payload) { return process_stop(payload); });
-    // The minute's ticks (core/Core.cpp, platform/jobs/Tick.hpp): a job that ends lets the next tick queue one.
+    // The minute's ticks (app/Core.cpp, platform/jobs/Tick.hpp): a job that ends lets the next tick queue one.
     d.register_handler(kReconcileJob, [](const nlohmann::json& payload) {
         auto out = process_reconcile(payload);
         Jobs::Tick::done(kReconcileJob);

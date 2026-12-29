@@ -6,7 +6,7 @@
  *        the feature modules live next to their module
  *        (src/<module>/jobs/Register.hpp, Food::register_jobs and the like)
  *        and the email ones in src/email/jobs/; Core::register_job_handlers()
- *        (src/core/JobHandlers.hpp) calls all of them, this one included.
+ *        (src/app/JobHandlers.hpp) calls all of them, this one included.
  *        That keeps jobs/ a leaf of the module graph: the modules depend on
  *        the queue, never the reverse (docs/ARCHITECTURE.md §4).
  *

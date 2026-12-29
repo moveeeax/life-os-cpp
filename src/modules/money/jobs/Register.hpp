@@ -2,7 +2,7 @@
  * @file Register.hpp
  * @brief The money module's job handlers (money_parse, money_advisor,
  *        money_rates), registered into the dispatcher by
- *        Core::register_job_handlers() (src/core/JobHandlers.cpp). The
+ *        Core::register_job_handlers() (src/app/JobHandlers.cpp). The
  *        handlers are the other headers of modules/money/jobs/; this declaration
  *        keeps the registration call free of their includes.
  */

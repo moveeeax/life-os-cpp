@@ -10,15 +10,15 @@
 # Layering intent (violations of these three are rejected even if someone
 # adds the edge below — the gate hard-codes them):
 #   * utils/ is the bottom: it may include nothing outside utils/.
-#   * core/Core.hpp is the composition root: only the binary entry points
-#     (root), api/HealthController.hpp and its own body file core/Core.cpp
+#   * app/Core.hpp is the composition root: only the binary entry points
+#     (root), api/HealthController.hpp and its own body file app/Core.cpp
 #     may include it. Everything else
 #     that needs a module switch or the shutdown flag includes the tiny
 #     platform/utils/Modules.hpp instead (it keeps the Core:: namespace).
 #   * jobs/ is a leaf of the module graph: the queue, the dispatcher, the
 #     outbox and the queue's own built-ins. A module's job handlers live in
 #     src/<module>/jobs/ and depend on jobs/, never the reverse; core/ (the
-#     composition root) registers them all (core/JobHandlers.cpp).
+#     composition root) registers them all (app/JobHandlers.cpp).
 #   * A module's part of the Now digest lives in src/<module>/now/ and is
 #     the only thing modules/now/api/TodayController.cpp reads of that module.
 #   * webhooks must not include email (that edge closed the
@@ -33,7 +33,7 @@
 # domain/fitness are edges in their own right, not folded into their parent.
 
 ani/jobs -> platform/jobs
-api -> core
+api -> app
 api -> platform/jobs
 api -> platform/security
 api -> platform/utils
@@ -41,21 +41,21 @@ account/billing -> platform/database
 account/billing -> account/model
 account/billing -> platform/utils
 platform/cache -> platform/utils
-core -> ani/jobs
-core -> account/billing
-core -> platform/cache
-core -> platform/database
-core -> account/email/jobs
-core -> modules/fitness/jobs
-core -> modules/food/jobs
-core -> platform/jobs
-core -> modules/money/jobs
-core -> modules/now/jobs
-core -> platform/observability
-core -> platform/security
-core -> modules/tasks/domain
-core -> modules/tasks/jobs
-core -> platform/utils
+app -> ani/jobs
+app -> account/billing
+app -> platform/cache
+app -> platform/database
+app -> account/email/jobs
+app -> modules/fitness/jobs
+app -> modules/food/jobs
+app -> platform/jobs
+app -> modules/money/jobs
+app -> modules/now/jobs
+app -> platform/observability
+app -> platform/security
+app -> modules/tasks/domain
+app -> modules/tasks/jobs
+app -> platform/utils
 platform/database -> platform/utils
 account/model -> platform/utils
 account/email/jobs -> platform/jobs
@@ -140,7 +140,6 @@ modules/now/data -> modules/tasks/data
 modules/workout/data -> platform/database
 root -> api
 root -> platform/cache
-root -> core
 root -> platform/database
 root -> account/model
 root -> platform/jobs
@@ -207,12 +206,12 @@ modules/files/jobs -> platform/jobs
 modules/files/jobs -> modules/files/data
 modules/files/jobs -> platform/storage
 modules/files/jobs -> platform/utils
-core -> modules/files/jobs
+app -> modules/files/jobs
 ani/mcp -> platform/jobs
 ani/mcp -> ani/data
 ani/mcp -> modules/now/data
-core -> modules/leetcode/domain
-core -> modules/leetcode/jobs
+app -> modules/leetcode/domain
+app -> modules/leetcode/jobs
 modules/leetcode/domain -> platform/net
 modules/leetcode/domain -> modules/leetcode/data
 modules/leetcode/jobs -> platform/jobs
@@ -220,7 +219,7 @@ modules/leetcode/jobs -> modules/leetcode/domain
 modules/leetcode/data -> platform/database
 modules/metrics/data -> modules/leetcode/data
 ani/mcp -> platform/security
-core -> modules/telegram/domain
+app -> modules/telegram/domain
 modules/telegram/data -> platform/database
 modules/telegram/domain -> platform/net
 modules/telegram/domain -> platform/utils
@@ -243,9 +242,9 @@ modules/github/jobs -> platform/jobs
 modules/github/jobs -> platform/net
 modules/github/jobs -> modules/github/data
 modules/github/jobs -> platform/utils
-core -> modules/github/domain
-core -> modules/github/jobs
-core -> modules/parse/jobs
+app -> modules/github/domain
+app -> modules/github/jobs
+app -> modules/parse/jobs
 modules/parse/domain -> modules/food/domain
 modules/parse/domain -> platform/llm
 modules/parse/domain -> modules/money/domain
@@ -504,9 +503,9 @@ ani/tools -> platform/net
 ani/tools -> platform/security
 ani/tools -> platform/storage
 ani/tools -> platform/utils
-core -> ani
-core -> ani/chat
-core -> ani/pods
+app -> ani
+app -> ani/chat
+app -> ani/pods
 root -> ani/pods
 app -> ani/api
 account/api -> account/billing
@@ -536,7 +535,7 @@ account/email -> platform/security
 account/email -> platform/utils
 ani/api -> platform/database
 ani/chat -> platform/database
-core -> platform/email
+app -> platform/email
 http -> platform/database
 modules/calendar/api -> platform/database
 modules/food/api -> platform/database

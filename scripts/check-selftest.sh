@@ -637,11 +637,11 @@ break_module_dep_core_hub() {
     python3 - "$1/src/http/Guards.hpp" <<'PY'
 import sys
 path = sys.argv[1]
-planted = '#include "core/Core.hpp"'
+planted = '#include "app/Core.hpp"'
 with open(path, encoding="utf-8") as fh:
     text = fh.read()
 if planted in text:
-    sys.exit("break_module_dep_core_hub: %s already includes core/Core.hpp — "
+    sys.exit("break_module_dep_core_hub: %s already includes app/Core.hpp — "
              "the healthy tree is not healthy" % path)
 with open(path, "a", encoding="utf-8") as fh:
     fh.write("\n// planted by scripts/check-selftest.sh\n" + planted + "\n")
@@ -749,7 +749,7 @@ PY
 #     never heard of — the "added the key, forgot the skeletons and docs"
 #     drift the config-sync gate exists to stop.
 break_config_unregistered_key() {
-    python3 - "$1/src/core/Core.cpp" <<'PY'
+    python3 - "$1/src/app/Core.cpp" <<'PY'
 import sys
 path = sys.argv[1]
 planted = 'cfg.get<int>("selftest.planted_key", "SELFTEST_PLANTED_KEY", 1);'
@@ -805,7 +805,7 @@ PY
 #      literal-triple form against a site that reads the registry form
 #      (Config::Keys::worker_concurrency), so both parsers are exercised.
 break_config_default_mismatch() {
-    python3 - "$1/src/core/Core.cpp" <<'PY'
+    python3 - "$1/src/app/Core.cpp" <<'PY'
 import sys
 path = sys.argv[1]
 planted = 'cfg.get<int>("worker.concurrency", "WORKER_CONCURRENCY", 99);'
@@ -1017,7 +1017,7 @@ run_case module-dep-cycle-edge check-module-deps.sh break_module_dep_cycle_edge 
 
 run_case module-dep-core-hub check-module-deps.sh break_module_dep_core_hub \
     "$MODULE_DEPS_PATHS" \
-    'forbidden include of the composition root: src/http/Guards.hpp includes "core/Core.hpp"' \
+    'forbidden include of the composition root: src/http/Guards.hpp includes "app/Core.hpp"' \
     'include "platform/utils/Modules.hpp"'
 
 run_case module-dep-platform-app check-module-deps.sh break_module_dep_platform_app \
@@ -1053,7 +1053,7 @@ run_case config-default-mismatch check-config-sync.sh break_config_default_misma
     "$CONFIG_SYNC_PATHS" \
     "default-mismatch: config key 'worker.concurrency' (env WORKER_CONCURRENCY)" \
     '2 at src/worker_main.cpp:' \
-    '99 at src/core/Core.cpp:'
+    '99 at src/app/Core.cpp:'
 
 run_case config-compose-missing-env check-config-sync.sh break_config_compose_missing_env \
     "$CONFIG_SYNC_PATHS" \

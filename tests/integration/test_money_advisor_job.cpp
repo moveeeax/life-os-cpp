@@ -13,7 +13,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "core/JobHandlers.hpp"
+#include "app/JobHandlers.hpp"
 #include "modules/money/data/AccountRepository.hpp"
 #include "modules/money/data/AdvisorReportRepository.hpp"
 #include "modules/money/data/CategoryRepository.hpp"

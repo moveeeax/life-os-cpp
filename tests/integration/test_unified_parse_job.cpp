@@ -15,7 +15,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "core/JobHandlers.hpp"
+#include "app/JobHandlers.hpp"
 #include "modules/food/data/ParseJobRepository.hpp"
 #include "modules/food/data/WaterRepository.hpp"
 #include "modules/money/data/AccountRepository.hpp"

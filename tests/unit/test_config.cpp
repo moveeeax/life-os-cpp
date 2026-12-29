@@ -8,7 +8,7 @@
 #include <spdlog/sinks/ostream_sink.h>
 #include <spdlog/spdlog.h>
 
-#include "core/Core.hpp"
+#include "app/Core.hpp"
 #include "platform/utils/Config.hpp"
 #include "test_helpers.hpp"
 

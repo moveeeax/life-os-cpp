@@ -1,10 +1,10 @@
 /**
  * @file JobHandlers.cpp
- * @brief Body for src/core/JobHandlers.hpp — compiled once into app_core.
+ * @brief Body for src/app/JobHandlers.hpp — compiled once into app_core.
  *        The one TU that sees every module's job registration.
  */
 
-#include "core/JobHandlers.hpp"
+#include "app/JobHandlers.hpp"
 
 #include "account/email/jobs/Register.hpp"
 #include "ani/jobs/Register.hpp"

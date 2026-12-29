@@ -32,8 +32,8 @@
 
 #include "account/model/Role.hpp"
 #include "api/Api.hpp"
+#include "app/Core.hpp"
 #include "app/ModuleControllers.hpp"
-#include "core/Core.hpp"
 #include "openapi_check.hpp"
 #include "platform/security/Auth.hpp"
 #include "platform/security/Jwt.hpp"

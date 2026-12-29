@@ -14,7 +14,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "core/JobHandlers.hpp"
+#include "app/JobHandlers.hpp"
 #include "modules/money/data/CurrencyRepository.hpp"
 #include "modules/money/data/FxRateRepository.hpp"
 #include "modules/money/jobs/RatesJob.hpp"
