@@ -213,20 +213,21 @@ jobs:
           fi
           clang-format --dry-run --Werror "${files[@]}"
 
-      - name: Shellcheck (scripts)
-        uses: ludeeus/action-shellcheck@00cae500b08a931fb5698e11e79bfbd38e612a38  # 2.0.0
-        with:
-          scandir: ./scripts
-          severity: warning
-
-      - name: Shellcheck (docker)
-        # docker/*.sh (Postgres replica setup) lives outside ./scripts. Second
-        # invocation keeps the scandir scoping (the action only accepts one
-        # scandir).
-        uses: ludeeus/action-shellcheck@00cae500b08a931fb5698e11e79bfbd38e612a38  # 2.0.0
-        with:
-          scandir: ./docker
-          severity: warning
+      - name: Shellcheck (scripts, docker)
+        # The release tarball, not ludeeus/action-shellcheck: that action
+        # downloads an x86_64 binary whatever the runner is. Pinned by version
+        # and sha256. docker/*.sh (Postgres replica setup) lives outside
+        # ./scripts.
+        env:
+          SHELLCHECK_VERSION: v0.12.0
+          SHELLCHECK_SHA256: ce1d8583a588c1065afc6808ee2d80746d463228323281e625300b3c5df35491
+        run: |
+          curl -fsSL -o /tmp/shellcheck.tar.xz "https://github.com/koalaman/shellcheck/releases/download/${SHELLCHECK_VERSION}/shellcheck-${SHELLCHECK_VERSION}.linux.aarch64.tar.xz"
+          echo "${SHELLCHECK_SHA256}  /tmp/shellcheck.tar.xz" | sha256sum -c -
+          tar -xJf /tmp/shellcheck.tar.xz -C /tmp
+          mapfile -t files < <(find scripts docker -type f -name '*.sh' | sort)
+          [ ${#files[@]} -gt 0 ] || { echo "no shell scripts found"; exit 1; }
+          "/tmp/shellcheck-${SHELLCHECK_VERSION}/shellcheck" --severity=warning "${files[@]}"
 
   secret-scan:
     runs-on: ubuntu-24.04-arm
