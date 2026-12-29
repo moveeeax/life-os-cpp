@@ -18,14 +18,14 @@
 
 #include <nlohmann/json.hpp>
 
-#include "agent/TelegramPoll.hpp"
+#include "ani/chat/TelegramPoll.hpp"
+#include "ani/data/ActionRepository.hpp"
+#include "ani/data/InboxRepository.hpp"
+#include "ani/data/TurnRepository.hpp"
 #include "cache/Cache.hpp"
 #include "database/Database.hpp"
 #include "modules/telegram/data/LinkRepository.hpp"
 #include "net/Http.hpp"
-#include "repositories/agent/ActionRepository.hpp"
-#include "repositories/agent/InboxRepository.hpp"
-#include "repositories/agent/TurnRepository.hpp"
 #include "test_helpers.hpp"
 
 namespace {

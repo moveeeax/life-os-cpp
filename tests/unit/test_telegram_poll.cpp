@@ -1,8 +1,8 @@
 /**
  * @file test_telegram_poll.cpp
- * @brief What the Telegram poll keeps of a chat (agent/TelegramPoll.hpp), how
+ * @brief What the Telegram poll keeps of a chat (ani/chat/TelegramPoll.hpp), how
  *        its event reads, and the site requests Ani's Telegram tools make
- *        (agent/TelegramTools.hpp).
+ *        (ani/tools/TelegramTools.hpp).
  */
 
 #include <string>
@@ -12,8 +12,8 @@
 
 #include <nlohmann/json.hpp>
 
-#include "agent/TelegramPoll.hpp"
-#include "agent/TelegramTools.hpp"
+#include "ani/chat/TelegramPoll.hpp"
+#include "ani/tools/TelegramTools.hpp"
 #include "modules/telegram/domain/Gateway.hpp"
 
 namespace {

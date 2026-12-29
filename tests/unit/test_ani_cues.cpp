@@ -1,6 +1,6 @@
 /**
  * @file test_ani_cues.cpp
- * @brief Ani's cue rules (agent/Cues.hpp), one block per rule as the iOS app
+ * @brief Ani's cue rules (ani/tools/Cues.hpp), one block per rule as the iOS app
  *        ran them (App/Data/AniCues.swift): a meeting soon without lunch, the
  *        latest meal due and not written, a short night, the tape, a budget
  *        overrun; the order of the five, the words, the JSON of a cue, the
@@ -16,7 +16,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "agent/Cues.hpp"
+#include "ani/tools/Cues.hpp"
 
 using json = nlohmann::json;
 namespace C = Agent::Cues;

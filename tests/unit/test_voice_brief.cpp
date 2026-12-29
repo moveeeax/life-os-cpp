@@ -5,7 +5,7 @@
 
 #include <gtest/gtest.h>
 
-#include "agent/VoiceBrief.hpp"
+#include "ani/chat/VoiceBrief.hpp"
 
 namespace B = Agent::VoiceBrief;
 

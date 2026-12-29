@@ -616,7 +616,7 @@ The helm commands are in the README ("Kubernetes"). Images come only from
 
 ### Ani's agents {#ani-agents}
 
-An OpenClaw pod per user (`src/agent/`, `docs/CONFIG.md` "Ani agent"),
+An OpenClaw pod per user (`src/ani/`, `docs/CONFIG.md` "Ani agent"),
 created and deleted by the `life-os-ani-worker` release, the only workload
 with Kubernetes rights: a Role on pods and secrets in `life-os-agents`. The
 chart renders that namespace (Pod Security `restricted`), a quota, a

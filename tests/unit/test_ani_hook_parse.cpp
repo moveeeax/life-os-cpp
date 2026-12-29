@@ -1,6 +1,6 @@
 /**
  * @file test_ani_hook_parse.cpp
- * @brief What Ani's webhook takes (agent/Hook.hpp): the four item types with
+ * @brief What Ani's webhook takes (ani/hook/Hook.hpp): the four item types with
  *        their limits, a plain-text body as an event, the sender's id and
  *        ttl, the body size, and the token cut out of logged paths.
  */
@@ -12,7 +12,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "agent/Hook.hpp"
+#include "ani/hook/Hook.hpp"
 
 namespace {
 

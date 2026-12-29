@@ -19,10 +19,10 @@
 
 #include <nlohmann/json.hpp>
 
-#include "agent/Actions.hpp"
-#include "agent/CalendarTools.hpp"
-#include "agent/Tools.hpp"
-#include "agent/Turn.hpp"
+#include "ani/chat/Turn.hpp"
+#include "ani/tools/Actions.hpp"
+#include "ani/tools/CalendarTools.hpp"
+#include "ani/tools/Tools.hpp"
 #include "modules/calendar/domain/Google.hpp"
 #include "net/Http.hpp"
 #include "security/Jwt.hpp"

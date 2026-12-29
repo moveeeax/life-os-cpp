@@ -26,7 +26,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "agent/ProxyRoute.hpp"
+#include "ani/pods/ProxyRoute.hpp"
 #include "cache/Cache.hpp"
 #include "core/Core.hpp"
 #include "core/JobHandlers.hpp"
@@ -430,7 +430,7 @@ int main(int argc, char* argv[]) {
             },
             {drogon::Get});
 
-        // Ani's agent pods call their model through the worker (agent/Proxy.hpp).
+        // Ani's agent pods call their model through the worker (ani/pods/Proxy.hpp).
         Agent::register_proxy_route();
 
         // Configure Drogon for health-only serving

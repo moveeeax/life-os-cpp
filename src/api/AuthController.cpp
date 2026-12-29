@@ -13,8 +13,8 @@
 
 #include <nlohmann/json.hpp>
 
-#include "agent/Lifecycle.hpp"
-#include "agent/Settings.hpp"
+#include "ani/Settings.hpp"
+#include "ani/pods/Lifecycle.hpp"
 #include "cache/Cache.hpp"
 #include "email/AccountEmails.hpp"
 #include "http/HandlerSupport.hpp"

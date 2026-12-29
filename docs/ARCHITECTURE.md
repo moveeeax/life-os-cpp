@@ -48,14 +48,17 @@ composition root and may name every module, a module never names `core/`.
 
 ### Ani's agent
 
-`src/agent/` runs an OpenClaw pod per user. The worker binary owns the pods:
+`src/ani/` runs an OpenClaw pod per user: `api/`, `chat/` (turns and voice
+briefs), `tools/` (what the agent may call and the actions it proposes; the two
+include each other), `pods/`, `hook/` (outside events in), `mcp/`, `data/`,
+`model/` and `jobs/`. The worker binary owns the pods:
 in production that is a second release of the worker chart,
 `life-os-ani-worker`, which pulls only the agent's jobs (`ani_*`,
 `telegram_poll`) and is the one workload with Kubernetes rights (a Role on
 pods and secrets in the namespace `life-os-agents`). `Lifecycle` runs the
 start, stop and reconcile jobs, `Manifest` builds the pod, `Kube` is the
 client of the Kubernetes API. The API never calls Kubernetes: its handlers
-(`src/api/AniController.cpp`) change the row in `ani_agents` and queue jobs.
+(`src/ani/api/AniController.cpp`) change the row in `ani_agents` and queue jobs.
 
 A chat message (`POST /api/v1/ani/messages`) is a row in `ani_turns` and an
 `ani_turn` job. The worker wakes the agent, calls its gateway (`Gateway`,
@@ -67,8 +70,8 @@ row in `ani_actions`, the user confirms it on Now, and the `ani_action` job
 the model only through the worker's proxy (`Proxy`, `ProxyRoute`, on the
 worker's health port), which holds the upstream key and counts the tokens.
 
-Outside callers enter through the webhook (`src/api/AniHookController.cpp`,
-`Hook`, `Intake`) and the MCP server (`src/mcp/`, docs/ANI-MCP.md); their
+Outside callers enter through the webhook (`src/ani/api/AniHookController.cpp`,
+`Hook`, `Intake`) and the MCP server (`src/ani/mcp/`, docs/ANI-MCP.md); their
 events reach the agent as `ani_hook_event` jobs. `src/telegram/` is the
 client of the owner's Telegram gateway (the Telegram routes and the
 `telegram_poll` job), `src/calendar/` the Google Calendar link with the

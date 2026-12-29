@@ -312,30 +312,30 @@ ani_max="$(yq '.aniAgents.maxPods // ""' "$PROD_ANI_VALUES")"
 # aniAgents.maxPods is the backstop of ANI_AGENT_MAX_RUNNING, and the
 # pre-puller must warm the image the pods run (ANI_AGENT_IMAGE). Both pairs
 # are copied by hand (and renovate bumps one image at a time), so compare the
-# chart with the defaults in config/config.json and src/agent/Settings.hpp.
+# chart with the defaults in config/config.json and src/ani/Settings.hpp.
 cfg_default() { sed -nE "s/.*\"\\\$\\{$1:-([^}]*)\\}\".*/\\1/p" "$ROOT/config/config.json" | head -1; }
 cfg_max="$(cfg_default ANI_AGENT_MAX_RUNNING)"
-src_max="$(sed -nE 's/.*"ANI_AGENT_MAX_RUNNING", ([0-9]+)\).*/\1/p' "$ROOT/src/agent/Settings.hpp" | head -1)"
+src_max="$(sed -nE 's/.*"ANI_AGENT_MAX_RUNNING", ([0-9]+)\).*/\1/p' "$ROOT/src/ani/Settings.hpp" | head -1)"
 [ "$max_pods" = "$cfg_max" ] && [ "$max_pods" = "$src_max" ] ||
-    fail "aniAgents.maxPods ($max_pods) must equal ANI_AGENT_MAX_RUNNING (config/config.json: '$cfg_max', src/agent/Settings.hpp: '$src_max')"
+    fail "aniAgents.maxPods ($max_pods) must equal ANI_AGENT_MAX_RUNNING (config/config.json: '$cfg_max', src/ani/Settings.hpp: '$src_max')"
 prepull_image="$(aq 'select(.kind=="DaemonSet") | .spec.template.spec.initContainers[] | select(.name=="pull") | .image')"
 cfg_image="$(cfg_default ANI_AGENT_IMAGE)"
-src_image="$(sed -nE 's/.*"ANI_AGENT_IMAGE", "([^"]+)"\).*/\1/p' "$ROOT/src/agent/Settings.hpp" | head -1)"
+src_image="$(sed -nE 's/.*"ANI_AGENT_IMAGE", "([^"]+)"\).*/\1/p' "$ROOT/src/ani/Settings.hpp" | head -1)"
 [ -n "$prepull_image" ] && [ "$prepull_image" = "$cfg_image" ] && [ "$prepull_image" = "$src_image" ] ||
-    fail "aniAgents.prepull.image ('$prepull_image') must equal ANI_AGENT_IMAGE (config/config.json: '$cfg_image', src/agent/Settings.hpp: '$src_image'), or the pre-puller warms an image the pods do not run"
+    fail "aniAgents.prepull.image ('$prepull_image') must equal ANI_AGENT_IMAGE (config/config.json: '$cfg_image', src/ani/Settings.hpp: '$src_image'), or the pre-puller warms an image the pods do not run"
 
-# Every job the agent registers (src/agent/jobs/Register.cpp) is pulled by
+# Every job the agent registers (src/ani/jobs/Register.cpp) is pulled by
 # this release; a missing type sits in its queue forever.
 ani_types="$(aq 'select(.kind=="Deployment") | .spec.template.spec.containers[0].env[] | select(.name=="WORKER_TYPES") | .value')"
 [ -n "$ani_types" ] || fail "life-os-ani-worker: WORKER_TYPES is not rendered"
-handlers="$(grep -oE 'register_handler\(([A-Za-z]+::)?k[A-Za-z]+Job' "$ROOT/src/agent/jobs/Register.cpp" | sed -E 's/.*(k[A-Za-z]+Job)$/\1/' | sort -u)"
-[ -n "$handlers" ] || fail "no register_handler(k...Job) found in src/agent/jobs/Register.cpp — the layout changed, update this script"
+handlers="$(grep -oE 'register_handler\(([A-Za-z]+::)?k[A-Za-z]+Job' "$ROOT/src/ani/jobs/Register.cpp" | sed -E 's/.*(k[A-Za-z]+Job)$/\1/' | sort -u)"
+[ -n "$handlers" ] || fail "no register_handler(k...Job) found in src/ani/jobs/Register.cpp — the layout changed, update this script"
 for c in $handlers; do
-    t="$(grep -hoE "$c = \"[^\"]+\"" "$ROOT"/src/agent/*.hpp | sed -E 's/.*"(.*)"/\1/' | head -1)"
-    [ -n "$t" ] || fail "cannot resolve the job name of $c in src/agent/*.hpp — update this script"
+    t="$(grep -rhoE --include='*.hpp' "$c = \"[^\"]+\"" "$ROOT"/src/ani | sed -E 's/.*"(.*)"/\1/' | head -1)"
+    [ -n "$t" ] || fail "cannot resolve the job name of $c under src/ani/ — update this script"
     case ",$ani_types," in
     *",$t,"*) ;;
-    *) fail "deploy/values-ani-worker-prod.yaml: worker.types lacks $t (registered in src/agent/jobs/Register.cpp)" ;;
+    *) fail "deploy/values-ani-worker-prod.yaml: worker.types lacks $t (registered in src/ani/jobs/Register.cpp)" ;;
     esac
 done
 

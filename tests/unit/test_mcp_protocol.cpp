@@ -1,6 +1,6 @@
 /**
  * @file test_mcp_protocol.cpp
- * @brief The MCP core (src/mcp/Protocol): both eras of the protocol, the
+ * @brief The MCP core (src/ani/mcp/Protocol): both eras of the protocol, the
  *        HTTP status of each answer, tool calls through the runner.
  */
 
@@ -14,7 +14,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "mcp/Protocol.hpp"
+#include "ani/mcp/Protocol.hpp"
 
 namespace {
 

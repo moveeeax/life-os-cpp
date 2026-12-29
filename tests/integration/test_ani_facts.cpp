@@ -1,7 +1,7 @@
 /**
  * @file test_ani_facts.cpp
- * @brief What Ani keeps about the person (repositories/agent/FactRepository.hpp,
- *        agent/FactTools.hpp): at most 50, only the owner's, remember and
+ * @brief What Ani keeps about the person (ani/data/FactRepository.hpp,
+ *        ani/tools/FactTools.hpp): at most 50, only the owner's, remember and
  *        forget run at once, and the turn's note lists them with their ids.
  */
 
@@ -11,10 +11,10 @@
 
 #include <nlohmann/json.hpp>
 
-#include "agent/FactTools.hpp"
+#include "ani/data/FactRepository.hpp"
+#include "ani/data/PrefsRepository.hpp"
+#include "ani/tools/FactTools.hpp"
 #include "database/Database.hpp"
-#include "repositories/agent/FactRepository.hpp"
-#include "repositories/agent/PrefsRepository.hpp"
 #include "test_helpers.hpp"
 
 namespace {

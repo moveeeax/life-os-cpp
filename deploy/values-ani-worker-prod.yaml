@@ -1,5 +1,5 @@
 # Production overlay of the second release of the worker chart,
-# life-os-ani-worker: Ani's agent pods (src/agent/). Installed ON TOP of
+# life-os-ani-worker: Ani's agent pods (src/ani/). Installed ON TOP of
 # deploy/values-worker-prod.yaml, which carries the image tag, the database,
 # Redis and the bucket:
 #

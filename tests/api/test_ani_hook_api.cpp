@@ -20,15 +20,15 @@
 
 #include <nlohmann/json.hpp>
 
-#include "api/AniHookController.hpp"
-#include "api/AniSettingsController.hpp"
+#include "ani/api/AniHookController.hpp"
+#include "ani/api/AniSettingsController.hpp"
+#include "ani/data/AgentRepository.hpp"
+#include "ani/data/HookRepository.hpp"
+#include "ani/data/InboxRepository.hpp"
 #include "cache/Cache.hpp"
 #include "database/Database.hpp"
 #include "domain/Role.hpp"
 #include "jobs/Jobs.hpp"
-#include "repositories/agent/AgentRepository.hpp"
-#include "repositories/agent/HookRepository.hpp"
-#include "repositories/agent/InboxRepository.hpp"
 #include "test_helpers.hpp"
 
 using json = nlohmann::json;

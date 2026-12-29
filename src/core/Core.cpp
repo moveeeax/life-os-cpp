@@ -25,11 +25,11 @@
 
 #include <nlohmann/json.hpp>
 
-#include "agent/Lifecycle.hpp"
-#include "agent/Reminders.hpp"
-#include "agent/Settings.hpp"
-#include "agent/TelegramPoll.hpp"
-#include "agent/Turn.hpp"
+#include "ani/Settings.hpp"
+#include "ani/chat/Reminders.hpp"
+#include "ani/chat/TelegramPoll.hpp"
+#include "ani/chat/Turn.hpp"
+#include "ani/pods/Lifecycle.hpp"
 #include "billing/PayPalClient.hpp"
 #include "cache/Cache.hpp"
 #include "database/Database.hpp"

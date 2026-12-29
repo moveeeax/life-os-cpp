@@ -17,7 +17,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "api/AniSettingsController.hpp"
+#include "ani/api/AniSettingsController.hpp"
 #include "database/Database.hpp"
 #include "domain/Role.hpp"
 #include "test_helpers.hpp"

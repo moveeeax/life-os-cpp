@@ -14,7 +14,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "agent/Gateway.hpp"
+#include "ani/pods/Gateway.hpp"
 #include "net/Http.hpp"
 
 namespace {

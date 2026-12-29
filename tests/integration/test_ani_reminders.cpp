@@ -11,10 +11,10 @@
 
 #include <nlohmann/json.hpp>
 
-#include "agent/Reminders.hpp"
+#include "ani/chat/Reminders.hpp"
+#include "ani/data/InboxRepository.hpp"
+#include "ani/data/ReminderRepository.hpp"
 #include "database/Database.hpp"
-#include "repositories/agent/InboxRepository.hpp"
-#include "repositories/agent/ReminderRepository.hpp"
 #include "test_helpers.hpp"
 
 namespace {
