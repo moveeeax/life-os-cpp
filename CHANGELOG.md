@@ -6,6 +6,11 @@ Versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.69.1] - 2026-12-29
+
+### Fixed
+- The release scans the published `linux/arm64` images: the platform was passed as an input the Trivy action ignores, so only `linux/amd64` was ever scanned.
+
 ## [1.69.0] - 2026-12-29
 
 ### Removed
