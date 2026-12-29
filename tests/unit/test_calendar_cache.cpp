@@ -1,6 +1,6 @@
 /**
  * @file test_calendar_cache.cpp
- * @brief The day's calendar events behind GET /api/v1/now/day: kept per
+ * @brief The day's calendar events behind GET /api/v1/calendar/events: kept per
  *        user and range, forgotten at once by a change to the calendar, and
  *        the down key after Google failed (InMemoryCache, no Redis).
  */

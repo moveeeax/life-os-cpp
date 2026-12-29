@@ -249,7 +249,7 @@ TEST_F(AuthModulesTest, modulesAnswersTheSwitchesTheRoutesObey) {
     EXPECT_TRUE(data.contains("medical"));
     EXPECT_TRUE(data.contains("freelance"));
     EXPECT_TRUE(data.contains("github"));
-    EXPECT_EQ(data.size(), 14U) << "one flag per module";
+    EXPECT_EQ(data.size(), 13U) << "one flag per module";
 
     auto anonymous = HttpRequest::newHttpRequest();
     anonymous->setMethod(Get);

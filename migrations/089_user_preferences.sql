@@ -12,3 +12,8 @@ CREATE TABLE IF NOT EXISTS user_preferences (
     sound_id             uuid        REFERENCES sounds (id) ON DELETE SET NULL,
     updated_at           timestamptz NOT NULL DEFAULT now()
 );
+
+DROP TRIGGER IF EXISTS user_preferences_touch_updated_at ON user_preferences;
+CREATE TRIGGER user_preferences_touch_updated_at
+    BEFORE UPDATE ON user_preferences
+    FOR EACH ROW EXECUTE FUNCTION touch_updated_at();

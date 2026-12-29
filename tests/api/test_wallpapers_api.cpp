@@ -110,7 +110,7 @@ protected:
         if (::testing::Test::IsSkipped())
             return;
         Database::get().execute_write([](auto& txn) {
-            txn.exec("TRUNCATE TABLE wallpapers");
+            txn.exec("TRUNCATE TABLE wallpapers CASCADE");
             return true;
         });
         Storage::install_object_store_for_testing(&store);
