@@ -10,6 +10,13 @@
 
 #pragma once
 
+#include "account/api/AccountController.hpp"
+#include "account/api/AdminBillingController.hpp"
+#include "account/api/AdminController.hpp"
+#include "account/api/ApiKeyController.hpp"
+#include "account/api/AuditController.hpp"
+#include "account/api/AuthController.hpp"
+#include "account/api/BillingController.hpp"
 #include "ani/api/AniController.hpp"
 #include "ani/api/AniCuesController.hpp"
 #include "ani/api/AniHookController.hpp"

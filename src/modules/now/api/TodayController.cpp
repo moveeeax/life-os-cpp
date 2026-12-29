@@ -20,8 +20,8 @@
 
 #include <nlohmann/json.hpp>
 
+#include "account/model/Role.hpp"
 #include "cache/Cache.hpp"
-#include "domain/Role.hpp"
 #include "http/FieldChecks.hpp"
 #include "http/Guards.hpp"
 #include "http/HandlerSupport.hpp"

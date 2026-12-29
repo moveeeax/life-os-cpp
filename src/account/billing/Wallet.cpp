@@ -1,21 +1,21 @@
 /**
  * @file Wallet.cpp
- * @brief Bodies for src/billing/Wallet.hpp — compiled once into app_core.
+ * @brief Bodies for src/account/billing/Wallet.hpp — compiled once into app_core.
  *        Every money invariant and its rationale is documented on the
  *        declarations in the header; the comments here explain the SQL
  *        mechanics in place.
  */
 
-#include "billing/Wallet.hpp"
+#include "account/billing/Wallet.hpp"
 
 #include <pqxx/pqxx>
 #include <string_view>
 
 #include <spdlog/spdlog.h>
 
+#include "account/data/BillingRepository.hpp"  // Repositories::PaymentNotFound
 #include "database/Database.hpp"
-#include "repositories/BillingRepository.hpp"  // Repositories::PaymentNotFound
-#include "repositories/SqlErrors.hpp"          // Repositories::detail::translate_sql
+#include "repositories/SqlErrors.hpp"  // Repositories::detail::translate_sql
 
 namespace Billing {
 

@@ -21,11 +21,11 @@
 
 #include <nlohmann/json.hpp>
 
+#include "account/model/Role.hpp"
 #include "cache/Cache.hpp"
 #include "core/Core.hpp"
 #include "database/Database.hpp"
 #include "database/Migrations.hpp"
-#include "domain/Role.hpp"
 #include "e2e/openapi_check.hpp"
 #include "jobs/Jobs.hpp"
 #include "modules/tasks/domain/Tasks.hpp"

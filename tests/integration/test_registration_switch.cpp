@@ -14,11 +14,11 @@
 
 #include <nlohmann/json.hpp>
 
-#include "api/AccountController.hpp"
-#include "api/AdminController.hpp"
-#include "api/AuthController.hpp"
-#include "repositories/RoleRepository.hpp"
-#include "repositories/UserRepository.hpp"
+#include "account/api/AccountController.hpp"
+#include "account/api/AdminController.hpp"
+#include "account/api/AuthController.hpp"
+#include "account/data/RoleRepository.hpp"
+#include "account/data/UserRepository.hpp"
 #include "security/Auth.hpp"
 #include "security/Tokens.hpp"
 #include "test_helpers.hpp"

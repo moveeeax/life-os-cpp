@@ -6,7 +6,7 @@
  *        round-trips exactly through cents_to_decimal_string, or throw the
  *        documented std::runtime_error. Any OTHER escape (a different
  *        exception type, a crash, UB) is a finding. Compiled with
- *        src/billing/PayPalParse.cpp only (std-only TU, no curl).
+ *        src/account/billing/PayPalParse.cpp only (std-only TU, no curl).
  */
 
 #include <cstddef>
@@ -14,7 +14,7 @@
 #include <stdexcept>
 #include <string>
 
-#include "billing/PayPalClient.hpp"
+#include "account/billing/PayPalClient.hpp"
 
 namespace {
 

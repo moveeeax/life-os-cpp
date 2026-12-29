@@ -46,7 +46,7 @@ fragments and docs in this repository are in English.
   then `scripts/gen-openapi-json.sh` and, in `frontend/`, `npm run -s gen:api`
   (never run prettier on `src/lib/api/schema.gen.ts`).
 - Migrations are idempotent (`IF NOT EXISTS`), without `BEGIN`/`COMMIT`; a new
-  owner table goes into `kOwnedTables` in `src/repositories/UserRepository.hpp`.
+  owner table goes into `kOwnedTables` in `src/account/data/UserRepository.hpp`.
 - Frontend: `npx tsc --noEmit -p .`, `npx eslint src`, `npx prettier --check src`,
   `npx vitest run` in `frontend/`. Lists stay calm: a title and a date per row,
   details on click; every personal number is marked for Hide numbers (`Num`,

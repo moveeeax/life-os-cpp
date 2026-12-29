@@ -19,8 +19,8 @@
 
 #include <nlohmann/json.hpp>
 
+#include "account/model/Role.hpp"
 #include "database/Database.hpp"
-#include "domain/Role.hpp"
 #include "modules/now/api/WallpapersController.hpp"
 #include "modules/now/jobs/MediaSweep.hpp"
 #include "storage/ObjectStore.hpp"

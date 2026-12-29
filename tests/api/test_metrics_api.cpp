@@ -20,8 +20,8 @@
 
 #include <nlohmann/json.hpp>
 
+#include "account/model/Role.hpp"
 #include "database/Database.hpp"
-#include "domain/Role.hpp"
 #include "modules/habits/data/Days.hpp"
 #include "modules/habits/domain/Habits.hpp"
 #include "modules/metrics/api/MetricsController.hpp"

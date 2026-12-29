@@ -1,12 +1,12 @@
 /**
  * @file AccountController.cpp
- * @brief Bodies for src/api/AccountController.hpp — compiled once into
+ * @brief Bodies for src/account/api/AccountController.hpp — compiled once into
  *        app_core. The per-route flow contracts (idempotency, enumeration
  *        stance, one-shot token rules) are documented on the declarations
  *        in the header.
  */
 
-#include "api/AccountController.hpp"
+#include "account/api/AccountController.hpp"
 
 #include <exception>
 
@@ -14,14 +14,14 @@
 
 #include <nlohmann/json.hpp>
 
-#include "api/AuthController.hpp"
+#include "account/api/AuthController.hpp"
+#include "account/data/ApiKeyRepository.hpp"
+#include "account/data/UsedTokenRepository.hpp"
+#include "account/data/UserRepository.hpp"
 #include "email/AccountEmails.hpp"
 #include "http/Guards.hpp"
 #include "http/HandlerSupport.hpp"
 #include "http/Validation.hpp"
-#include "repositories/ApiKeyRepository.hpp"
-#include "repositories/UsedTokenRepository.hpp"
-#include "repositories/UserRepository.hpp"
 #include "security/Auth.hpp"
 #include "security/Password.hpp"
 #include "security/SessionStore.hpp"

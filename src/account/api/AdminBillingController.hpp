@@ -18,7 +18,7 @@
  *
  * Money-critical notes:
  *   - POST .../users/{id}/adjust is a thin wrapper over Billing::adjust
- *     (src/billing/Wallet.hpp) — this controller NEVER writes wallet_entries
+ *     (src/account/billing/Wallet.hpp) — this controller NEVER writes wallet_entries
  *     / wallet_balances directly. `note` must be non-empty (validated here;
  *     Billing::adjust itself does not enforce that) and `admin_id` is always
  *     the authenticated caller's own subject, never a client-supplied value.
@@ -45,7 +45,7 @@
 
 #include <drogon/HttpController.h>
 
-#include "domain/User.hpp"
+#include "account/model/User.hpp"
 
 namespace Api {
 

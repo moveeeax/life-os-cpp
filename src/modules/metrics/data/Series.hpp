@@ -20,8 +20,8 @@
 #include <utility>
 #include <vector>
 
+#include "account/model/Role.hpp"
 #include "database/Database.hpp"
-#include "domain/Role.hpp"
 #include "modules/habits/domain/Habits.hpp"
 #include "modules/leetcode/data/ProfileRepository.hpp"
 #include "modules/metrics/domain/Catalog.hpp"

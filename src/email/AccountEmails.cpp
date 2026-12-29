@@ -17,7 +17,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "domain/User.hpp"
+#include "account/model/User.hpp"
 #include "email/Mailer.hpp"
 #include "email/Templates.hpp"
 #include "jobs/Jobs.hpp"

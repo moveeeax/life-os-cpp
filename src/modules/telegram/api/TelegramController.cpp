@@ -17,6 +17,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include "account/data/UserRepository.hpp"
 #include "http/FieldChecks.hpp"
 #include "http/Guards.hpp"
 #include "http/HandlerSupport.hpp"
@@ -24,7 +25,6 @@
 #include "modules/telegram/data/LinkRepository.hpp"
 #include "modules/telegram/domain/Gateway.hpp"
 #include "net/Http.hpp"
-#include "repositories/UserRepository.hpp"
 #include "security/Audit.hpp"
 #include "security/Auth.hpp"
 #include "utils/ErrorResponse.hpp"

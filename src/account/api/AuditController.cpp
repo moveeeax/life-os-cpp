@@ -1,23 +1,23 @@
 /**
  * @file AuditController.cpp
- * @brief Bodies for src/api/AuditController.hpp — compiled once into
+ * @brief Bodies for src/account/api/AuditController.hpp — compiled once into
  *        app_core. Contract and the kAuditRead permission gating are
  *        documented on the declarations in the header.
  */
 
-#include "api/AuditController.hpp"
+#include "account/api/AuditController.hpp"
 
 #include <optional>
 #include <string>
 
 #include <nlohmann/json.hpp>
 
-#include "domain/AuditEntry.hpp"
-#include "domain/Role.hpp"
+#include "account/data/AuditRepository.hpp"
+#include "account/model/AuditEntry.hpp"
+#include "account/model/Role.hpp"
 #include "http/Guards.hpp"
 #include "http/HandlerSupport.hpp"
 #include "http/RequestUtils.hpp"
-#include "repositories/AuditRepository.hpp"
 #include "utils/ErrorResponse.hpp"
 
 namespace Api {

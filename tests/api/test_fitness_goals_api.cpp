@@ -16,8 +16,8 @@
 
 #include <nlohmann/json.hpp>
 
+#include "account/model/Role.hpp"
 #include "database/Database.hpp"
-#include "domain/Role.hpp"
 #include "modules/fitness/api/FitnessGoalsController.hpp"
 #include "test_helpers.hpp"
 

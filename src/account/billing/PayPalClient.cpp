@@ -1,6 +1,6 @@
 /**
  * @file PayPalClient.cpp
- * @brief Bodies for src/billing/PayPalClient.hpp — compiled once into
+ * @brief Bodies for src/account/billing/PayPalClient.hpp — compiled once into
  *        app_core. This is the only billing TU that sees libcurl; the
  *        header no longer exposes it to including TUs.
  *
@@ -10,7 +10,7 @@
  *        (tests/fuzz) compiles without curl/spdlog/json.
  */
 
-#include "billing/PayPalClient.hpp"
+#include "account/billing/PayPalClient.hpp"
 
 #include <cstddef>
 #include <stdexcept>

@@ -5,8 +5,8 @@
  *
  * Money columns are BIGINT end to end (cents for `amount_cents`, integer
  * credits for everything else) — no floating point anywhere in this module.
- * Persistence lives in src/repositories/BillingRepository.hpp and
- * src/billing/Wallet.hpp; this file is domain-only (no SQL, no pqxx calls
+ * Persistence lives in src/account/data/BillingRepository.hpp and
+ * src/account/billing/Wallet.hpp; this file is domain-only (no SQL, no pqxx calls
  * beyond from_row()).
  */
 
@@ -86,7 +86,7 @@ inline void to_json(nlohmann::json& j, const Package& p) {
  * @brief The single-row admin-editable billing rate/bounds. Mirrors
  *        `billing_settings` (migration 008). Read by the user-facing top-up
  *        limits/package endpoints and written only by the admin billing
- *        settings endpoint — see src/repositories/BillingRepository.hpp's
+ *        settings endpoint — see src/account/data/BillingRepository.hpp's
  *        BillingSettingsRepository.
  */
 struct BillingSettings {
@@ -182,7 +182,7 @@ inline void to_json(nlohmann::json& j, const Payment& p) {
 
 /**
  * @brief One row of the append-only credit ledger. Mirrors `wallet_entries`.
- *        The ONLY writer is Billing::Wallet (see src/billing/Wallet.hpp) —
+ *        The ONLY writer is Billing::Wallet (see src/account/billing/Wallet.hpp) —
  *        no repository in this codebase may update or delete a wallet_entries
  *        row; corrections are new rows (kind=adjustment / refund), never
  *        mutations of history.

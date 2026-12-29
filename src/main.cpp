@@ -22,15 +22,15 @@
 
 #include <nlohmann/json.hpp>
 
+#include "account/data/RoleRepository.hpp"
+#include "account/data/UserRepository.hpp"
+#include "account/model/Role.hpp"
+#include "account/model/User.hpp"
 #include "api/Api.hpp"
 #include "app/ModuleControllers.hpp"
 #include "core/Core.hpp"
 #include "database/Database.hpp"
 #include "database/Migrations.hpp"
-#include "domain/Role.hpp"
-#include "domain/User.hpp"
-#include "repositories/RoleRepository.hpp"
-#include "repositories/UserRepository.hpp"
 #include "security/Password.hpp"
 #include "utils/Config.hpp"
 #include "utils/ErrorResponse.hpp"

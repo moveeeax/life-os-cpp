@@ -12,8 +12,8 @@
 
 #include <nlohmann/json.hpp>
 
-#include "domain/Role.hpp"
-#include "domain/User.hpp"
+#include "account/model/Role.hpp"
+#include "account/model/User.hpp"
 
 using json = nlohmann::json;
 

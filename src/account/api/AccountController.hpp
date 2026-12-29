@@ -26,7 +26,7 @@
 
 #include <nlohmann/json_fwd.hpp>
 
-#include "domain/User.hpp"
+#include "account/model/User.hpp"
 
 namespace Api {
 

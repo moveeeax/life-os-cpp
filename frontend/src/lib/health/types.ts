@@ -1,6 +1,6 @@
 // Row shapes of /api/v1/fitness/* as the API returns them, taken from the
 // generated OpenAPI types (the *ListResponse schemas in docs/openapi.yaml,
-// which mirror src/repositories/fitness/HealthReadRepository.hpp). SyncRun
+// which mirror src/modules/fitness/data/HealthReadRepository.hpp). SyncRun
 // is still spelled out here.
 
 import type { components } from '@/lib/api/schema.gen';
@@ -38,7 +38,7 @@ export interface SyncRun {
   result: Record<string, unknown> | null;
 }
 
-/** Data types the sync accepts (src/fitness/sync/SyncService.hpp, kAllDataTypes). */
+/** Data types the sync accepts (src/modules/fitness/sync/SyncService.hpp, kAllDataTypes). */
 export const SYNC_DATA_TYPES = [
   'daily_activity',
   'heart_rate',

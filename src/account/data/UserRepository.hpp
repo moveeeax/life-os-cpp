@@ -18,9 +18,9 @@
 #include <string_view>
 #include <vector>
 
+#include "account/model/Role.hpp"
+#include "account/model/User.hpp"
 #include "database/Database.hpp"
-#include "domain/Role.hpp"
-#include "domain/User.hpp"
 #include "repositories/FitnessData.hpp"
 #include "repositories/RepoErrors.hpp"
 #include "repositories/SqlErrors.hpp"

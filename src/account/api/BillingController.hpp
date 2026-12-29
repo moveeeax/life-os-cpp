@@ -6,9 +6,9 @@
  *          API_REQUIRE_PRINCIPAL → Api::with_repo_errors. This controller
  *          NEVER writes wallet_entries/wallet_balances directly — every
  *          credit change routes through Billing::credit_capture()
- *          (src/billing/Wallet.hpp), the only code allowed to touch the
+ *          (src/account/billing/Wallet.hpp), the only code allowed to touch the
  *          ledger. PayPal is only ever reached through Billing::PayPalClient
- *          (src/billing/PayPalClient.hpp), whose install_for_testing() seam
+ *          (src/account/billing/PayPalClient.hpp), whose install_for_testing() seam
  *          is what lets tests/api/test_billing_api.cpp exercise this
  *          controller with zero network calls.
  *
@@ -77,9 +77,9 @@
 
 #include <nlohmann/json_fwd.hpp>
 
-#include "billing/Wallet.hpp"
-#include "domain/Billing.hpp"
-#include "domain/User.hpp"
+#include "account/billing/Wallet.hpp"
+#include "account/model/Billing.hpp"
+#include "account/model/User.hpp"
 
 namespace Api {
 

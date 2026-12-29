@@ -1,18 +1,18 @@
 /**
  * @file ApiKeyController.cpp
- * @brief Bodies for src/api/ApiKeyController.hpp — compiled once into
+ * @brief Bodies for src/account/api/ApiKeyController.hpp — compiled once into
  *        app_core. Contract and the show-the-secret-once rule are documented
  *        on the declarations in the header.
  */
 
-#include "api/ApiKeyController.hpp"
+#include "account/api/ApiKeyController.hpp"
 
 #include <nlohmann/json.hpp>
 
+#include "account/data/ApiKeyRepository.hpp"
 #include "http/Guards.hpp"
 #include "http/HandlerSupport.hpp"
 #include "http/Validation.hpp"
-#include "repositories/ApiKeyRepository.hpp"
 #include "security/ApiKeys.hpp"
 #include "utils/ErrorResponse.hpp"
 

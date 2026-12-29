@@ -15,7 +15,7 @@
 #include <sstream>
 #include <stdexcept>
 
-#include "billing/PayPalClient.hpp"
+#include "account/billing/PayPalClient.hpp"
 #include "utils/Strings.hpp"
 
 namespace Billing {

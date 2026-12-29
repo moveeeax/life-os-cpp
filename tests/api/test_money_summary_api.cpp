@@ -18,8 +18,8 @@
 
 #include <nlohmann/json.hpp>
 
+#include "account/model/Role.hpp"
 #include "database/Database.hpp"
-#include "domain/Role.hpp"
 #include "modules/money/api/MoneyController.hpp"
 #include "test_helpers.hpp"
 
