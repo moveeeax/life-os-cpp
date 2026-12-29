@@ -1,0 +1,33 @@
+# Shared Redis with Sentinel in namespace redis (DandyDeveloper redis-ha).
+# Used by life-os (logical db 3) and tarassov.me (db 0). See README.md.
+#
+# Three pods, each runs a server and a Sentinel. One per node (the chart's
+# default hard anti-affinity). No volumes: a replaced pod resyncs from the
+# others, losing all three at once loses the data.
+replicas: 3
+
+persistentVolume:
+  enabled: false
+
+# One password for the servers and for Sentinel: the apps send only a
+# password, and fall back to it for Sentinel.
+auth: true
+existingSecret: redis-auth
+authKey: auth
+
+sentinel:
+  auth: true
+  existingSecret: redis-auth
+  authKey: auth
+  quorum: 2
+  resources:
+    requests: { cpu: 10m, memory: 32Mi }
+    limits: { memory: 64Mi }
+
+redis:
+  config:
+    # The job queues live here: never evict.
+    maxmemory-policy: noeviction
+  resources:
+    requests: { cpu: 25m, memory: 64Mi }
+    limits: { memory: 256Mi }

@@ -1,0 +1,1 @@
+Cluster monitoring in namespace `monitoring` (`deploy/monitoring/`): kube-prometheus-stack with Grafana at grafana.tarassov.me, and Tempo for traces. Life OS (API and workers) sends traces to Tempo. Alloy ships the pod logs of the cluster to Loki. Grafana dashboards cover PostgreSQL, Redis, MinIO, Traefik, Longhorn, Life OS and tarassov.me.

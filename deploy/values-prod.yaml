@@ -79,8 +79,12 @@ migrations:
   runAsInitContainer: true
 
 externalRedis:
-  url: "tcp://redis.db.svc.cluster.local:6379"
-  useSentinel: false
+  # Shared Redis with Sentinel in namespace redis (deploy/redis/). The URL is
+  # unused while useSentinel is on.
+  url: "tcp://redis-redis-ha.redis.svc.cluster.local:6379"
+  useSentinel: true
+  masterName: "mymaster"
+  sentinelNodes: "redis-redis-ha-announce-0.redis.svc.cluster.local:26379,redis-redis-ha-announce-1.redis.svc.cluster.local:26379,redis-redis-ha-announce-2.redis.svc.cluster.local:26379"
   # Separate logical index: Redis is shared, keys must not collide with other
   # applications in the cluster. Index 3 is inherited from mi-fitness-api
   # after it was stopped.
@@ -238,14 +242,16 @@ mail:
   enabled: false
 
 tracing:
-  enabled: false
+  enabled: true
+  otlpEndpoint: "http://tempo.monitoring.svc.cluster.local:4318/v1/traces"
 
 # Pod-level firewall (templates/networkpolicy.yaml). The API has no ingress of
 # its own: only the frontend pods of release life-os-cpp-frontend proxy to it.
-# Egress: Postgres and Redis in namespace db, DNS (built into the template),
+# Egress: Postgres in namespace db, Redis and Sentinel in namespace redis, DNS
+# (built into the template),
 # and HTTPS anywhere (s3.tarassov.me for wallpapers, the LLM providers of the
 # food/money/tasks parse, Xiaomi for the fitness sync, Open Food Facts).
-# Mail, OTLP and Sentinel are off in production, so no ports for them.
+# OTLP/HTTP to Tempo in namespace monitoring. Mail is off, so no port for it.
 # Verify on the first rollout that the probes stay green (the kubelet's
 # probes come from the node; k3s's policy controller lets them through, but
 # check it) and that the migrate init container still reaches Postgres.
@@ -280,7 +286,21 @@ networkPolicy:
         ports:
           - port: 5432
             protocol: TCP
+      - to:
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: redis
+        ports:
           - port: 6379
+            protocol: TCP
+          - port: 26379
+            protocol: TCP
+      - to:
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: monitoring
+        ports:
+          - port: 4318
             protocol: TCP
       - ports:
           - port: 443
@@ -300,7 +320,7 @@ networkPolicy:
 #     chart default is service="life-os-cpp"), e.g. 'namespace="life-os", service="life-os-cpp"'
 #   networkPolicy.ingress.metricsFromSelectors: the Prometheus namespace (above)
 serviceMonitor:
-  enabled: false
+  enabled: true
 monitoring:
   alertsEnabled: false
   jobsAlerts: false

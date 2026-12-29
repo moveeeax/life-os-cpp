@@ -1,0 +1,110 @@
+# What Prometheus scrapes beyond the apps' own charts. kubectl apply -f this.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata: { name: postgresql, namespace: monitoring }
+spec:
+  namespaceSelector: { matchNames: [db] }
+  selector: { matchLabels: { cnpg.io/cluster: postgresql } }
+  podMetricsEndpoints: [{ port: metrics }]
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata: { name: traefik, namespace: monitoring }
+spec:
+  namespaceSelector: { matchNames: [kube-system] }
+  selector: { matchLabels: { app.kubernetes.io/name: traefik } }
+  podMetricsEndpoints: [{ port: metrics }]
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata: { name: minio, namespace: monitoring }
+spec:
+  namespaceSelector: { matchNames: [minio] }
+  selector: { matchLabels: { app: minio, monitoring: "true" } }
+  endpoints:
+    - { port: http, path: /minio/v2/metrics/cluster, interval: 60s }
+    - { port: http, path: /minio/v2/metrics/bucket, interval: 60s }
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata: { name: longhorn, namespace: monitoring }
+spec:
+  namespaceSelector: { matchNames: [longhorn-system] }
+  selector: { matchLabels: { app: longhorn-manager } }
+  endpoints: [{ port: manager }]
+---
+# Longhorn's own policy admits only Longhorn pods; this one adds Prometheus.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: allow-prometheus-scrape, namespace: longhorn-system }
+spec:
+  podSelector: { matchLabels: { app: longhorn-manager } }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: monitoring } }
+      ports: [{ port: 9500, protocol: TCP }]
+---
+# One exporter for the three Redis pods, next to them for the password Secret.
+# A separate Deployment, so adding it restarts no Redis pod.
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: redis-exporter, namespace: redis }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: redis-exporter } }
+  template:
+    metadata: { labels: { app: redis-exporter } }
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: exporter
+          image: oliver006/redis_exporter:v1.100.0
+          ports: [{ name: metrics, containerPort: 9121 }]
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom: { secretKeyRef: { name: redis-auth, key: auth } }
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 59000
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          resources:
+            requests: { cpu: 5m, memory: 24Mi }
+            limits: { memory: 64Mi }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: redis-exporter, namespace: redis, labels: { app: redis-exporter } }
+spec:
+  selector: { app: redis-exporter }
+  ports: [{ name: metrics, port: 9121 }]
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata: { name: redis, namespace: monitoring }
+spec:
+  namespaceSelector: { matchNames: [redis] }
+  selector: { matchLabels: { app: redis-exporter } }
+  endpoints:
+    - port: metrics
+      path: /scrape
+      params: { target: ["redis://redis-redis-ha-announce-0.redis.svc.cluster.local:6379"] }
+      relabelings: [{ targetLabel: instance, replacement: redis-0 }]
+    - port: metrics
+      path: /scrape
+      params: { target: ["redis://redis-redis-ha-announce-1.redis.svc.cluster.local:6379"] }
+      relabelings: [{ targetLabel: instance, replacement: redis-1 }]
+    - port: metrics
+      path: /scrape
+      params: { target: ["redis://redis-redis-ha-announce-2.redis.svc.cluster.local:6379"] }
+      relabelings: [{ targetLabel: instance, replacement: redis-2 }]
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata: { name: cnpg-operator, namespace: monitoring }
+spec:
+  namespaceSelector: { matchNames: [cnpg-system] }
+  selector: { matchLabels: { app.kubernetes.io/name: cloudnative-pg } }
+  podMetricsEndpoints: [{ port: metrics }]

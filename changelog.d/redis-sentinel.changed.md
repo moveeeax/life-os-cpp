@@ -1,0 +1,1 @@
+Production Redis moved out of namespace `db` into a shared Redis with Sentinel in namespace `redis` (`deploy/redis/`); the API, worker and Ani worker now connect through Sentinel, and the API NetworkPolicy allows ports 6379 and 26379 there.

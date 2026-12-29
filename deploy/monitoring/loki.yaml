@@ -1,0 +1,45 @@
+# Single-binary Loki, logs on a local volume. Push API and queries on 3100.
+# No auth and no gateway: only Alloy and Grafana talk to it, inside the cluster.
+deploymentMode: Monolithic
+loki:
+  auth_enabled: false
+  commonConfig: { replication_factor: 1 }
+  storage: { type: filesystem }
+  schemaConfig:
+    configs:
+      - from: "2026-12-01"
+        store: tsdb
+        object_store: filesystem
+        schema: v13
+        index: { prefix: index_, period: 24h }
+  compactor:
+    retention_enabled: true
+    delete_request_store: filesystem
+  limits_config:
+    retention_period: 168h
+    volume_enabled: true # Grafana draws the log volume graph from it
+  analytics: { reporting_enabled: false }
+singleBinary:
+  replicas: 1
+  resources:
+    requests: { cpu: 100m, memory: 384Mi }
+    limits: { memory: 1Gi }
+  persistence:
+    storageClass: longhorn-single
+    size: 10Gi
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - { key: kubernetes.io/hostname, operator: In, values: [node-1, node-3, node-5] }
+write: { replicas: 0 }
+read: { replicas: 0 }
+backend: { replicas: 0 }
+gateway: { enabled: false }
+chunksCache: { enabled: false }
+resultsCache: { enabled: false }
+lokiCanary: { enabled: false }
+test: { enabled: false }
+sidecar:
+  rules: { enabled: false }

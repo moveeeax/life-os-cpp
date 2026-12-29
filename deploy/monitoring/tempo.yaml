@@ -1,0 +1,19 @@
+# Single-binary Tempo, traces on a local volume. OTLP on 4317 (gRPC), 4318 (HTTP).
+tempo:
+  retention: 168h
+  reportingEnabled: false
+  resources:
+    requests: { cpu: 100m, memory: 512Mi }
+    limits: { memory: 1Gi }
+persistence:
+  enabled: true
+  storageClassName: longhorn-single
+  size: 10Gi
+serviceMonitor:
+  enabled: true
+affinity:
+  nodeAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - { key: kubernetes.io/hostname, operator: In, values: [node-1, node-3, node-5] }

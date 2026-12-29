@@ -53,8 +53,12 @@ externalDatabase:
   migrationsEnabled: false
 
 externalRedis:
-  url: "tcp://redis.db.svc.cluster.local:6379"
-  useSentinel: false
+  # Shared Redis with Sentinel in namespace redis (deploy/redis/). The URL is
+  # unused while useSentinel is on.
+  url: "tcp://redis-redis-ha.redis.svc.cluster.local:6379"
+  useSentinel: true
+  masterName: "mymaster"
+  sentinelNodes: "redis-redis-ha-announce-0.redis.svc.cluster.local:26379,redis-redis-ha-announce-1.redis.svc.cluster.local:26379,redis-redis-ha-announce-2.redis.svc.cluster.local:26379"
   db: 3
 
 worker:
@@ -158,14 +162,15 @@ mail:
   enabled: false
 
 tracing:
-  enabled: false
+  enabled: true
+  otlpEndpoint: "http://tempo.monitoring.svc.cluster.local:4318/v1/traces"
 
 # Monitoring stays OFF until prometheus-operator is confirmed on oci-k3s; see
 # the monitoring block in deploy/values-prod.yaml for the check and the exact
 # values to flip. Then: serviceMonitor.enabled: true, monitoring.alertsEnabled:
 # true, monitoring.targetSelector as for the API (service="life-os-cpp-worker").
 serviceMonitor:
-  enabled: false
+  enabled: true
 monitoring:
   alertsEnabled: false
   targetSelector: ""
