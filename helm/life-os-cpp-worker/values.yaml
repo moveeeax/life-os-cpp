@@ -171,6 +171,15 @@ startupProbe:
   timeoutSeconds: 3
 
 # ---------------------------------------------------------------
+# Transactional outbox (src/platform/jobs/Outbox.hpp): the worker relays the
+# rows every drainIntervalSec seconds. 0 leaves the relay off. Must equal the
+# API chart's outbox.drainIntervalSec: the API writes rows when its value is
+# above 0, and only the worker relays them.
+# ---------------------------------------------------------------
+outbox:
+  drainIntervalSec: 0
+
+# ---------------------------------------------------------------
 # Jobs configuration
 # Env vars set: JOBS_ENABLED, JOBS_RESULT_TTL, JOBS_MAX_RETRIES,
 # JOBS_RETRY_BACKOFF_BASE_MS

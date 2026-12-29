@@ -81,6 +81,12 @@ jobs:
   # MI_FITNESS_SYNC_TYPE_TIMEOUT, 1800 s, per data type) without being reaped.
   visibilityTimeoutSec: 300
 
+# The worker relays the outbox rows the API writes (deploy/values-prod.yaml
+# sets the same value), so a crash between a row and its enqueue leaves no job
+# `queued` forever.
+outbox:
+  drainIntervalSec: 5
+
 # Health: Mi Fitness, workouts, nutrition and the medical archive. Env var: HEALTH_ENABLED.
 health:
   enabled: true

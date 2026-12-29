@@ -152,11 +152,13 @@ private:
     // migration 002). Unlike the old Redis TTL nonce these rows are permanent,
     // so without a reaper the table + its index grow monotonically.
     static void register_token_reaper_();
+    // Every recurring job of the base template and the modules; the worker alone calls it.
+    static void register_schedules_(Config::AppConfig& cfg);
 
     // Schedules the transactional-outbox drain (Jobs::Outbox::drain) every
     // outbox.drain_interval_sec seconds. Opt-in: the default 0 schedules
     // nothing, so the outbox table sits inert unless a deploy turns it on.
-    // Server-mode only (Tasks isn't initialized in the worker).
+    // A worker schedule, like every other (register_schedules_).
     static void register_outbox_drain_(Config::AppConfig& cfg);
 
     // Registers the built-in subsystem probes. Services

@@ -143,7 +143,7 @@ GitHub's API: it unseals the user's token, pulls the repositories over
 GraphQL and writes each row together with the rules' verdict, so the
 controller reads rows and never calls GitHub beyond the OAuth round (the
 code exchange at link time, the revoke at unlink). A mute recomputes the
-verdict from the stored facts without a new sync. The API pod's timer
+verdict from the stored facts without a new sync. The worker's timer
 queues the job every six hours per linked user; `POST /api/v1/github/sync`
 queues one at most once a minute.
 

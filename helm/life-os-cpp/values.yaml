@@ -233,7 +233,7 @@ jobs:
 # ---------------------------------------------------------------
 # Transactional outbox (src/platform/jobs/Outbox.hpp). Rows a request writes into the
 # outbox table in its own transaction are relayed to the Redis queue by the
-# API pod every drainIntervalSec seconds. 0 leaves the relay off and the rows
+# worker every drainIntervalSec seconds: set the same value on the worker chart. 0 leaves the relay off and the rows
 # sit in Postgres. Needs jobs.enabled=true. Rendered into config.json as
 # outbox.drain_interval_sec (OUTBOX_DRAIN_INTERVAL_SEC).
 # ---------------------------------------------------------------

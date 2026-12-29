@@ -32,7 +32,7 @@ struct Module {
     bool (*enabled)();
     /// Job handlers, registered by the worker. Null when the module has none.
     void (*register_jobs)(Jobs::Dispatcher&) = nullptr;
-    /// Recurring tasks of the API pod; called once Tasks, the database and the queue are up.
+    /// Recurring work (platform/jobs/Schedule.hpp); the worker calls it once the database and the queue are up.
     void (*register_schedules)(Config::AppConfig&) = nullptr;
     /// Tables with an owner_id column that go with a deleted user, in an order their keys accept.
     std::vector<const char*> owned_tables = {};

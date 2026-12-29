@@ -80,8 +80,8 @@ void enqueue(Txn& txn, const std::string& kind, const json& payload) {
  * @brief Whether a drain is configured for this deployment
  *        (`outbox.drain_interval_sec` / OUTBOX_DRAIN_INTERVAL_SEC > 0, read
  *        from the loaded config) and the job queue is up. Core schedules the
- *        drain in server mode under the same condition; a worker process with
- *        the knob set writes rows the API pods drain, the table being shared.
+ *        drain in the worker under the same condition, so the API and the worker
+ *        need the same value; the table is shared.
  *        False without a loaded config or an initialized queue.
  */
 bool drain_configured();
