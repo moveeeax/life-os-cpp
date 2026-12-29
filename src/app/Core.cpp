@@ -110,7 +110,7 @@ void Application::initialize(const std::string& config_path, InitMode mode) {
             register_replication_lag_metric_(cfg);
         }
         init_security_();
-        init_jobs_(cfg);
+        init_jobs_(cfg, mode);
         // Mailer comes up after Jobs because the typical flow is
         // Jobs::submit("email", payload) → worker → Mailer::send.
         // It's also useful in synchronous paths during dev.
@@ -582,7 +582,7 @@ void Application::register_default_health_checks_() {
     // modules expose a cheap connectivity check.
 }
 
-void Application::init_jobs_(Config::AppConfig& cfg) {
+void Application::init_jobs_(Config::AppConfig& cfg, InitMode mode) {
     if (!cfg.get<bool>("jobs.enabled", "JOBS_ENABLED", false))
         return;
     long ttl = cfg.get<int>("jobs.result_ttl", "JOBS_RESULT_TTL", 86400);
@@ -597,7 +597,7 @@ void Application::init_jobs_(Config::AppConfig& cfg) {
     const int visibility = cfg.get<int>("jobs.visibility_timeout_sec", "JOBS_VISIBILITY_TIMEOUT_SEC", 0);
     Jobs::get().set_retry_backoff(backoff_base, backoff_max);
     Jobs::get().set_visibility_timeout(visibility);
-    if (init_mode != InitMode::Worker) {
+    if (mode != InitMode::Worker) {
         register_dlq_metric_(cfg);
         register_queue_depth_metric_(cfg);
     }

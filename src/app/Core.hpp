@@ -167,7 +167,7 @@ private:
     void register_default_health_checks_();
     static void register_modules_();
 
-    static void init_jobs_(Config::AppConfig& cfg);
+    static void init_jobs_(Config::AppConfig& cfg, InitMode mode);
 
 public:
     using HealthFn = std::function<bool()>;
