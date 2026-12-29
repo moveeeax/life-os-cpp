@@ -269,7 +269,7 @@ PY
 }
 
 break_unlinked_module_controller() {
-    python3 - "$1/src/app/ModuleControllers.hpp" <<'PY'
+    python3 - "$1/src/modules/money/module.cpp" <<'PY'
 import sys
 path = sys.argv[1]
 line = '#include "modules/money/api/MoneyController.hpp"\n'

@@ -22,9 +22,10 @@
 #include <nlohmann/json.hpp>
 
 #include "account/model/Role.hpp"
+#include "account/module/Registry.hpp"
 #include "app/Core.hpp"
+#include "app/Modules.hpp"
 #include "e2e/openapi_check.hpp"
-#include "modules/tasks/domain/Tasks.hpp"
 #include "platform/cache/Cache.hpp"
 #include "platform/database/Database.hpp"
 #include "platform/database/Migrations.hpp"
@@ -33,6 +34,11 @@
 #include "platform/security/Auth.hpp"
 #include "platform/utils/Config.hpp"
 #include "platform/utils/Retry.hpp"
+#include "platform/utils/Tasks.hpp"
+
+// Core::initialize registers the modules; a suite that opens the database alone still needs
+// their owned tables and switches, so the list is there from the start of the binary.
+inline const bool kModulesRegistered = (Account::registered_modules() = Core::modules(), true);
 
 namespace TestHelpers {
 

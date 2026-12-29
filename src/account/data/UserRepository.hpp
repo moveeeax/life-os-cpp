@@ -18,9 +18,9 @@
 #include <string_view>
 #include <vector>
 
-#include "account/data/AccountDeletion.hpp"
 #include "account/model/Role.hpp"
 #include "account/model/User.hpp"
+#include "account/module/Registry.hpp"
 #include "platform/database/Database.hpp"
 #include "platform/database/RepoErrors.hpp"
 #include "platform/database/SqlErrors.hpp"
@@ -275,7 +275,8 @@ public:
     }
 
     /**
-     * @brief The per-user tables of the modules, in an order their foreign
+     * @brief The per-user tables of the base template and of removed features (a module
+     *        lists its own in module.cpp), in an order their foreign
      *        keys accept. Their owner_id carries no foreign key to users
      *        (migration 017), so a user delete removes these rows itself.
      *        Child tables with ON DELETE CASCADE (session_exercises,
@@ -283,61 +284,15 @@ public:
      *        mi_accounts cascades from users.
      */
     static constexpr const char* kOwnedTables[] = {
-        "workout_sessions",
-        "routines",
-        "exercises",
-        "money_transactions",
-        "money_transfers",
-        "money_merchants",
-        "money_categories",
-        "money_accounts",
-        "money_currencies",
-        "money_settings",
-        "money_parse_jobs",
-        "money_advisor_reports",
-        "task_parse_jobs",
         "parse_jobs",
-        "task_notes",
-        "task_items",
-        "goal_checkins",
-        "goal_milestones",
-        "goal_sections",
-        "goal_items",
-        "food_entries",
-        "food_items",
-        "food_goals",
-        "food_parse_jobs",
         "day_focus",
-        "travel_trip_items",
-        "travel_trip_contacts",
-        "travel_trip_moments",
-        "travel_trips",
-        "travel_rules",
-        "travel_crossings",
-        "travel_settings",
-        "travel_documents",
         "now_settings",
         "user_preferences",
         "day_note",
-        "mood_checkins",
-        "tape_measurements",
-        "fitness_goals",
         "ani_level_start",  // ani_* tables: the feature is removed, the rows stay until deletion
-        "habit_checks",
-        "habits",
-        "notes",
-        "projects",
-        "practice_entries",
-        "practice_deals",
-        "practice_clients",
         // A deleted private_files row leaves its object key in private_file_purges
         // (a trigger of migration 051); the files_sweep job removes the objects.
         "private_files",
-        "medical_medications",
-        "medical_records",
-        "medical_visits",
-        "medical_providers",
-        "medical_people",
         // A deleted ani_agents row queues its snapshots in private_file_purges
         // (a trigger of migration 058); its pod goes with the next reconcile.
         "ani_agents",
@@ -349,8 +304,6 @@ public:
         "ani_prefs",
         "ani_reminders",
         "ani_facts",
-        "leetcode_snapshots",
-        "leetcode_profiles",
         "telegram_cursors",
         "telegram_link",
         "telegram_waiting",
@@ -358,16 +311,19 @@ public:
         "calendar_links",
         "calendar_states",
         "focus_sessions",
-        "food_water",
         "ani_deals",
-        "github_mutes",
-        "github_repos",
-        "github_links",
-        "food_plan_templates",
-        "food_plan_days",
         "ani_cue_dismissals",
         "ani_cues",
     };
+
+    /// kOwnedTables and the tables of the registered modules.
+    static std::vector<const char*> owned_tables() {
+        std::vector<const char*> all(std::begin(kOwnedTables), std::end(kOwnedTables));
+        for (const auto* m : Account::registered_modules()) {
+            all.insert(all.end(), m->owned_tables.begin(), m->owned_tables.end());
+        }
+        return all;
+    }
 
     /// The foreign keys of the billing tables (migration 007, ON DELETE
     /// RESTRICT) that keep a user with payment or wallet history.
@@ -390,7 +346,7 @@ public:
 
     /**
      * @brief Delete a user and every module row they own, in one transaction:
-     *        what the modules' hooks remove (AccountDeletion.hpp), the owned
+     *        what the modules' hooks remove (account/module/Module.hpp), the owned
      *        module tables, and the user row (mi_accounts cascades from it).
      *        Throws UserNotFound if it doesn't exist, UserHasBillingHistory
      *        when a payment or wallet_entries/wallet_balances row still
@@ -401,10 +357,12 @@ public:
     void remove(const std::string& id) {
         try {
             Database::get().execute_write([&](auto& txn) {
-                for (const auto& [name, hook] : AccountDeletion::hooks()) {
-                    hook(txn, id);
+                for (const auto* m : Account::registered_modules()) {
+                    if (m->on_account_delete) {
+                        m->on_account_delete(txn, id);
+                    }
                 }
-                for (const char* table : kOwnedTables) {
+                for (const char* table : owned_tables()) {
                     txn.exec_params(std::string("DELETE FROM ") + table + " WHERE owner_id = $1::uuid", id);
                 }
                 auto r = txn.exec_params("DELETE FROM users WHERE id = $1 RETURNING id", id);

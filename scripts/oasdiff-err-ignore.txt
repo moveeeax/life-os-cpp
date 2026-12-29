@@ -3,3 +3,7 @@ POST /api/v1/github/repos/{owner}/{name}/task api path removed without deprecati
 POST /api/v1/health/medical/medications/{id}/task api path removed without deprecation
 POST /api/v1/health/medical/visits/{id}/task api path removed without deprecation
 POST /api/v1/travel/trips/{id}/spends api path removed without deprecation
+GET /api/v1/modules removed the required property `data/fitness` from the response with the `200` status
+GET /api/v1/modules removed the required property `data/food` from the response with the `200` status
+GET /api/v1/modules removed the required property `data/medical` from the response with the `200` status
+GET /api/v1/modules removed the required property `data/workout` from the response with the `200` status

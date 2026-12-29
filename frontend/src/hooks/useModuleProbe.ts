@@ -5,18 +5,15 @@ import { api } from '@/lib/api/client';
 /** The modules GET /api/v1/modules answers for. */
 export type ModuleId =
   | 'billing'
-  | 'fitness'
-  | 'food'
   | 'github'
   | 'goals'
   | 'habits'
-  | 'medical'
+  | 'health'
   | 'money'
   | 'notes'
   | 'freelance'
   | 'tasks'
-  | 'travel'
-  | 'workout';
+  | 'travel';
 
 export const MODULES_KEY = ['modules'] as const;
 

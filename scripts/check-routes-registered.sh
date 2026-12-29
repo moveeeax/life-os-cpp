@@ -57,18 +57,23 @@ fi
 # compiled into a binary, and the binaries pull every controller in through
 # src/api/Api.hpp. A controller missing there compiles, passes the tests that
 # call it directly, and answers 404 in production (the tasks routes in 1.16.0).
-# Module controllers are pulled in by src/app/ModuleControllers.hpp instead.
+# A module's controllers are pulled in by its src/modules/<name>/module.cpp, the
+# base template's others by src/app/ModuleControllers.hpp.
 unlinked=""
 for header in "${HEADERS[@]}"; do
     name="${header#"$REPO/src/"}"
     linker="$API_DIR/Api.hpp"
     [[ "$name" != api/* ]] && linker="$REPO/src/app/ModuleControllers.hpp"
+    if [[ "$name" == modules/* ]]; then
+        module="${name#modules/}"
+        linker="$REPO/src/modules/${module%%/*}/module.cpp"
+    fi
     if ! grep -qF "#include \"$name\"" "$linker"; then
         unlinked+="  $name"$'\n'
     fi
 done
 if [[ -n "$unlinked" ]]; then
-    echo "CONTROLLER(S) not included by src/api/Api.hpp (modules: src/app/ModuleControllers.hpp):" >&2
+    echo "CONTROLLER(S) not included by src/api/Api.hpp (modules: their module.cpp):" >&2
     printf '%s' "$unlinked" >&2
     exit 1
 fi

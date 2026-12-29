@@ -1,6 +1,5 @@
 # The tables each module owns: <module> <table>. scripts/check-module-isolation.sh
 # fails when SQL in another module, in the base template or in platform/ names one.
-# fitness, workout, food and medical form one module, `health`.
 freelance practice_clients
 freelance practice_deals
 freelance practice_entries

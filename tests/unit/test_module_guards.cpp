@@ -14,11 +14,11 @@
 #include <gtest/gtest.h>
 #include <trantor/net/EventLoop.h>
 
-#include "modules/tasks/domain/Tasks.hpp"
 #include "platform/database/Migrations.hpp"
 #include "platform/database/SqlErrors.hpp"
 #include "platform/jobs/Jobs.hpp"
 #include "platform/jobs/Worker.hpp"
+#include "platform/utils/Tasks.hpp"
 
 namespace {
 

@@ -12238,26 +12238,17 @@
            "type": "object",
            "required": [
             "billing",
-            "fitness",
-            "food",
             "goals",
             "habits",
-            "medical",
+            "health",
             "money",
             "notes",
             "freelance",
             "tasks",
-            "travel",
-            "workout"
+            "travel"
            ],
            "properties": {
             "billing": {
-             "type": "boolean"
-            },
-            "fitness": {
-             "type": "boolean"
-            },
-            "food": {
              "type": "boolean"
             },
             "goals": {
@@ -12266,7 +12257,7 @@
             "habits": {
              "type": "boolean"
             },
-            "medical": {
+            "health": {
              "type": "boolean"
             },
             "money": {
@@ -12282,9 +12273,6 @@
              "type": "boolean"
             },
             "travel": {
-             "type": "boolean"
-            },
-            "workout": {
              "type": "boolean"
             }
            }
@@ -36838,7 +36826,7 @@
  "x-generated": {
   "by": "scripts/gen-openapi-json.sh",
   "source": "docs/openapi.yaml",
-  "source_bytes": 557281,
-  "source_fnv1a64": "cc184fa0753751b2"
+  "source_bytes": 557111,
+  "source_fnv1a64": "b9973515cb03cdbb"
  }
 }

@@ -26,15 +26,9 @@
 #include <nlohmann/json.hpp>
 
 #include "account/billing/PayPalClient.hpp"
-#include "account/data/AccountDeletion.hpp"
 #include "account/media/jobs/MediaSweep.hpp"
-#include "modules/health/metrics/data/FitnessData.hpp"
-#include "modules/health/metrics/jobs/SyncJob.hpp"
-#include "modules/github/domain/Settings.hpp"
-#include "modules/leetcode/domain/Sync.hpp"
-#include "modules/money/jobs/AdvisorJob.hpp"
-#include "modules/money/jobs/RatesJob.hpp"
-#include "modules/tasks/domain/Tasks.hpp"
+#include "account/module/Registry.hpp"
+#include "app/Modules.hpp"
 #include "platform/cache/Cache.hpp"
 #include "platform/database/Database.hpp"
 #include "platform/database/Migrations.hpp"
@@ -49,15 +43,10 @@
 #include "platform/utils/Pg.hpp"
 #include "platform/utils/Retry.hpp"
 #include "platform/utils/Strings.hpp"
+#include "platform/utils/Tasks.hpp"
 #include "version.hpp"
 
 namespace Core {
-
-namespace {
-// The one startup run of the scheduled ticks (fitness sync, money rates,
-// money advisor): late enough for the event loop and the pools to be up.
-constexpr std::chrono::milliseconds kScheduleFirstRun{std::chrono::seconds(30)};
-}  // namespace
 
 void check_password_value(const std::string& password) {
     static const std::unordered_set<std::string> kWeak = {
@@ -135,7 +124,7 @@ void Application::initialize(const std::string& config_path, InitMode mode) {
         // validates nothing (see src/account/billing/PayPalClient.hpp).
         Billing::initialize();
         register_default_health_checks_();
-        register_account_delete_hooks_();
+        register_modules_();
 
         initialized = true;
         spdlog::info("=== Application Initialization Complete ===");
@@ -146,14 +135,16 @@ void Application::initialize(const std::string& config_path, InitMode mode) {
     }
 }
 
-void Application::register_account_delete_hooks_() {
-    // The fitness rows are keyed by the Xiaomi account id, so owner_id does not reach them.
-    Repositories::AccountDeletion::hooks()["fitness"] = [](auto& txn, const std::string& owner_id) {
-        const auto linked =
-            txn.exec_params("SELECT xiaomi_user_id FROM mi_accounts WHERE owner_id = $1::uuid", owner_id);
-        Repositories::FitnessData::delete_in(
-            txn, linked.empty() ? std::string() : linked[0][0].template as<std::string>(), owner_id);
-    };
+void Application::register_modules_() {
+    Account::registered_modules() = modules();
+}
+
+void Application::register_module_schedules_(Config::AppConfig& cfg) {
+    for (const auto* m : modules()) {
+        if (m->register_schedules) {
+            m->register_schedules(cfg);
+        }
+    }
 }
 
 void Application::validate_config(Config::AppConfig& cfg) {
@@ -598,111 +589,9 @@ void Application::init_jobs_(Config::AppConfig& cfg) {
     register_dlq_metric_(cfg);
     register_queue_depth_metric_(cfg);
     register_outbox_drain_(cfg);
-    register_fitness_sync_schedule_(cfg);
-    register_money_rates_schedule_(cfg);
-    register_money_advisor_schedule_(cfg);
     register_media_sweep_schedule_();
     register_files_sweep_schedule_();
-    register_leetcode_schedule_();
-    register_github_schedule_();
-}
-
-void Application::register_fitness_sync_schedule_(Config::AppConfig& cfg) {
-    // The scheduled sync lives in the API pod: Tasks is only up in server
-    // mode, the sync itself runs in the worker via the queue. Drogon's
-    // runEvery fires first after one interval, so the tick also runs once
-    // shortly after startup: API deploys come more often than every few
-    // hours, and without it the schedule would never fire.
-    if (!Tasks::is_initialized() || !Database::is_initialized() || !Jobs::is_initialized())
-        return;
-    if (!health_enabled())
-        return;  // a disabled module starts no timer
-    const int hours = cfg.get<int>("fitness.xiaomi.sync_schedule_hours", "MI_FITNESS_SYNC_SCHEDULE_HOURS", 0);
-    if (hours <= 0)
-        return;  // opt-in: no schedule without the knob
-    const int window = cfg.get<int>("fitness.xiaomi.sync_window_days", "MI_FITNESS_SYNC_WINDOW_DAYS", 2);
-    spdlog::info("fitness sync schedule enabled: every {}h, window {} day(s)", hours, window);
-    Tasks::schedule_recurring(
-        "fitness_sync_schedule",
-        std::chrono::hours(hours),
-        [window, hours] {
-            if (!Database::is_initialized() || !Jobs::is_initialized())
-                return;
-            try {
-                // An account synced in the last half interval is left alone: the tick after each API start
-                // would otherwise queue a round per deploy, ahead of the parse jobs on the same worker.
-                Jobs::FitnessSync::enqueue_recent_for_all(
-                    window, static_cast<long long>(::time(nullptr)), static_cast<long>(hours) * 3600 / 2);
-            } catch (const std::exception& e) {
-                // Database or queue is down: the tick is skipped, the next one retries.
-                spdlog::warn("fitness sync schedule tick failed: {}", e.what());
-            }
-        },
-        kScheduleFirstRun);
-}
-
-void Application::register_money_rates_schedule_(Config::AppConfig& cfg) {
-    // Same shape as the fitness sync: the timer lives in the API pod, the job
-    // runs in the worker. The source publishes once a day; a few ticks a day
-    // cover a missed one.
-    if (!Tasks::is_initialized() || !Database::is_initialized() || !Jobs::is_initialized())
-        return;
-    if (!money_enabled())
-        return;
-    const int hours = cfg.get<int>("money.rates_schedule_hours", "MONEY_RATES_SCHEDULE_HOURS", 0);
-    if (hours <= 0)
-        return;
-    spdlog::info("money rates schedule enabled: every {}h", hours);
-    // Also once shortly after startup, see the fitness schedule above.
-    Tasks::schedule_recurring(
-        "money_rates_schedule",
-        std::chrono::hours(hours),
-        [] {
-            if (!Database::is_initialized() || !Jobs::is_initialized())
-                return;
-            try {
-                Jobs::get().submit(Jobs::MoneyRates::kJobType, nlohmann::json{{"date", "latest"}});
-            } catch (const std::exception& e) {
-                spdlog::warn("money rates schedule tick failed: {}", e.what());
-            }
-        },
-        kScheduleFirstRun);
-}
-
-void Application::register_money_advisor_schedule_(Config::AppConfig& cfg) {
-    // An hourly tick in the API pod, plus one shortly after startup; from the
-    // configured hour on it queues the week that just ended for every user
-    // whose advisor runs today. The unique key of money_advisor_reports makes
-    // a repeated tick (or a second pod) a no-op, so the ticks after the target
-    // hour only catch a week that a restart around that hour would have
-    // skipped (the old check fired in the target hour alone).
-    if (!Tasks::is_initialized() || !Database::is_initialized() || !Jobs::is_initialized())
-        return;
-    if (!money_enabled())
-        return;
-    const int hour = cfg.get<int>("money.advisor_hour_utc", "MONEY_ADVISOR_HOUR_UTC", 7);
-    if (hour < 0 || hour > 23)
-        return;
-    spdlog::info("money advisor schedule enabled: weekly at {:02d}:00 UTC on each user's weekday", hour);
-    Tasks::schedule_recurring(
-        "money_advisor_schedule",
-        std::chrono::hours(1),
-        [hour] {
-            if (!Database::is_initialized() || !Jobs::is_initialized())
-                return;
-            const auto now = std::chrono::system_clock::now();
-            const auto day = std::chrono::floor<std::chrono::days>(now);
-            const auto h = std::chrono::duration_cast<std::chrono::hours>(now - day).count();
-            if (!Jobs::MoneyAdvisor::tick_due(static_cast<int>(h), hour))
-                return;
-            const unsigned weekday = std::chrono::weekday(day).iso_encoding();  // 1 = Monday
-            try {
-                Jobs::MoneyAdvisor::enqueue_weekly(static_cast<int>(weekday), Money::Period::detail::text_of(day));
-            } catch (const std::exception& e) {
-                spdlog::warn("money advisor schedule tick failed: {}", e.what());
-            }
-        },
-        kScheduleFirstRun);
+    register_module_schedules_(cfg);
 }
 
 void Application::register_media_sweep_schedule_() {
@@ -724,10 +613,8 @@ void Application::register_media_sweep_schedule_() {
 
 void Application::register_files_sweep_schedule_() {
     // Same shape as the media sweep: an hourly tick in the API pod queues files_sweep, the worker
-    // runs it. Files hang on medical records and travel documents, so either module starts it.
+    // runs it.
     if (!Tasks::is_initialized() || !Database::is_initialized() || !Jobs::is_initialized())
-        return;
-    if (!health_enabled() && !travel_enabled())
         return;
     spdlog::info("files sweep enabled: hourly");
     Tasks::schedule_recurring("files_sweep_schedule", std::chrono::hours(1), [] {
@@ -739,47 +626,6 @@ void Application::register_files_sweep_schedule_() {
             spdlog::warn("files sweep schedule tick failed: {}", e.what());
         }
     });
-}
-
-void Application::register_leetcode_schedule_() {
-    // LeetCode profiles: every hour a tick queues leetcode_sync, the worker pulls each profile, so a
-    // late solve lands on its own day unless it is within the last hour.
-    if (!Tasks::is_initialized() || !Database::is_initialized() || !Jobs::is_initialized())
-        return;
-    spdlog::info("leetcode sync enabled: every hour");
-    Tasks::schedule_recurring("leetcode_sync_schedule", std::chrono::hours(1), [] {
-        if (!Jobs::is_initialized())
-            return;
-        try {
-            Jobs::get().submit(LeetCode::kSyncJob, nlohmann::json::object());
-        } catch (const std::exception& e) {
-            spdlog::warn("leetcode sync tick failed: {}", e.what());
-        }
-    });
-}
-
-void Application::register_github_schedule_() {
-    // GitHub: every hour a tick queues github_sync without an owner; the worker queues one job per
-    // linked user whose last sync is older than Github::kSyncEveryHours. The first tick comes two
-    // minutes after start, so a deploy does not wait an hour.
-    if (!Tasks::is_initialized() || !Database::is_initialized() || !Jobs::is_initialized())
-        return;
-    if (!github_enabled())
-        return;
-    spdlog::info("github sync enabled: every hour, each user every {} hours", Github::kSyncEveryHours);
-    Tasks::schedule_recurring(
-        "github_sync_schedule",
-        std::chrono::hours(1),
-        [] {
-            if (!Jobs::is_initialized())
-                return;
-            try {
-                Jobs::get().submit(Github::kSyncJob, nlohmann::json::object());
-            } catch (const std::exception& e) {
-                spdlog::warn("github sync tick failed: {}", e.what());
-            }
-        },
-        std::chrono::milliseconds(std::chrono::minutes(2)));
 }
 
 void Application::register_outbox_drain_(Config::AppConfig& cfg) {

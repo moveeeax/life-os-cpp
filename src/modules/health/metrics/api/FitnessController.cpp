@@ -118,10 +118,10 @@ HttpResponsePtr busy_response() {
 // A data route works on the caller's own account: module -> permission -> a
 // user account -> the Xiaomi id of their link (empty without one). Declares
 // `owner` and `account` in the method body, hence no do/while.
-#define FITNESS_ACCOUNT_GUARD(req, callback, perm)                                                    \
+#define FITNESS_ACCOUNT_GUARD(req, callback, perm)                                                   \
     API_MODULE_PERMISSION_USER_GUARD(Core::health_enabled(), "fitness", req, callback, perm, owner); \
-    std::string account;                                                                              \
-    if (!resolve_account(owner, account, callback))                                                   \
+    std::string account;                                                                             \
+    if (!resolve_account(owner, account, callback))                                                  \
     return
 
 bool FitnessController::parse_query(const HttpRequestPtr& req,

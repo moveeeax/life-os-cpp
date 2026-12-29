@@ -2,10 +2,11 @@
 # Modules do not know each other (docs/REFACTORING.md §1, §5). Fails when
 #   * a file under src/modules/<a>/ includes a header of module <b>;
 #   * src/account, src/platform, src/http or src/api includes a module header
-#     (only src/app, the composition root, may);
+#     (only src/app may);
+#   * src/app includes anything of a module but its module.hpp, from Modules.cpp;
 #   * SQL outside a module names one of its tables (docs/module-tables.txt);
 #   * a module creates no entry there for a table of a new migration.
-# fitness, workout, food and medical are one module, health. No allowlist.
+# No allowlist.
 #
 # Usage: scripts/check-module-isolation.sh
 # Exit: 0 isolated, 1 violations.
@@ -15,13 +16,9 @@ cd "${REPO_ROOT:-$(dirname "${BASH_SOURCE[0]}")/..}"
 python3 -I - <<'PY'
 import glob, re, sys
 
-HEALTH = set()
 # Migrations up to this number created tables of modules that are gone or of
 # the base template; a later one must be listed or be one of these directories.
 BASE_TABLES_UP_TO = 90
-
-def module_of(directory):
-    return "health" if directory in HEALTH else directory
 
 owner = {}
 for line in open("docs/module-tables.txt"):
@@ -36,12 +33,17 @@ include = re.compile(r'^\s*#include\s+"modules/([a-z_0-9]+)/', re.M)
 for path in sorted(glob.glob("src/**/*.?pp", recursive=True)):
     parts = path.split("/")
     top = parts[1]
-    if top == "app" or len(parts) < 3:
+    if top == "app":
+        for found in re.findall(r'^\s*#include\s+"(modules/[^"]+)"', open(path, encoding="utf-8").read(), re.M):
+            if path != "src/app/Modules.cpp" or not re.fullmatch(r"modules/[a-z_0-9]+/module\.hpp", found):
+                errors.append(f"{path}: includes {found}; app/ knows a module through Modules.cpp only")
         continue
-    me = module_of(parts[2]) if top == "modules" else None
+    if len(parts) < 3:
+        continue
+    me = parts[2] if top == "modules" else None
     text = open(path, encoding="utf-8").read()
     for found in include.finditer(text):
-        other = module_of(found.group(1))
+        other = found.group(1)
         if other != me:
             errors.append(f"{path}: includes a header of module {other}")
     # Comments name tables freely; only code counts.

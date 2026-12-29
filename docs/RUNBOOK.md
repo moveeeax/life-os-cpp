@@ -634,6 +634,11 @@ old page gets 404 from the new API.
 - The values renamed `practice.enabled` to `freelance.enabled` (env
   `FREELANCE_ENABLED`). A private values file that still says `practice`
   leaves the module off.
+- One switch for health: `health.enabled` (env `HEALTH_ENABLED`) replaces
+  `fitness.enabled`, `workout.enabled`, `food.enabled` and `medical.enabled`
+  and their `*_ENABLED` variables. A private values file that still uses the
+  old keys leaves the whole module off. `GET /api/v1/modules` answers
+  `health` in place of the four flags.
 - `now`, `travel.documentsWarnDays` and the `ANI_VOICE_*` variables are gone.
   The Secret `life-os-ani-voice` is unused and can be deleted.
 - A private `worker.types` list needs `media_sweep` in place of
