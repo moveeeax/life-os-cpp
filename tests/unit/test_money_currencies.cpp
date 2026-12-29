@@ -5,7 +5,7 @@
 
 #include <gtest/gtest.h>
 
-#include "money/Currencies.hpp"
+#include "modules/money/domain/Currencies.hpp"
 
 using Money::Currencies::fits;
 using Money::Currencies::known;

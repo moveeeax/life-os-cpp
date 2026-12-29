@@ -6,7 +6,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "money/ParseAnswer.hpp"
+#include "modules/money/domain/ParseAnswer.hpp"
 
 namespace {
 

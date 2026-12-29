@@ -9,7 +9,7 @@
  * modules' own prompts as sections, and the model answers
  * `{"food": {"lines": [...]}, "money": {...}, "tasks": {...}, "water": {"ml": n}}`
  * with null for a kind the phrase does not hold. Each part is checked by its
- * module's own rules (food/ParseAnswer.hpp, money/ParseAnswer.hpp,
+ * module's own rules (food/ParseAnswer.hpp, modules/money/domain/ParseAnswer.hpp,
  * tasks/ParseAnswer.hpp): a part that breaks them is dropped and named in
  * `errors`, the others stay.
  *
@@ -35,8 +35,8 @@
 #include "food/Llm.hpp"
 #include "food/ParseAnswer.hpp"
 #include "llm/Chat.hpp"
-#include "money/Llm.hpp"
-#include "money/ParseAnswer.hpp"
+#include "modules/money/domain/Llm.hpp"
+#include "modules/money/domain/ParseAnswer.hpp"
 #include "tasks/Llm.hpp"
 #include "tasks/ParseAnswer.hpp"
 #include "utils/Modules.hpp"

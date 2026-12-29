@@ -13,10 +13,10 @@
 #include <nlohmann/json.hpp>
 
 #include "database/Database.hpp"
-#include "money/Merchant.hpp"
+#include "modules/money/data/CategoryRepository.hpp"
+#include "modules/money/data/Errors.hpp"
+#include "modules/money/domain/Merchant.hpp"
 #include "repositories/LikePattern.hpp"
-#include "repositories/money/CategoryRepository.hpp"
-#include "repositories/money/Errors.hpp"
 
 namespace Repositories::Money {
 

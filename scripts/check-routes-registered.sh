@@ -18,6 +18,9 @@ set -euo pipefail
 REPO="${REPO_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
 ENDPOINTS="$REPO/src/api/Endpoints.hpp"
 API_DIR="$REPO/src/api"
+# Controller headers: src/api and each module's own api/ directory.
+shopt -s nullglob
+HEADERS=("$API_DIR"/*.hpp "$REPO"/src/modules/*/api/*.hpp)
 
 [[ -f "$ENDPOINTS" ]] || {
     echo "error: $ENDPOINTS not found" >&2
@@ -42,7 +45,7 @@ while IFS= read -r line; do
         echo "MISSING from Api::get_endpoints() (Endpoints.hpp): $tuple" >&2
         missing=1
     fi
-done < <(grep -rhoE 'ADD_METHOD_TO\([^;]*\)' "$API_DIR"/*.hpp)
+done < <(grep -rhoE 'ADD_METHOD_TO\([^;]*\)' "${HEADERS[@]}")
 
 if [[ "$missing" -ne 0 ]]; then
     echo "" >&2
@@ -55,15 +58,18 @@ fi
 # compiled into a binary, and the binaries pull every controller in through
 # src/api/Api.hpp. A controller missing there compiles, passes the tests that
 # call it directly, and answers 404 in production (the tasks routes in 1.16.0).
+# Module controllers are pulled in by src/app/ModuleControllers.hpp instead.
 unlinked=""
-for header in $(grep -lE 'METHOD_LIST_BEGIN' "$API_DIR"/*.hpp); do
-    name="api/$(basename "$header")"
-    if ! grep -qF "#include \"$name\"" "$API_DIR/Api.hpp"; then
+for header in $(grep -lE 'METHOD_LIST_BEGIN' "${HEADERS[@]}"); do
+    name="${header#"$REPO/src/"}"
+    linker="$API_DIR/Api.hpp"
+    [[ "$name" == modules/* ]] && linker="$REPO/src/app/ModuleControllers.hpp"
+    if ! grep -qF "#include \"$name\"" "$linker"; then
         unlinked+="  $name"$'\n'
     fi
 done
 if [[ -n "$unlinked" ]]; then
-    echo "CONTROLLER(S) not included by src/api/Api.hpp — their routes never reach the binary:" >&2
+    echo "CONTROLLER(S) not included by src/api/Api.hpp (modules: src/app/ModuleControllers.hpp):" >&2
     printf '%s' "$unlinked" >&2
     exit 1
 fi
@@ -73,7 +79,7 @@ fi
 # paths from both the controllers and the registry.
 unversioned="$(
     {
-        grep -rhoE 'ADD_METHOD_TO\([^,]+,[[:space:]]*"[^"]+"' "$API_DIR"/*.hpp |
+        grep -rhoE 'ADD_METHOD_TO\([^,]+,[[:space:]]*"[^"]+"' "${HEADERS[@]}" |
             grep -oE '"[^"]+"$' | tr -d '"'
         grep -hoE '\{"[A-Z]+",[[:space:]]*"[^"]+"' "$ENDPOINTS" | grep -oE '"[^"]+"$' | tr -d '"'
     } | sort -u | grep -E '^/api/' | grep -vE '^/api/v[0-9]+/' || true
@@ -84,4 +90,4 @@ if [[ -n "$unversioned" ]]; then
     exit 1
 fi
 
-echo "✓ routes registered: every ADD_METHOD_TO is in Api::get_endpoints(), every controller is in Api.hpp, all /api routes versioned"
+echo "✓ routes registered: every ADD_METHOD_TO is in Api::get_endpoints(), every controller is linked, all /api routes versioned"

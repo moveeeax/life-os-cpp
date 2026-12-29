@@ -1,19 +1,19 @@
 /**
  * @file Digest.cpp
- * @brief Body for src/money/now/Digest.hpp — compiled once into app_core.
+ * @brief Body for src/modules/money/domain/now/Digest.hpp — compiled once into app_core.
  */
 
-#include "money/now/Digest.hpp"
+#include "modules/money/now/Digest.hpp"
 
 #include <nlohmann/json.hpp>
 
 #include "cache/Cache.hpp"
-#include "money/DigestCache.hpp"
-#include "money/Period.hpp"
+#include "modules/money/data/ReportBuilder.hpp"
+#include "modules/money/data/SummaryRepository.hpp"
+#include "modules/money/data/TransactionRepository.hpp"
+#include "modules/money/domain/DigestCache.hpp"
+#include "modules/money/domain/Period.hpp"
 #include "now/Today.hpp"
-#include "repositories/money/ReportBuilder.hpp"
-#include "repositories/money/SummaryRepository.hpp"
-#include "repositories/money/TransactionRepository.hpp"
 
 namespace Money {
 

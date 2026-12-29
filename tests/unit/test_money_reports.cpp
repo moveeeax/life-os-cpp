@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include "money/Reports.hpp"
+#include "modules/money/domain/Reports.hpp"
 
 using Money::Reports::Budget;
 using Money::Reports::Row;

@@ -12,7 +12,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "money/Llm.hpp"
+#include "modules/money/domain/Llm.hpp"
 #include "test_helpers.hpp"
 #include "utils/Config.hpp"
 

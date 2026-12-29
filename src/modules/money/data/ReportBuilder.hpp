@@ -17,12 +17,12 @@
 
 #include <nlohmann/json.hpp>
 
-#include "money/Period.hpp"
-#include "money/Rates.hpp"
-#include "money/Reports.hpp"
-#include "repositories/money/CategoryRepository.hpp"
-#include "repositories/money/FxRateRepository.hpp"
-#include "repositories/money/TransactionRepository.hpp"
+#include "modules/money/data/CategoryRepository.hpp"
+#include "modules/money/data/FxRateRepository.hpp"
+#include "modules/money/data/TransactionRepository.hpp"
+#include "modules/money/domain/Period.hpp"
+#include "modules/money/domain/Rates.hpp"
+#include "modules/money/domain/Reports.hpp"
 
 namespace Repositories::Money::ReportBuilder {
 

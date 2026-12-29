@@ -18,9 +18,9 @@
 #include <nlohmann/json.hpp>
 
 #include "database/Database.hpp"
-#include "money/Period.hpp"
-#include "money/Summary.hpp"
-#include "repositories/money/AccountRepository.hpp"
+#include "modules/money/data/AccountRepository.hpp"
+#include "modules/money/domain/Period.hpp"
+#include "modules/money/domain/Summary.hpp"
 
 namespace Repositories::Money {
 

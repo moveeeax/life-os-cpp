@@ -19,16 +19,16 @@
 #include <nlohmann/json.hpp>
 
 #include "InMemoryCache.hpp"
-#include "api/MoneyController.hpp"
 #include "cache/Cache.hpp"
 #include "database/Database.hpp"
 #include "domain/Role.hpp"
 #include "jobs/Jobs.hpp"
 #include "jobs/Outbox.hpp"
-#include "money/DigestCache.hpp"
-#include "money/Period.hpp"
-#include "repositories/money/FxRateRepository.hpp"
-#include "repositories/money/ParseJobRepository.hpp"
+#include "modules/money/api/MoneyController.hpp"
+#include "modules/money/data/FxRateRepository.hpp"
+#include "modules/money/data/ParseJobRepository.hpp"
+#include "modules/money/domain/DigestCache.hpp"
+#include "modules/money/domain/Period.hpp"
 #include "test_helpers.hpp"
 
 using json = nlohmann::json;

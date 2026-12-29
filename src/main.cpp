@@ -23,6 +23,7 @@
 #include <nlohmann/json.hpp>
 
 #include "api/Api.hpp"
+#include "app/ModuleControllers.hpp"
 #include "core/Core.hpp"
 #include "database/Database.hpp"
 #include "database/Migrations.hpp"

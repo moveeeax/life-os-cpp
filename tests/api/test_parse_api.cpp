@@ -17,16 +17,16 @@
 
 #include <nlohmann/json.hpp>
 
-#include "api/MoneyController.hpp"
 #include "api/ParseController.hpp"
 #include "database/Database.hpp"
 #include "jobs/Jobs.hpp"
-#include "money/jobs/ParseJob.hpp"
+#include "modules/money/api/MoneyController.hpp"
+#include "modules/money/data/AccountRepository.hpp"
+#include "modules/money/data/CategoryRepository.hpp"
+#include "modules/money/data/CurrencyRepository.hpp"
+#include "modules/money/jobs/ParseJob.hpp"
 #include "net/Http.hpp"
 #include "parse/jobs/ParseJob.hpp"
-#include "repositories/money/AccountRepository.hpp"
-#include "repositories/money/CategoryRepository.hpp"
-#include "repositories/money/CurrencyRepository.hpp"
 #include "test_helpers.hpp"
 
 using json = nlohmann::json;

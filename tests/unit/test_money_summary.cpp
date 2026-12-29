@@ -11,7 +11,7 @@
 
 #include <gtest/gtest.h>
 
-#include "money/Summary.hpp"
+#include "modules/money/domain/Summary.hpp"
 
 using Money::Summary::Quote;
 using Money::Summary::Quotes;

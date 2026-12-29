@@ -1,20 +1,20 @@
 /**
  * @file Register.cpp
- * @brief Body for src/money/jobs/Register.hpp — compiled once into app_core.
+ * @brief Body for src/modules/money/domain/jobs/Register.hpp — compiled once into app_core.
  */
 
-#include "money/jobs/Register.hpp"
+#include "modules/money/jobs/Register.hpp"
 
 #include <string>
 
 #include <nlohmann/json.hpp>
 
 #include "jobs/Dispatcher.hpp"
-#include "money/jobs/AdvisorJob.hpp"
-#include "money/jobs/ParseJob.hpp"
-#include "money/jobs/RatesJob.hpp"
-#include "repositories/money/AdvisorReportRepository.hpp"
-#include "repositories/money/ParseJobRepository.hpp"
+#include "modules/money/data/AdvisorReportRepository.hpp"
+#include "modules/money/data/ParseJobRepository.hpp"
+#include "modules/money/jobs/AdvisorJob.hpp"
+#include "modules/money/jobs/ParseJob.hpp"
+#include "modules/money/jobs/RatesJob.hpp"
 
 namespace Money {
 

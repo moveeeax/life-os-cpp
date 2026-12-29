@@ -1,6 +1,6 @@
 /**
  * @file DigestCache.hpp
- * @brief The keys of the cached money part of GET /today (money/now/Digest).
+ * @brief The keys of the cached money part of GET /today (modules/money/now/Digest).
  *
  * The digest runs about fifteen queries (the month report with its three
  * earlier periods, the day's spends, the net worth in USD), and the page

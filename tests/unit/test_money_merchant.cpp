@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include "money/Merchant.hpp"
+#include "modules/money/domain/Merchant.hpp"
 
 TEST(MoneyMerchant, KeyFoldsCaseSpacingAndPunctuation) {
     EXPECT_EQ(Money::merchant_key("Sukiya Phuket  (THB)"), "sukiya phuket thb");
