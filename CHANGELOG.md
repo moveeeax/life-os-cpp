@@ -6,6 +6,20 @@ Versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.68.1] - 2026-12-29
+
+### Changed
+- Sign-in, users, API keys, audit and billing code moved to `src/account/` (`api`, `billing`, `data`, `model`); no behaviour change.
+- Ani's agent, its MCP server, controllers and repositories moved to `src/ani/`; no behaviour change.
+- The composition root (`Core`) and job registration moved from `src/core/` to `src/app/`; no behaviour change.
+- Every feature module's sources moved to `src/modules/<name>/` (`api`, `data`, `domain`, `jobs`, `now`); no behaviour change.
+- The HTTP helpers shared by controllers (middleware, guards, validation and the rest) moved from `src/api/` to `src/http/`; no behaviour change.
+- The money module's sources moved to `src/modules/money/` (`api`, `data`, `domain`, `jobs`, `now`); no behaviour change. It is the pilot for grouping the code by module instead of by layer.
+- Infrastructure code moved to `src/platform/`, account emails to `src/account/email/`, and a module-dependency rule keeps `platform/` free of application code; no behaviour change.
+
+### Fixed
+- `scripts/new-resource.sh` and `scripts/new-job.sh` generate into `src/modules/<name>/`.
+
 ## [1.68.0] - 2026-12-28
 
 ### Added
