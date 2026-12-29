@@ -997,7 +997,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description Not a uuid */
+                /** @description Not a uuid, or not a ready item of that kind */
                 400: {
                     headers: {
                         [name: string]: unknown;

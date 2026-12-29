@@ -12686,8 +12686,7 @@
       }
      },
      "400": {
-      "description": "Not a uuid",
-      "or not a ready item of that kind": null
+      "description": "Not a uuid, or not a ready item of that kind"
      },
      "401": {
       "description": "Not signed in"
@@ -37458,7 +37457,7 @@
  "x-generated": {
   "by": "scripts/gen-openapi-json.sh",
   "source": "docs/openapi.yaml",
-  "source_bytes": 567435,
-  "source_fnv1a64": "de96b74cdc7417f7"
+  "source_bytes": 567437,
+  "source_fnv1a64": "ae64c74f45a02d29"
  }
 }

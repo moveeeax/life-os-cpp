@@ -3675,7 +3675,7 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: '#/components/schemas/Preferences' }
-        '400': { description: Not a uuid, or not a ready item of that kind }
+        '400': { description: 'Not a uuid, or not a ready item of that kind' }
         '401': { description: Not signed in }
   /api/v1/account/change-password:
     post:
