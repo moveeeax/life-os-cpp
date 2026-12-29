@@ -140,7 +140,7 @@ TEST_F(GoalsRepositoryTest, TheForeignKeysDeletesFollowAreIndexed) {
     const long n = Database::get().execute_read([](auto& txn) {
         return txn
             .exec(
-                "SELECT count(*) FROM pg_indexes WHERE schemaname = 'public' AND indexname IN "
+                "SELECT count(*) FROM pg_indexes WHERE schemaname IN ('notes', 'tasks', 'goals') AND indexname IN "
                 "('notes_task', 'idx_task_notes_task', 'idx_goal_milestones_goal')")[0][0]
             .template as<long>();
     });
