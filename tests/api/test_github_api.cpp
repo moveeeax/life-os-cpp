@@ -17,7 +17,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "core/users/model/Role.hpp"
+#include "core/shared/users/model/Role.hpp"
 #include "modules/github/api/GithubController.hpp"
 #include "modules/github/data/LinkRepository.hpp"
 #include "modules/github/data/MuteRepository.hpp"

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 // A module imports the shared kit, its own folder and src/bridges. A section of
-// the base template (auth/, account/, admin/) imports the kit and its own folder.
+// the base template (core/auth/, account/, admin/) imports the kit and its own folder.
 // The kit imports neither. pages/, routes/ and shell/ compose the app and may
 // import anything.
 const sources = import.meta.glob<string>('../**/*.{ts,tsx}', {
@@ -30,14 +30,14 @@ function violations(): string[] {
   for (const [key, text] of Object.entries(sources)) {
     const file = underSrc(key);
     const own = /^modules\/([a-z]+)\//.exec(file)?.[1];
-    const section = /^(auth|account|admin)\//.exec(file)?.[1];
+    const section = /^core\/(auth|account|admin)\//.exec(file)?.[1];
     if (!own && !section && !SHARED.test(file)) continue;
     for (const target of imports(file, text)) {
       const allowed = own
         ? SHARED.test(target) || target.startsWith(`modules/${own}/`) || /^bridges\//.test(target)
         : section
-          ? SHARED.test(target) || target.startsWith(`${section}/`)
-          : !/^(modules|bridges|auth|account|admin)\//.test(target);
+          ? SHARED.test(target) || target.startsWith(`core/${section}/`)
+          : !/^(modules|bridges|core)\//.test(target);
       if (!allowed) out.push(`${file} -> ${target}`);
     }
   }

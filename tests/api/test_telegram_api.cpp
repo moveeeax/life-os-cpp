@@ -19,8 +19,8 @@
 
 #include <nlohmann/json.hpp>
 
-#include "account/integrations/telegram/api/TelegramController.hpp"
-#include "account/integrations/telegram/data/LinkRepository.hpp"
+#include "core/account/integrations/telegram/api/TelegramController.hpp"
+#include "core/account/integrations/telegram/data/LinkRepository.hpp"
 #include "platform/database/Database.hpp"
 #include "platform/net/Http.hpp"
 #include "test_fixtures.hpp"

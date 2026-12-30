@@ -428,7 +428,7 @@ private:
 // ---------------------------------------------------------------------------
 // The global JobQueue instance (global_jobs) lives in Jobs.cpp; these
 // functions are its only doorway — mirrors Billing::'s singleton shape in
-// src/core/billing/domain/PayPalClient.cpp.
+// src/core/shared/billing/domain/PayPalClient.cpp.
 
 void initialize(long result_ttl = 86400, int max_retries = kDefaultMaxRetries);
 

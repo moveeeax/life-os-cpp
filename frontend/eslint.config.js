@@ -42,7 +42,7 @@ export default tseslint.config(
         {
           patterns: [
             {
-              group: ['@/pages/*', '@/auth/*', '@/account/*', '@/admin/*'],
+              group: ['@/pages/*', '@/core/auth/*', '@/core/account/*', '@/core/admin/*'],
               message: 'Shared code must not import from pages; move the piece to lib/.',
             },
           ],

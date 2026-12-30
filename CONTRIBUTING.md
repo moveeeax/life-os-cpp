@@ -18,7 +18,7 @@ This wires `.pre-commit-config.yaml` into a git hook. Each commit runs:
 - YAML / JSON parse validation.
 - A large-file guard (rejects blobs > 512 KiB).
 - `gitleaks` — secret-scanning over the staged diff.
-- `scripts/check-openapi-drift.sh` — only when `src/api/Endpoints.hpp` or
+- `scripts/check-openapi-drift.sh` — only when `src/app/Endpoints.hpp` or
   `docs/openapi.yaml` is touched. Verifies `(method, path)` tuples match
   on both sides; catches verb-only changes the path-only diff missed.
 - `scripts/lint-openapi.sh` (Spectral) on `docs/openapi.yaml` — best-effort,
@@ -102,7 +102,7 @@ Fragments are folded into `[Unreleased]` (and deleted) at release time by
 ## Security
 
 - Never commit secrets. `config/*.json` must use `${VAR}` placeholders.
-- `src/security/` and `src/api/Api.hpp` are listed separately in
+- `src/security/` and `src/app/Api.hpp` are listed separately in
   `CODEOWNERS` so a change there is visible as such; the reviewer is the
   same owner.
 - Report vulnerabilities privately per `SECURITY.md`.

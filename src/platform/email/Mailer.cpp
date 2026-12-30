@@ -4,7 +4,7 @@
  *        Deliberately the only thing de-inlined from Mailer.hpp: moving it
  *        here takes the platform/jobs/Jobs.hpp include out of the header, breaking
  *        the email↔jobs cycle at the header level; the jobs→email half is gone,
- *        the email handlers register themselves from core/users/emails/jobs/Register.cpp.
+ *        the email handlers register themselves from core/shared/users/emails/jobs/Register.cpp.
  */
 
 #include "platform/email/Mailer.hpp"

@@ -202,7 +202,7 @@ inline size_t read_cb(char* dest, size_t size, size_t nmemb, void* userp) {
  * Body lives in Mailer.cpp (app_core) so this header no longer includes
  * platform/jobs/Jobs.hpp — that include was the email→jobs half of the email↔jobs
  * header cycle; the jobs→email half is gone, the email handlers register
- * from core/users/emails/jobs/Register.cpp.
+ * from core/shared/users/emails/jobs/Register.cpp.
  */
 bool via_jobs();
 

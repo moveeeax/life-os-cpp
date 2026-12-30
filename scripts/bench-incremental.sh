@@ -26,8 +26,8 @@ command -v cmake >/dev/null 2>&1 || {
 
 # Hot headers: the most-edited / widest-fan-in modules (git churn + LOC).
 HOT=(
-    src/app/Core.hpp
-    src/http/Middleware.hpp
+    src/app/Runtime.hpp
+    src/platform/http/Middleware.hpp
     src/platform/jobs/Jobs.hpp
     src/platform/database/Database.hpp
     src/platform/cache/Cache.hpp

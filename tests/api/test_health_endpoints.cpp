@@ -4,7 +4,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "api/HealthController.hpp"
+#include "app/HealthController.hpp"
 #include "test_helpers.hpp"
 
 using json = nlohmann::json;

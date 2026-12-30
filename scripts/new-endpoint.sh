@@ -19,14 +19,14 @@
 #   --patch-openapi   Deprecated no-op kept for back-compat (now the default).
 #
 # What it does:
-#   1. Creates src/api/<ControllerName>.hpp (routes + declarations, the shape
-#      of modules/notes/api/NotesController.hpp) and src/api/<ControllerName>.cpp with the
+#   1. Creates src/core/admin/api/<ControllerName>.hpp (routes + declarations, the shape
+#      of modules/notes/api/NotesController.hpp) and the .cpp with the
 #      handler body.
 #      - Path placeholders ({1},{2},...) become trailing `const std::string&`
 #        params (Drogon binds one per placeholder). A single {1} gets a uuid
 #        guard. Mutating verbs (Post/Put/Delete/Patch) get API_REQUIRE_ADMIN.
-#   2. Adds `#include "api/<ControllerName>.hpp"` to src/api/Api.hpp.
-#   3. Inserts a row into get_endpoints() (src/api/Endpoints.hpp).
+#   2. Adds its #include to src/app/ModuleControllers.hpp.
+#   3. Inserts a row into get_endpoints() (src/app/Endpoints.hpp).
 #   4. Patches docs/openapi.yaml (unless --no-openapi): the operation with a
 #      response that references a schema under components/schemas (the stub's
 #      {message} shape), so the spec stays lintable and generates a type.
@@ -167,13 +167,14 @@ else
 fi
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-FILE="$ROOT/src/api/${NAME}.hpp"
-CPP_FILE="$ROOT/src/api/${NAME}.cpp"
-API_HPP="$ROOT/src/api/Api.hpp"             # controller #include lives here
-ENDPOINTS_HPP="$ROOT/src/api/Endpoints.hpp" # the route registry moved here
+FILE="$ROOT/src/core/admin/api/${NAME}.hpp"
+CPP_FILE="$ROOT/src/core/admin/api/${NAME}.cpp"
+API_HPP="$ROOT/src/app/ModuleControllers.hpp"             # controller #include lives here
+ENDPOINTS_HPP="$ROOT/src/app/Endpoints.hpp" # the route registry moved here
 
 # ── 1. Create or extend the controller pair ─────────────────────────────
 if [[ ! -f "$FILE" ]]; then
+    mkdir -p "$(dirname "$FILE")"
     cat >"$FILE" <<EOF
 /**
  * @file ${NAME}.hpp
@@ -213,7 +214,7 @@ EOF
  *        once into app_core.
  */
 
-#include "api/${NAME}.hpp"
+#include "core/admin/api/${NAME}.hpp"
 
 #include <string>
 
@@ -221,11 +222,11 @@ EOF
 
 #include <nlohmann/json.hpp>
 
-// Controllers must NOT include api/Api.hpp (it includes the controllers — that
+// Controllers must NOT include app/Api.hpp (it includes the controllers — that
 // would cycle). Pull only the small shared helpers.
-#include "http/Guards.hpp"        // API_REQUIRE_ADMIN / API_REQUIRE_PRINCIPAL
-#include "http/RequestUtils.hpp"  // parse_int / parse_page_params / is_valid_uuid
-#include "http/Validation.hpp"
+#include "platform/http/Guards.hpp"        // API_REQUIRE_ADMIN / API_REQUIRE_PRINCIPAL
+#include "platform/http/RequestUtils.hpp"  // parse_int / parse_page_params / is_valid_uuid
+#include "platform/http/Validation.hpp"
 #include "platform/utils/ErrorResponse.hpp"  // Response::ok / ErrorResponse::*
 
 namespace Api {
@@ -285,16 +286,16 @@ else
     fi
 fi
 
-# ── 2. Wire include into src/api/Api.hpp ────────────────────────────────
-if ! grep -q "#include \"api/${NAME}.hpp\"" "$API_HPP"; then
-    awk -v inc="#include \"api/${NAME}.hpp\"" '
-        /#include "api\/JobsController.hpp"/ {
-            print; print inc; printed=1; next
-        }
-        { print }
-    ' "$API_HPP" >"$API_HPP.tmp" && mv "$API_HPP.tmp" "$API_HPP"
+# ── 2. Wire include into src/app/ModuleControllers.hpp ────────────────────────────────
+if ! grep -q "#include \"core/admin/api/${NAME}.hpp\"" "$API_HPP"; then
+    printf '#include "core/admin/api/%s.hpp"\n' "$NAME" >>"$API_HPP"
     echo "==> Added #include for $NAME to $API_HPP"
 fi
+
+# The include edges of the generated pair (docs/module-deps.txt, never re-sorted).
+for edge in "app -> core/admin/api" "core/admin/api -> platform/http" "core/admin/api -> platform/utils"; do
+    grep -qxF "$edge" "$ROOT/docs/module-deps.txt" || printf '%s\n' "$edge" >>"$ROOT/docs/module-deps.txt"
+done
 
 # ── 3. Insert into get_endpoints() (now in Endpoints.hpp) ───────────────
 METHOD_UPPER="$(printf '%s' "$METHOD_RAW" | tr '[:lower:]' '[:upper:]')"
@@ -314,7 +315,7 @@ else
     if grep -qF "\"${ROUTE}\", \"${NAME}::${HANDLER}\"" "$ENDPOINTS_HPP"; then
         echo "==> Added get_endpoints() row for ${METHOD_UPPER} ${ROUTE}"
     else
-        echo "ERROR: failed to insert get_endpoints() row — add it to src/api/Endpoints.hpp by hand" >&2
+        echo "ERROR: failed to insert get_endpoints() row — add it to src/app/Endpoints.hpp by hand" >&2
         exit 1
     fi
 fi
@@ -491,9 +492,9 @@ if [[ $WITH_TEST -eq 1 ]]; then
 
 #include <nlohmann/json.hpp>
 
-// api/Api.hpp is pulled in for test builds only — it registers every
+// app/Api.hpp is pulled in for test builds only — it registers every
 // controller. Production controllers never include it (it would cycle).
-#include "api/Api.hpp"
+#include "app/Api.hpp"
 #include "test_helpers.hpp"
 ${FIXTURES_INCLUDE}
 

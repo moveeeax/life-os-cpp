@@ -1,6 +1,6 @@
 /**
  * @file test_billing_emails.cpp
- * @brief Controller tests for src/core/billing/emails/BillingEmails.hpp and its dispatch
+ * @brief Controller tests for src/core/shared/billing/emails/BillingEmails.hpp and its dispatch
  *        wiring in BillingController.hpp (capture endpoint + PayPal webhook).
  *        tests/api bucket — drives the controller directly via
  *        TestHelpers::make_request/authed_json against real Postgres/Redis.
@@ -36,14 +36,14 @@
 
 #include <nlohmann/json.hpp>
 
-#include "account/billing/api/BillingController.hpp"
-#include "core/billing/data/BillingRepository.hpp"
-#include "core/billing/domain/PayPalClient.hpp"
-#include "core/billing/domain/Wallet.hpp"
-#include "core/billing/emails/BillingEmails.hpp"
-#include "core/users/data/RoleRepository.hpp"
-#include "core/users/data/UserRepository.hpp"
-#include "core/users/model/User.hpp"
+#include "core/account/billing/api/BillingController.hpp"
+#include "core/shared/billing/data/BillingRepository.hpp"
+#include "core/shared/billing/domain/PayPalClient.hpp"
+#include "core/shared/billing/domain/Wallet.hpp"
+#include "core/shared/billing/emails/BillingEmails.hpp"
+#include "core/shared/users/data/RoleRepository.hpp"
+#include "core/shared/users/data/UserRepository.hpp"
+#include "core/shared/users/model/User.hpp"
 #include "platform/cache/Cache.hpp"
 #include "platform/database/Database.hpp"
 #include "platform/email/GenericEmail.hpp"

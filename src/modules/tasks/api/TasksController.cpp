@@ -18,12 +18,6 @@
 
 #include <nlohmann/json.hpp>
 
-#include "http/FieldChecks.hpp"
-#include "http/Guards.hpp"
-#include "http/HandlerSupport.hpp"
-#include "http/ParseJobStart.hpp"
-#include "http/RequestUtils.hpp"
-#include "http/Validation.hpp"
 #include "modules/tasks/data/Errors.hpp"
 #include "modules/tasks/data/InboxRepository.hpp"
 #include "modules/tasks/data/ParseJobRepository.hpp"
@@ -37,6 +31,12 @@
 #include "modules/tasks/jobs/ParseJob.hpp"
 #include "platform/database/JobRows.hpp"
 #include "platform/database/Zones.hpp"
+#include "platform/http/FieldChecks.hpp"
+#include "platform/http/Guards.hpp"
+#include "platform/http/HandlerSupport.hpp"
+#include "platform/http/ParseJobStart.hpp"
+#include "platform/http/RequestUtils.hpp"
+#include "platform/http/Validation.hpp"
 #include "platform/jobs/Jobs.hpp"
 #include "platform/jobs/Outbox.hpp"
 #include "platform/utils/ErrorResponse.hpp"

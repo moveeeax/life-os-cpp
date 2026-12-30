@@ -18,9 +18,9 @@
 
 #include <nlohmann/json.hpp>
 
-#include "account/library/api/LibraryController.hpp"
-#include "admin/library/api/SoundsController.hpp"
-#include "core/users/model/Role.hpp"
+#include "core/account/library/api/LibraryController.hpp"
+#include "core/admin/library/api/SoundsController.hpp"
+#include "core/shared/users/model/Role.hpp"
 #include "platform/database/Database.hpp"
 #include "platform/storage/ObjectStore.hpp"
 #include "test_helpers.hpp"

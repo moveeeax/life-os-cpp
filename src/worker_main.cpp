@@ -26,8 +26,8 @@
 
 #include <nlohmann/json.hpp>
 
-#include "app/Core.hpp"
 #include "app/JobHandlers.hpp"
+#include "app/Runtime.hpp"
 #include "platform/cache/Cache.hpp"
 #include "platform/jobs/Dispatcher.hpp"
 #include "platform/jobs/Jobs.hpp"

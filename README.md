@@ -122,7 +122,7 @@ curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/v1/admin/jobs
 API keys are per user: `POST /api/v1/account/api-keys` returns a `cpk_`
 prefixed secret once; send it in the `X-API-Key` header. A key carries the
 permissions of its owner's role, so a machine client needs a user with the
-right role and nothing else. Permission bits live in `src/core/users/model/Role.hpp`;
+right role and nothing else. Permission bits live in `src/platform/security/Permission.hpp`;
 handlers check them, not role names.
 
 ## Configuration
@@ -159,7 +159,7 @@ Fitness data belongs to the user whose Mi account it came from. Each user
 links their own Xiaomi account (table `mi_accounts`, one account per user);
 every route above works on the caller's account, an administrator included,
 and a user without a link reads empty lists. The permissions are the bits
-`kFitnessRead` (0x04) and `kFitnessSync` (0x08) in `src/core/users/model/Role.hpp` and
+`kFitnessRead` (0x04) and `kFitnessSync` (0x08) in `src/platform/security/Permission.hpp` and
 mean "own data" and "own sync". The default role `User` has both (migration
 `021_fitness_per_account.sql`); `015_fitness_roles.sql` seeds the roles
 "Fitness Reader" (0x05) and "Fitness Operator" (0x0D) for API-key users. An

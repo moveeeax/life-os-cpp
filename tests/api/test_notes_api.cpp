@@ -21,7 +21,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "core/users/model/Role.hpp"
+#include "core/shared/users/model/Role.hpp"
 #include "modules/notes/api/NotesController.hpp"
 #include "modules/tasks/api/ProjectsController.hpp"
 #include "platform/database/Database.hpp"

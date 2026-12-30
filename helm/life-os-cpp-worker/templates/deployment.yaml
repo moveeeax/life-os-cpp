@@ -156,7 +156,7 @@ spec:
             - name: DB_POOL_SIZE
               value: {{ .Values.externalDatabase.poolSize | quote }}
             # Migrations — OFF for the worker. The life-os-cpp init-container owns
-            # schema migrations; Core.hpp defaults DB_MIGRATIONS_ENABLED to true,
+            # schema migrations; Runtime.hpp defaults DB_MIGRATIONS_ENABLED to true,
             # so without this every worker pod would race the API for the
             # migration advisory lock at startup. ternary (not `default false`)
             # so an explicit `false` in values isn't flipped back to true.

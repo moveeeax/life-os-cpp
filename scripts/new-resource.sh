@@ -8,7 +8,7 @@
 #   - src/modules/<module>/api/<Entity>sController.hpp + .cpp             (routes + declarations in the header, bodies in
 #                                                         the .cpp: list/create/get/delete, with_repo_errors)
 #   - wires the #include into the module's module.cpp
-#   - adds the routes to Api::get_endpoints() in src/api/Endpoints.hpp
+#   - adds the routes to Api::get_endpoints() in src/app/Endpoints.hpp
 #   - appends a path block to docs/openapi.yaml whose responses reference a
 #     components/schemas/<Entity> schema (inserted too)
 #   - declares the include edges in docs/module-deps.txt
@@ -117,7 +117,7 @@ TEST_FILE="$ROOT/tests/integration/test_${LOWER}.cpp"
 UNIT_TEST_FILE="$ROOT/tests/unit/test_${LOWER}_domain.cpp"
 LINKER="$MODULE_DIR/module.cpp"
 MODULES_CPP="$ROOT/src/app/Modules.cpp"
-ENDPOINTS_HPP="$ROOT/src/api/Endpoints.hpp"
+ENDPOINTS_HPP="$ROOT/src/app/Endpoints.hpp"
 # The module's part of the spec; scripts/assemble-openapi.sh builds docs/openapi.yaml.
 OPENAPI="$MODULE_DIR/openapi.yaml"
 ASSEMBLED="$ROOT/docs/openapi.yaml"
@@ -381,10 +381,10 @@ cat >"$CTRL_CPP" <<EOF
 
 #include <nlohmann/json.hpp>
 
-#include "http/Guards.hpp"
-#include "http/HandlerSupport.hpp"
-#include "http/RequestUtils.hpp"
-#include "http/Validation.hpp"
+#include "platform/http/Guards.hpp"
+#include "platform/http/HandlerSupport.hpp"
+#include "platform/http/RequestUtils.hpp"
+#include "platform/http/Validation.hpp"
 #include "modules/${MODULE}/model/${ENTITY}.hpp"
 #include "modules/${MODULE}/data/${ENTITY}Repository.hpp"
 #include "platform/utils/ErrorResponse.hpp"
@@ -466,12 +466,12 @@ if [[ ! -f "$LINKER" ]]; then
     cat >"$MODULE_DIR/module.hpp" <<EOF
 /**
  * @file module.hpp
- * @brief The ${MODULE} module as the base template sees it (core/module/Module.hpp).
+ * @brief The ${MODULE} module as the base template sees it (core/shared/module/Module.hpp).
  */
 
 #pragma once
 
-#include "core/module/Module.hpp"
+#include "core/shared/module/Module.hpp"
 
 namespace Modules {
 
@@ -672,9 +672,9 @@ REPO_ROOT="$ROOT" "$ROOT/scripts/assemble-openapi.sh"
 # ── 6b. Include edges of the generated files (docs/module-deps.txt) ───────
 # Appended, never re-sorted; scripts/check-module-deps.sh verifies them.
 M="modules/${MODULE}"
-for edge in "$M/api -> $M/data" "$M/api -> $M/model" "$M/api -> http" "$M/api -> platform/utils" \
+for edge in "$M/api -> $M/data" "$M/api -> $M/model" "$M/api -> platform/http" "$M/api -> platform/utils" \
     "$M/data -> $M/model" "$M/data -> platform/database" \
-    "app -> $M" "$M -> core/module" "$M -> $M/api"; do
+    "app -> $M" "$M -> core/shared/module" "$M -> $M/api"; do
     if ! grep -qxF "$edge" "$DEPS"; then
         printf '%s\n' "$edge" >>"$DEPS"
         echo "==> docs/module-deps.txt: added '$edge'"
@@ -801,7 +801,7 @@ Done. Next steps (manual):
      ./scripts/check-test-buckets.sh just verifies the suite sits in the
      right bucket (no name clash with a unit suite).
   3. clang-format -i the generated C++ files; ./scripts/check-module-deps.sh.
-  4. Frontend: types via 'make frontend-gen-api', page under src/admin/pages/.
+  4. Frontend: types via 'make frontend-gen-api', page under src/core/admin/pages/.
   5. Verify:  ./scripts/check-openapi-drift.sh  &&  make test
 EOF
 

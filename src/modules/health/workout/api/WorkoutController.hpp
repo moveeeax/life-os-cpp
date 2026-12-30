@@ -10,7 +10,7 @@
  * (compiled once into app_core; docs/ARCHITECTURE.md §4). The route
  * macros (ADD_METHOD_TO) must stay in this header: Drogon's METHOD_LIST
  * registration is part of the class definition, and
- * scripts/check-routes-registered.sh greps the src/api headers for them.
+ * scripts/check-routes-registered.sh greps the src/app headers for them.
  */
 
 #pragma once

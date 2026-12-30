@@ -22,52 +22,32 @@ The first segment after `/api/v1/` says who is calling and why.
 | `admin` | Everything that manages other users or the system |
 | a module name | The module's own data |
 
-## 3. Source layout
+## 3. Layout
 
 ```
 src/
-  platform/          infrastructure, unchanged
-  core/              shared entities, no HTTP
-    users/           users, roles, permissions, API keys, account emails
-    billing/         wallet, payments, PayPal
-    library/         wallpapers, sounds, their sweep
-    audit/
-    module/          the module contract and registry
-  auth/              api/ openapi.yaml
-  account/           openapi.yaml
-    profile/  security/  appearance/  billing/  library/
-    integrations/    calendar/  telegram/
-  admin/             openapi.yaml
-    users/  roles/  audit/  jobs/  billing/  library/
-  system/            idempotency, files, openapi.yaml
-  api/               the route registry, health and discovery
-  modules/           unchanged
-  app/  http/
+  platform/          infrastructure; http/ is the shared HTTP layer (middleware,
+                     guards, validation)
+  core/              the base template
+    shared/          users, billing, library, audit, module
+    auth/            sign-up, sign-in, the links from the emails
+    account/         the signed-in user about themselves; integrations
+    admin/           users, roles, audit, jobs, billing, library
+    system/          idempotency, files
+  modules/           feature modules
+  app/               composition: Runtime, the route registry (Endpoints.hpp),
+                     Api.hpp, the health controller
 ```
 
-Each section keeps the module anatomy where it needs it: `api/`, `domain/`,
-`data/`, `jobs/`.
+`check-module-deps.sh` enforces the direction:
 
-### Dependencies
+- `platform/` includes nothing of `core/`, `modules/` or `app/`;
+- `core/shared/` includes itself and `platform/`;
+- the sections (`core/auth`, `account`, `admin`, `system`) include
+  `core/shared/` and `platform/`, never each other and never a module;
+- a module includes `core/shared/`, `platform/` and itself.
 
-- `auth`, `account`, `admin` and `system` may include `core`, `platform` and
-  `http`. They do not include each other.
-- `core` includes `platform` only.
-- A module may include `core`, `platform`, `http` and itself.
-- `check-module-deps.sh` fails an edge that breaks these rules. Today it checks
-  declared edges and cycles, so the direction rule is a new check with a
-  selftest case.
-
-Users and the wallet are read by both `account` and `admin`. That is why they
-are in `core`: without it one side would include the other.
-
-`src/api/` stays: the route gates read `Endpoints.hpp` there, and the health
-controller sits next to it because it includes both the registry and the
-composition root.
-
-A controller that serves two segments (`AccountController`, `AuthController`,
-the wallpaper and sound controllers) stays whole in one section until stage 2
-splits it along with its routes.
+Each section has its own `openapi.yaml`, as each module does.
 
 Tables and migrations stay where they are. This spec moves code and routes.
 
@@ -171,9 +151,10 @@ None of these is covered by the route gates, so each is checked by hand:
 
 ```
 frontend/src/
-  auth/      pages, hooks, routes.tsx
-  account/   pages, hooks, components, routes.tsx
-  admin/     pages, hooks, routes.tsx
+  core/
+    auth/    pages, routes.tsx
+    account/ pages, hooks, components, routes.tsx
+    admin/   pages, hooks, routes.tsx
   modules/   unchanged
   routes/    the manifest that composes them
 ```

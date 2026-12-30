@@ -16,7 +16,7 @@
 #   PageName      PascalCase component stem; the component is <PageName>Page.
 #   route-path    The URL path. Its first segment names the section folder:
 #                 /reading/:id -> src/pages/reading/<PageName>.tsx. auth, account
-#                 and admin use src/<segment>/pages/. When
+#                 and admin use src/core/<segment>/pages/. When
 #                 src/modules/<segment>/routes.tsx exists, the page and the
 #                 route go into that module instead.
 #
@@ -115,10 +115,10 @@ PAGE_FILE="$PAGE_DIR/${PAGE_NAME}.tsx"
 IMPORT_PATH="@/pages/${AREA}/${PAGE_NAME}"
 # A section of the base template keeps its pages and routes in its own folder.
 if [[ "$AREA" =~ ^(auth|account|admin)$ ]]; then
-    MANIFEST="$FRONTEND/src/${AREA}/routes.tsx"
-    PAGE_DIR="$FRONTEND/src/${AREA}/pages"
+    MANIFEST="$FRONTEND/src/core/${AREA}/routes.tsx"
+    PAGE_DIR="$FRONTEND/src/core/${AREA}/pages"
     PAGE_FILE="$PAGE_DIR/${PAGE_NAME}.tsx"
-    IMPORT_PATH="@/${AREA}/pages/${PAGE_NAME}"
+    IMPORT_PATH="@/core/${AREA}/pages/${PAGE_NAME}"
 fi
 # A section that is a module keeps its pages and routes in its own folder.
 if [[ -f "$FRONTEND/src/modules/${AREA}/routes.tsx" ]]; then

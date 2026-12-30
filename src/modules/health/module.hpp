@@ -1,11 +1,11 @@
 /**
  * @file module.hpp
- * @brief The health module as the base template sees it (core/module/Module.hpp).
+ * @brief The health module as the base template sees it (core/shared/module/Module.hpp).
  */
 
 #pragma once
 
-#include "core/module/Module.hpp"
+#include "core/shared/module/Module.hpp"
 
 namespace Modules {
 

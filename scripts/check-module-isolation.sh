@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Modules do not know each other (docs/REFACTORING.md §1, §5). Fails when
 #   * a file under src/modules/<a>/ includes a header of module <b>;
-#   * the base template, src/platform, src/http or src/api includes a module header
+#   * the base template, src/platform, src/platform/http or src/app includes a module header
 #     (only src/app may);
 #   * SQL names a moved table by its old name, which is only a view left for
 #     the previous release;

@@ -14,12 +14,12 @@
 
 #include <nlohmann/json.hpp>
 
-#include "http/Guards.hpp"
-#include "http/HandlerSupport.hpp"
 #include "modules/leetcode/data/ProfileRepository.hpp"
 #include "modules/leetcode/domain/Sync.hpp"
 #include "platform/cache/Cache.hpp"
 #include "platform/database/Zones.hpp"
+#include "platform/http/Guards.hpp"
+#include "platform/http/HandlerSupport.hpp"
 #include "platform/jobs/Jobs.hpp"
 #include "platform/utils/ErrorResponse.hpp"
 

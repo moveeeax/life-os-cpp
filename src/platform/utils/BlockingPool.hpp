@@ -51,7 +51,7 @@ public:
     static BlockingPool& shared();
 
     /// The pool of the API's calls to Google Calendar and the Telegram
-    /// gateway (http/Outbound.hpp): 4 threads, 32 waiting tasks, apart from
+    /// gateway (platform/http/Outbound.hpp): 4 threads, 32 waiting tasks, apart from
     /// shared() so a hung gateway does not hold the Xiaomi calls and the
     /// voice, nor they these. Never destroyed, as shared().
     static BlockingPool& outbound();

@@ -18,12 +18,12 @@
 
 #include <nlohmann/json.hpp>
 
-#include "http/FieldChecks.hpp"
-#include "http/Guards.hpp"
-#include "http/HandlerSupport.hpp"
-#include "http/RequestUtils.hpp"
-#include "http/Validation.hpp"
 #include "modules/health/metrics/data/TapeRepository.hpp"
+#include "platform/http/FieldChecks.hpp"
+#include "platform/http/Guards.hpp"
+#include "platform/http/HandlerSupport.hpp"
+#include "platform/http/RequestUtils.hpp"
+#include "platform/http/Validation.hpp"
 #include "platform/utils/ErrorResponse.hpp"
 #include "platform/utils/Modules.hpp"
 

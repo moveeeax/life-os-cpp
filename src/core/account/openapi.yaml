@@ -1,0 +1,1157 @@
+# The account section's part of docs/openapi.yaml (scripts/assemble-openapi.sh).
+components:
+  schemas:
+    Preferences:
+      type: object
+      required: [wallpaper_desktop_id, wallpaper_phone_id, sound_id]
+      properties:
+        wallpaper_desktop_id: { type: [string, 'null'], format: uuid }
+        wallpaper_phone_id: { type: [string, 'null'], format: uuid }
+        sound_id: { type: [string, 'null'], format: uuid }
+    CalendarStatus:
+      type: object
+      required: [configured, link]
+      properties:
+        configured: { type: boolean, description: The server has a Google OAuth client and a seal key }
+        link:
+          type: [object, 'null']
+          properties:
+            email: { type: string, description: The Google account linked }
+            broken: { type: boolean, description: 'Google refused the token: connect again' }
+            created_at: { type: string, format: date-time }
+    CalendarEvent:
+      type: object
+      required: [id, title, start, end, all_day, location]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        start: { type: string, description: 'RFC 3339 in UTC, or YYYY-MM-DD for an all-day event' }
+        end: { type: string }
+        all_day: { type: boolean }
+        location: { type: string }
+    CalendarSlot:
+      type: object
+      required: [start, end, minutes]
+      properties:
+        start: { type: string, format: date-time }
+        end: { type: string, format: date-time }
+        minutes: { type: integer }
+    TelegramStatus:
+      type: object
+      required: [configured, linked, elsewhere, link]
+      properties:
+        configured: { type: boolean, description: The server has a gateway token }
+        linked: { type: boolean, description: The account serves the caller }
+        elsewhere: { type: boolean, description: The account serves another user }
+        link:
+          type: [object, 'null']
+          properties:
+            me_id: { type: string, description: The account's Telegram user id }
+            username: { type: string, description: 'Its @username without the @, empty when it has none' }
+            polled_at: { type: [string, 'null'], format: date-time }
+            last_error: { type: [string, 'null'] }
+            created_at: { type: string, format: date-time }
+            review_to_self: { type: boolean, description: The weekly review also goes to Saved Messages }
+            voice_to_self: { type: boolean, description: 'The morning and evening line goes to Saved Messages as a voice message' }
+    TelegramChat:
+      type: object
+      required: [id, title, type, unread_count]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        type: { type: string, enum: [private, group, supergroup, channel, secret, other] }
+        unread_count: { type: integer }
+    TelegramMessage:
+      type: object
+      required: [id, at, outgoing, kind, text]
+      properties:
+        id: { type: string }
+        at: { type: string, format: date-time }
+        outgoing: { type: boolean, description: "The owner's own message" }
+        kind: { type: string, description: 'text, photo, voice, document and the like' }
+        text: { type: string, description: 'The text or caption; "[voice]" and such for media without words' }
+        chat: { type: string, description: The chat id (search results only) }
+    # Mirrors Domain::to_json(ApiKey) in src/core/shared/users/model/ApiKey.hpp. key_hash
+    # never leaves the database.
+    ApiKey:
+      type: object
+      required: [id, name, prefix, scope, last_used_at, revoked_at, created_at]
+      properties:
+        id:           { type: string, format: uuid }
+        name:         { type: string }
+        prefix:       { type: string, description: The first characters of the key, to tell keys apart }
+        scope:        { type: string, enum: [full, read, ani] }
+        last_used_at: { type: ['string', 'null'] }
+        revoked_at:   { type: ['string', 'null'] }
+        created_at:   { type: string }
+    ApiKeyListResponse:
+      type: object
+      required: [data, total]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/ApiKey' }
+        total: { type: integer }
+    # POST /api/v1/account/api-keys answers the key object itself (no data
+    # envelope) plus the one-time plaintext `key`.
+    ApiKeyCreated:
+      allOf:
+        - { $ref: '#/components/schemas/ApiKey' }
+        - type: object
+          required: [key]
+          properties:
+            key: { type: string, description: The plaintext key (cpk_...); shown only in this response }
+    # GET /api/v1/account/billing/packages also surfaces the current per-unit rate and
+    # the custom-amount bounds — a custom-amount input validates
+    # against these client-side, and a package's own price/credits ratio can
+    # legitimately differ from the generic rate (a bonus/discount package),
+    # so they aren't derivable from the package list alone.
+    BillingPackageListResponse:
+      type: object
+      required: [data, credits_per_unit, min_amount_cents, max_amount_cents]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/BillingPackage' }
+        credits_per_unit: { type: integer, format: int64, description: "billing.credits_per_unit — credits per 100 cents" }
+        min_amount_cents: { type: integer, format: int64, description: Minimum accepted amount_cents for a custom top-up }
+        max_amount_cents: { type: integer, format: int64, description: Maximum accepted amount_cents for a custom top-up }
+    # GET /api/v1/account/billing/wallet's ledger rows. Deliberately OMITS
+    # created_by (an admin's raw UUID on adjustment rows) — that's
+    # internal/admin-only information, not something an end user's own
+    # wallet view should ever leak. See BillingController::public_wallet_entry.
+    PublicWalletEntry:
+      type: object
+      required: [id, user_id, delta_credits, kind, reference, note, created_at]
+      properties:
+        id:            { type: string, format: uuid }
+        user_id:       { type: string, format: uuid }
+        delta_credits: { type: integer, format: int64 }
+        kind:          { type: string, enum: [topup, spend, adjustment, refund] }
+        reference:     { type: string }
+        note:          { type: string }
+        created_at:    { type: string }
+    # GET /api/v1/account/billing/wallet. Mirrors BillingController::getWallet.
+    WalletResponse:
+      type: object
+      required: [data, limit, offset]
+      properties:
+        data:
+          type: object
+          required: [balance, history]
+          properties:
+            balance: { type: integer, format: int64 }
+            history:
+              type: array
+              items: { $ref: '#/components/schemas/PublicWalletEntry' }
+        limit:  { type: integer }
+        offset: { type: integer }
+    # POST /api/v1/account/billing/topup. Mirrors BillingController::topup — the
+    # approve URL only; no credit count is ever present here.
+    TopupResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [order_id, approve_url]
+          properties:
+            order_id:    { type: string, description: PayPal order id — pass back to POST .../capture }
+            approve_url: { type: string, format: uri, description: Redirect the buyer here to approve the order on PayPal }
+    # POST /api/v1/account/billing/capture. Mirrors BillingController::capture.
+    CaptureResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [credited, balance, status]
+          properties:
+            credited: { type: boolean, description: "false on an idempotent replay, or when PayPal has not yet COMPLETED the capture" }
+            balance:  { type: integer, format: int64, description: Wallet balance AFTER this call (unchanged if not credited) }
+            status:
+              type: string
+              description: >
+                "captured" once this or an earlier call credited the wallet;
+                otherwise PayPal's own capture status verbatim (e.g.
+                "PENDING", "DECLINED") — PayPal answers 2xx for both, so this
+                is how a caller tells a settled capture from one still in
+                flight.
+            pending:
+              type: boolean
+              description: Present (true) only when PayPal's capture has not reached COMPLETED yet — the payment is left uncaptured for the webhook to resolve.
+    # POST /api/v1/billing/paypal/webhook. `handled` distinguishes "this event
+    # type applies real ledger logic" (PAYMENT.CAPTURE.COMPLETED/REFUNDED/
+    # REVERSED — see BillingController::handleCaptureRefunded's doc comment
+    # for why REVERSED shares REFUNDED's handling) from "acknowledged but
+    # deliberately not acted on" (an unrelated event type) — both answer 200
+    # either way, since PayPal retries any non-2xx for days.
+    WebhookAckResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [handled]
+          properties:
+            handled: { type: boolean, description: "true if this event type drives real crediting/refund logic (whether or not it was a no-op replay); false for an ignored/unrecognized event type" }
+paths:
+  /api/v1/account/me:
+    get:
+      summary: Get the authenticated user
+      tags: [account]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Current user
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MeResponse' }
+        '401': { description: Not authenticated }
+        '404':
+          description: The token's user no longer exists (user)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/v1/account/email:
+    post:
+      summary: Start an email-change flow (verifies password, mails a link to new address)
+      tags: [account]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [new_email, password]
+              properties:
+                new_email: { type: string, format: email }
+                password:  { type: string }
+      responses:
+        '200': { description: Confirmation email sent to the new address }
+        '401': { description: Wrong password or not authenticated }
+  /api/v1/account/password:
+    post:
+      summary: Change password while logged in (verifies old password)
+      tags: [account]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [old_password, new_password]
+              properties:
+                old_password: { type: string }
+                new_password: { type: string, minLength: 8, maxLength: 128 }
+      responses:
+        '200': { description: "Password updated. Every session of the account ends, access tokens included; the caller gets a fresh session in Set-Cookie." }
+        '401': { description: Wrong current password or not authenticated }
+  /api/v1/account/preferences:
+    get:
+      summary: The wallpaper and sound the caller picked
+      tags: [account]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: The choice; a null field means nothing is picked
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Preferences' }
+        '401': { description: Not signed in }
+    put:
+      summary: Pick a wallpaper per device and a sound
+      description: Replaces the whole choice; an absent or null field clears it.
+      tags: [account]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                wallpaper_desktop_id: { type: [string, 'null'], format: uuid }
+                wallpaper_phone_id: { type: [string, 'null'], format: uuid }
+                sound_id: { type: [string, 'null'], format: uuid }
+      responses:
+        '200':
+          description: The stored choice
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Preferences' }
+        '400': { description: 'Not a uuid, or not a ready item of that kind' }
+        '401': { description: Not signed in }
+  /api/v1/account/api-keys:
+    get:
+      summary: List your API keys (metadata only; never the secret)
+      tags: [account]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: "Array of API key metadata under data[]"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiKeyListResponse' }
+        '401': { description: Not authenticated }
+    post:
+      summary: Create an API key — the secret is returned ONCE in this response
+      description: "`scope` is `full` (the default: reads and writes the owner's data) or `read` (GET, HEAD and OPTIONS only; any other method with the key, and the GET of a Mi account link step, which completes the link, is answered 403 `key_read_only`) The key's metadata carries its `scope`; `ani` there marks a key of a removed feature, which is answered 403 `key_scope` on every path."
+      tags: [account]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                scope: { type: string, enum: [full, read], default: full }
+      responses:
+        '201':
+          description: "Key created; `key` field holds the one-time secret, `scope` its scope"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiKeyCreated' }
+        '400': { description: Validation failed (an unknown scope) }
+        '401': { description: Not authenticated }
+  /api/v1/account/api-keys/{id}:
+    delete:
+      summary: Revoke one of your API keys
+      tags: [account]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Key revoked }
+        '401': { description: Not authenticated }
+        '404': { description: No such key (or not yours) }
+  # ── Billing (user-facing wallet/PayPal top-up; require billing.enabled) ────
+  /api/v1/account/billing/packages:
+    get:
+      summary: List active top-up packages
+      description: >
+        Also returns the current per-unit rate (credits_per_unit) and the
+        custom-amount bounds (min_amount_cents/max_amount_cents) alongside
+        the package list — see BillingPackageListResponse.
+      tags: [billing]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Active packages (catalogue order) + the current rate/bounds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BillingPackageListResponse' }
+        '401': { description: Not authenticated }
+        '404': { description: Billing module disabled }
+  /api/v1/account/billing/wallet:
+    get:
+      summary: Get your own wallet balance + ledger history
+      description: >
+        Always the authenticated caller's own wallet — no user-id parameter
+        of any kind is accepted, by design (see BillingController::getWallet).
+      tags: [billing]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: limit,  in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      responses:
+        '200':
+          description: Balance + ledger page, newest first
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WalletResponse' }
+        '401': { description: Not authenticated }
+        '404': { description: Billing module disabled }
+  /api/v1/account/billing/topup:
+    post:
+      summary: Start a PayPal top-up (package or custom amount)
+      description: >
+        Provide exactly one of package_id or amount_cents. Credits are always
+        computed server-side (package.credits, or amount_cents *
+        billing.credits_per_unit / 100) — any "credits" field in the body is
+        ignored entirely. The resulting amount_cents (a custom amount, OR a
+        package's own price) is bounded by billing.min_amount_cents /
+        billing.max_amount_cents in both cases.
+      tags: [billing]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                package_id:   { type: string, format: uuid, description: "Mutually exclusive with amount_cents" }
+                amount_cents: { type: integer, format: int64, minimum: 1, description: "Mutually exclusive with package_id" }
+      responses:
+        '201':
+          description: PayPal order created — redirect the buyer to data.approve_url
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TopupResponse' }
+        '400': { description: "Neither/both of package_id+amount_cents given, the resulting amount out of [min,max] (amount_out_of_range or package_price_out_of_range), or malformed input" }
+        '401': { description: Not authenticated }
+        '404': { description: "Billing module disabled, or package_id does not name an active package" }
+        '409': { description: provider_order_id already recorded (PayPal order id collision) }
+  /api/v1/account/billing/capture:
+    post:
+      summary: Capture an approved PayPal order and credit your wallet
+      description: >
+        order_id must belong to the authenticated caller — verified via
+        PaymentRepository::find_owned before any capture is attempted, so one
+        user can never capture (and collect credits for) another user's
+        order. Idempotent: capturing an already-captured order returns
+        credited=false with the unchanged balance instead of calling PayPal
+        again. PayPal answers 2xx even for a PENDING or DECLINED capture —
+        the wallet is only ever credited when PayPal's own capture status is
+        COMPLETED; otherwise the payment is left uncaptured (for the webhook
+        to resolve later) and the response reports credited=false with the
+        real status.
+      tags: [billing]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [order_id]
+              properties:
+                order_id: { type: string, description: PayPal order id, as returned by POST .../topup }
+      responses:
+        '200':
+          description: >
+            Captured, replayed idempotently, or still pending/declined on
+            PayPal's side — see CaptureResponse.status/pending to tell them apart.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CaptureResponse' }
+        '400': { description: order_id missing or not a string }
+        '401': { description: Not authenticated }
+        '404': { description: "Billing module disabled, or no such order for this caller" }
+        '409': { description: "This payment is failed/refunded and cannot be captured (payment_not_capturable), or PayPal reports the order hasn't been approved yet (order_not_approved), or an earlier capture of the order is still pending at PayPal (capture_pending)" }
+  /api/v1/billing/paypal/webhook:
+    post:
+      summary: PayPal webhook — capture/refund notifications
+      description: >
+        PayPal-to-server only, not a browser request: public (no session) and
+        CSRF-exempt (PayPal never presents the session cookie the CSRF check
+        keys off), but every request is verified against PayPal's own
+        verify-webhook-signature API BEFORE the body is trusted, using the
+        paypal-auth-algo / paypal-cert-url / paypal-transmission-id /
+        paypal-transmission-sig / paypal-transmission-time headers PayPal
+        sends. Response codes intentionally do NOT follow the usual REST
+        mapping — PayPal retries any non-2xx delivery for days:
+          * PAYMENT.CAPTURE.COMPLETED credits the wallet (idempotent — a
+            capture already credited via POST .../capture, including one
+            that resolves a PENDING return-flow capture, is a 200 no-op).
+          * PAYMENT.CAPTURE.REFUNDED (merchant refund) and
+            PAYMENT.CAPTURE.REVERSED (PayPal claws back a capture —
+            chargeback/dispute/risk) both DEBIT the wallet via the same
+            Billing::refund_capture logic, keyed on the event's own id as
+            the idempotency marker — see BillingController::
+            handleCaptureRefunded's doc comment for why both event types
+            share one handler.
+          * Any other event type is acknowledged with 200 and NOT acted on.
+        200 is returned for every signature-valid event that was either
+        applied or safely no-op'd; a signature-valid event this handler
+        FAILED to process (a malformed body, or a refund/reversal it
+        couldn't resolve/apply) answers 5xx so PayPal retries instead of the
+        event being silently dropped.
+      tags: [billing]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: PayPal webhook event envelope (id, event_type, resource, ...) — verbatim as PayPal sends it.
+      responses:
+        '200':
+          description: Signature verified — event handled or deliberately acknowledged-not-acted-on (see WebhookAckResponse.data.handled)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WebhookAckResponse' }
+        '401': { description: "Signature verification failed (malformed body, missing paypal-* headers, or PayPal reported the signature invalid) — nothing credited/refunded" }
+        '404': { description: Billing module disabled }
+        '500': { description: "PayPal's own verify-webhook-signature API was unreachable/non-2xx, OR a signature-valid event could not be processed (malformed shape, or a refund/reversal that couldn't be resolved/applied) — retry later; nothing was silently dropped" }
+  /api/v1/account/integrations/calendar:
+    get:
+      summary: The caller's Google Calendar link
+      tags: [calendar]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: The status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/CalendarStatus' }
+        '401': { description: Not authenticated }
+    delete:
+      summary: Unlink the caller's calendar
+      description: Revokes the token at Google (best effort) and deletes it. Refused for API keys.
+      tags: [calendar]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '204': { description: Unlinked }
+        '401': { description: 'Not authenticated, or an API key (key_not_allowed)' }
+        '404': { description: Not linked (calendar_not_linked) }
+  /api/v1/account/integrations/calendar/connect:
+    post:
+      summary: Start linking Google Calendar
+      description: >-
+        The Google consent URL with a one-time state (ten minutes, bound to
+        the caller). The browser goes there; Google comes back to the
+        callback. Refused for API keys.
+      tags: [calendar]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Where to send the browser
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: object, required: [url], properties: { url: { type: string } } }
+        '401': { description: 'Not authenticated, or an API key (key_not_allowed)' }
+        '404': { description: Not set up on the server (calendar_not_configured) }
+  /api/v1/calendar/oauth/callback:
+    get:
+      summary: Google's consent comes back here
+      description: >-
+        Public: the one-time state names the user. Exchanges the code, seals
+        the refresh token, and redirects to /account?calendar=ok, denied,
+        expired or error.
+      tags: [calendar]
+      security: []
+      parameters:
+        - { name: state, in: query, schema: { type: string } }
+        - { name: code, in: query, schema: { type: string } }
+        - { name: error, in: query, schema: { type: string } }
+      responses:
+        '302': { description: To /account with the outcome }
+  /api/v1/calendar/events:
+    get:
+      summary: Events of a range of days
+      description: The primary calendar's events overlapping the local days from..to (at most 31), recurrences expanded.
+      tags: [calendar]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+        - { name: tz, in: query, description: The caller's IANA zone (UTC when not one), schema: { type: string } }
+      responses:
+        '200':
+          description: The events, by start
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/CalendarEvent' } }
+        '400': { description: 'invalid_range' }
+        '401': { description: Not authenticated }
+        '404': { description: 'Calendar not set up on the server (calendar_not_configured) or not linked (calendar_not_linked)' }
+        '409': { description: 'Google refused the token (calendar_disconnected): connect again' }
+        '502': { description: Google did not answer (calendar_unavailable) }
+    post:
+      summary: Add an event
+      description: Adds one event to the primary calendar.
+      tags: [calendar]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [start, end]
+              properties:
+                title: { type: string, minLength: 1, maxLength: 300 }
+                start: { type: string, description: RFC 3339 with an offset }
+                end: { type: string, description: 'RFC 3339, after start, a day at most' }
+                description: { type: string, maxLength: 2000 }
+                id:
+                  type: string
+                  pattern: '^[a-v0-9]{5,1024}$'
+                  description: >-
+                    The event's id, chosen by the caller (base32hex as Google takes it). An add sent again with
+                    the same id answers the event the first one made instead of adding a second.
+      responses:
+        '201':
+          description: Added (or, with an id already taken, the event the earlier add made)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/CalendarEvent' }
+        '400': { description: 'invalid_title, invalid_time, invalid_id' }
+        '401': { description: Not authenticated }
+        '404': { description: 'Calendar not set up on the server (calendar_not_configured) or not linked (calendar_not_linked)' }
+        '409': { description: 'Google refused the token (calendar_disconnected): connect again' }
+        '502': { description: 'Google did not answer, or its answer could not be read and the event may exist (calendar_unavailable)' }
+  /api/v1/calendar/events/{id}:
+    get:
+      summary: One event, with its times on the caller's clock
+      tags: [calendar]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: tz, in: query, description: The caller's IANA zone (UTC when not one), schema: { type: string } }
+      responses:
+        '200':
+          description: The event
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    allOf:
+                      - $ref: '#/components/schemas/CalendarEvent'
+                      - type: object
+                        required: [start_local, end_local]
+                        properties:
+                          start_local: { type: string, description: 'RFC 3339 with the zone''s offset at that instant; a date for an all-day event' }
+                          end_local: { type: string }
+        '401': { description: Not authenticated }
+        '404': { description: 'Not in the calendar (calendar_event_not_found), calendar not set up (calendar_not_configured) or not linked (calendar_not_linked)' }
+        '409': { description: 'Google refused the token (calendar_disconnected): connect again' }
+        '502': { description: Google did not answer (calendar_unavailable) }
+    patch:
+      summary: Move or rename an event
+      tags: [calendar]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [start, end]
+              properties:
+                title: { type: string, minLength: 1, maxLength: 300 }
+                start: { type: string, description: RFC 3339 with an offset }
+                end: { type: string, description: 'RFC 3339, after start, a day at most' }
+                description: { type: string, maxLength: 2000 }
+      responses:
+        '200':
+          description: Moved
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [moved]
+                    properties:
+                      moved: { type: boolean, enum: [true] }
+        '400': { description: invalid_time }
+        '401': { description: Not authenticated }
+        '404': { description: 'Not in the calendar (calendar_event_not_found), calendar not set up on the server (calendar_not_configured) or not linked (calendar_not_linked)' }
+        '409': { description: 'Google refused the token (calendar_disconnected): connect again' }
+        '502': { description: Google did not answer (calendar_unavailable) }
+    delete:
+      summary: Remove an event
+      tags: [calendar]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '204': { description: Removed }
+        '401': { description: Not authenticated }
+        '404': { description: 'Calendar not set up on the server (calendar_not_configured) or not linked (calendar_not_linked)' }
+        '409': { description: 'Google refused the token (calendar_disconnected): connect again' }
+        '502': { description: Google did not answer (calendar_unavailable) }
+  /api/v1/calendar/free:
+    get:
+      summary: Free slots of a day
+      description: Between 08:00 and 22:00 local and not before now, around busy events (free events and birthdays do not block).
+      tags: [calendar]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: date, in: query, required: true, schema: { type: string, format: date } }
+        - { name: min, in: query, description: 'Shortest slot in minutes, 5 to 480', schema: { type: integer, default: 30 } }
+        - { name: tz, in: query, description: The caller's IANA zone (UTC when not one), schema: { type: string } }
+      responses:
+        '200':
+          description: The slots
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/CalendarSlot' } }
+        '400': { description: invalid_date }
+        '401': { description: Not authenticated }
+        '404': { description: 'Calendar not set up on the server (calendar_not_configured) or not linked (calendar_not_linked)' }
+        '409': { description: 'Google refused the token (calendar_disconnected): connect again' }
+        '502': { description: Google did not answer (calendar_unavailable) }
+  /api/v1/account/integrations/telegram:
+    get:
+      summary: The owner's Telegram link
+      description: >-
+        Whether the server has the gateway token of the owner's Telegram
+        account and whom it serves. Admin only.
+      tags: [telegram]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: The status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/TelegramStatus' }
+        '401': { description: 'Not authenticated, or an API key (key_not_allowed)' }
+        '403': { description: Not an admin }
+    put:
+      summary: Link the owner's Telegram account to the caller
+      description: >-
+        Reads the account (its id and @username) from the gateway and links it
+        to the caller. One user at most.
+        Admin only; refused for API keys.
+      tags: [telegram]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Linked
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: object }
+        '401': { description: 'Not authenticated, or an API key (key_not_allowed)' }
+        '403': { description: Not an admin }
+        '404': { description: No gateway token on the server (telegram_not_configured) }
+        '409': { description: The account serves another user (telegram_linked_elsewhere) }
+        '502': { description: The gateway did not answer (telegram_unavailable) }
+    delete:
+      summary: Unlink the owner's Telegram account
+      description: Drops the link and the poll's cursors. Admin only; refused for API keys.
+      tags: [telegram]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '204': { description: Unlinked }
+        '401': { description: 'Not authenticated, or an API key (key_not_allowed)' }
+        '403': { description: Not an admin }
+        '404': { description: Not linked to the caller (telegram_not_linked) }
+  /api/v1/telegram/chats:
+    get:
+      summary: Recent Telegram chats
+      description: The linked user's chats, latest first, with their unread counts.
+      tags: [telegram]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+      responses:
+        '200':
+          description: The chats
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/TelegramChat' } }
+        '401': { description: 'Not authenticated, or an API key (key_not_allowed)' }
+        '404': { description: 'Telegram is not set up (telegram_not_configured), not linked to the caller or the caller is no longer an admin (telegram_not_linked), or no such chat (telegram_not_found)' }
+        '429': { description: The gateway is rate limited }
+        '502': { description: 'The gateway refused or did not answer (telegram_unavailable, telegram_<code>)' }
+  /api/v1/telegram/chats/{id}:
+    get:
+      summary: One Telegram chat
+      tags: [telegram]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: The chat
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/TelegramChat' }
+        '401': { description: 'Not authenticated, or an API key (key_not_allowed)' }
+        '404': { description: 'Telegram is not set up (telegram_not_configured), not linked to the caller or the caller is no longer an admin (telegram_not_linked), or no such chat (telegram_not_found)' }
+        '429': { description: The gateway is rate limited }
+        '502': { description: 'The gateway refused or did not answer (telegram_unavailable, telegram_<code>)' }
+  /api/v1/telegram/chats/{id}/messages:
+    get:
+      summary: Messages of a Telegram chat
+      description: >-
+        Newest first. A message in a group has no author: the gateway gives
+        only whether it is the owner's own.
+      tags: [telegram]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 30, default: 20 } }
+        - { name: before, in: query, description: Only messages older than this message id, schema: { type: string } }
+      responses:
+        '200':
+          description: The messages
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/TelegramMessage' } }
+        '400': { description: 'before is not a message id (invalid_before)' }
+        '401': { description: 'Not authenticated, or an API key (key_not_allowed)' }
+        '404': { description: 'Telegram is not set up (telegram_not_configured), not linked to the caller or the caller is no longer an admin (telegram_not_linked), or no such chat (telegram_not_found)' }
+        '429': { description: The gateway is rate limited }
+        '502': { description: 'The gateway refused or did not answer (telegram_unavailable, telegram_<code>)' }
+    post:
+      summary: Send a Telegram message
+      description: >-
+        Sends one message. key, when given, makes a retry send once
+        (Idempotency-Key).
+      tags: [telegram]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: { type: string, minLength: 1, maxLength: 4096 }
+                reply_to: { type: string, description: A message id to reply to }
+                key: { type: string, maxLength: 80 }
+      responses:
+        '200':
+          description: Sent
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: object }
+        '400': { description: 'invalid_text, invalid_reply_to, invalid_body (reply_to or key not text), or a body that is not JSON' }
+        '401': { description: 'Not authenticated, or an API key (key_not_allowed)' }
+        '404': { description: 'Telegram is not set up (telegram_not_configured), not linked to the caller or the caller is no longer an admin (telegram_not_linked), or no such chat (telegram_not_found)' }
+        '429': { description: The gateway is rate limited }
+        '502': { description: 'The gateway refused or did not answer (telegram_unavailable, telegram_<code>)' }
+  /api/v1/telegram/chats/{id}/messages/{mid}:
+    patch:
+      summary: Edit the owner's Telegram message
+      tags: [telegram]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: mid, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: { type: string, minLength: 1, maxLength: 4096 }
+      responses:
+        '200':
+          description: Edited
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: object }
+        '400': { description: invalid_text }
+        '401': { description: 'Not authenticated, or an API key (key_not_allowed)' }
+        '404': { description: 'Telegram is not set up (telegram_not_configured), not linked to the caller or the caller is no longer an admin (telegram_not_linked), or no such chat (telegram_not_found)' }
+        '429': { description: The gateway is rate limited }
+        '502': { description: 'The gateway refused or did not answer (telegram_unavailable, telegram_<code>)' }
+  /api/v1/telegram/chats/{id}/messages/{mid}/reactions:
+    post:
+      summary: Set or remove a reaction on a Telegram message
+      tags: [telegram]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: mid, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [emoji]
+              properties:
+                emoji: { type: string }
+                remove: { type: boolean, default: false }
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: object }
+        '400': { description: 'invalid_emoji, invalid_remove (not true or false)' }
+        '401': { description: 'Not authenticated, or an API key (key_not_allowed)' }
+        '404': { description: 'Telegram is not set up (telegram_not_configured), not linked to the caller or the caller is no longer an admin (telegram_not_linked), or no such chat (telegram_not_found)' }
+        '429': { description: The gateway is rate limited }
+        '502': { description: 'The gateway refused or did not answer (telegram_unavailable, telegram_<code>)' }
+  /api/v1/telegram/chats/{id}/read:
+    post:
+      summary: Mark Telegram messages read
+      tags: [telegram]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [message_ids]
+              properties:
+                message_ids: { type: array, minItems: 1, maxItems: 100, items: { type: string } }
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: object }
+        '400': { description: invalid_message_ids }
+        '401': { description: 'Not authenticated, or an API key (key_not_allowed)' }
+        '404': { description: 'Telegram is not set up (telegram_not_configured), not linked to the caller or the caller is no longer an admin (telegram_not_linked), or no such chat (telegram_not_found)' }
+        '429': { description: The gateway is rate limited }
+        '502': { description: 'The gateway refused or did not answer (telegram_unavailable, telegram_<code>)' }
+  /api/v1/telegram/waiting:
+    get:
+      summary: Private chats waiting for the owner's answer
+      description: Their newest message is incoming and older than a day; refreshed hourly by the poll; quiet chats left out.
+      tags: [telegram]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: The chats, oldest first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { type: object, properties: { chat: { type: string }, title: { type: string }, since: { type: string, format: date-time } } } }
+        '401': { description: 'Not authenticated, or an API key (key_not_allowed)' }
+        '404': { description: 'Telegram is not set up (telegram_not_configured) or not linked to the caller or the caller is no longer an admin (telegram_not_linked)' }
+  /api/v1/account/integrations/telegram/quiet:
+    get:
+      summary: Chats marked quiet
+      tags: [telegram]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: The chats
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { type: object, properties: { chat: { type: string }, title: { type: string } } } }
+        '401': { description: 'Not authenticated, or an API key (key_not_allowed)' }
+        '404': { description: 'Telegram is not set up (telegram_not_configured) or not linked to the caller or the caller is no longer an admin (telegram_not_linked)' }
+  /api/v1/account/integrations/telegram/quiet/{id}:
+    put:
+      summary: Mark a chat quiet
+      description: A quiet chat is left out of the waiting list.
+      tags: [telegram]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { type: object, properties: { title: { type: string, maxLength: 200 } } }
+      responses:
+        '204': { description: Quiet }
+        '401': { description: 'Not authenticated, or an API key (key_not_allowed)' }
+        '404': { description: 'Telegram is not set up (telegram_not_configured) or not linked to the caller or the caller is no longer an admin (telegram_not_linked)' }
+    delete:
+      summary: Remove the quiet mark from a chat
+      tags: [telegram]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '204': { description: Not quiet }
+        '401': { description: 'Not authenticated, or an API key (key_not_allowed)' }
+        '404': { description: 'Telegram is not set up (telegram_not_configured) or not linked to the caller or the caller is no longer an admin (telegram_not_linked)' }
+  /api/v1/account/integrations/telegram/settings:
+    put:
+      summary: The switches of what goes to Saved Messages
+      description: Refused for API keys. At least one switch is given.
+      tags: [telegram]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                review_to_self: { type: boolean, description: The weekly review on Sunday }
+                voice_to_self: { type: boolean, description: 'The morning (08:00) and evening (21:00) line as a voice message' }
+      responses:
+        '200':
+          description: The link
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: object }
+        '400': { description: invalid_settings }
+        '401': { description: 'Not authenticated, or an API key (key_not_allowed)' }
+        '404': { description: 'Telegram is not set up (telegram_not_configured) or not linked to the caller or the caller is no longer an admin (telegram_not_linked)' }
+  /api/v1/telegram/self:
+    post:
+      summary: Send a text to the owner's own Saved Messages
+      description: >-
+        No confirm: the message goes to the owner themselves. With week (ISO,
+        2026-W44) it is the weekly review: sent only with the switch on and
+        once per week (409 review_not_sent).
+      tags: [telegram]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: { type: string, minLength: 1, maxLength: 4096 }
+                week: { type: string, maxLength: 10 }
+      responses:
+        '200':
+          description: Sent
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: object }
+        '400': { description: invalid_text }
+        '409': { description: review_not_sent }
+        '401': { description: 'Not authenticated, or an API key (key_not_allowed)' }
+        '404': { description: 'Telegram is not set up (telegram_not_configured) or not linked to the caller or the caller is no longer an admin (telegram_not_linked)' }
+        '502': { description: The gateway refused or did not answer }
+  /api/v1/telegram/search:
+    get:
+      summary: Search Telegram messages
+      description: In all of the linked user's chats, or in one.
+      tags: [telegram]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string, minLength: 1, maxLength: 200 } }
+        - { name: chat, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 20, default: 10 } }
+      responses:
+        '200':
+          description: The messages found
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/TelegramMessage' } }
+        '400': { description: 'invalid_q, invalid_chat' }
+        '401': { description: 'Not authenticated, or an API key (key_not_allowed)' }
+        '404': { description: 'Telegram is not set up (telegram_not_configured), not linked to the caller or the caller is no longer an admin (telegram_not_linked), or no such chat (telegram_not_found)' }
+        '429': { description: The gateway is rate limited }
+        '502': { description: 'The gateway refused or did not answer (telegram_unavailable, telegram_<code>)' }
+  /api/v1/account/library/wallpapers:
+    get:
+      summary: The ready wallpapers of a device, with their public URLs
+      tags: [now]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: device, in: query, required: true, schema: { type: string, enum: [desktop, phone] } }
+      responses:
+        '200':
+          description: The ready wallpapers, oldest first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Wallpaper' } }
+        '400': { description: device is not desktop or phone }
+        '401': { description: Not authenticated }
+        '503': { description: Storage not configured (storage_not_configured) }
+  /api/v1/account/library/sounds:
+    get:
+      summary: The ready focus sounds, by title
+      tags: [now]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: The ready sounds
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Sound' } }
+        '401': { description: Not authenticated }
+        '503': { description: Storage not configured (storage_not_configured) }

@@ -22,12 +22,6 @@
 
 #include <nlohmann/json.hpp>
 
-#include "http/FieldChecks.hpp"
-#include "http/Guards.hpp"
-#include "http/HandlerSupport.hpp"
-#include "http/ParseJobStart.hpp"
-#include "http/RequestUtils.hpp"
-#include "http/Validation.hpp"
 #include "modules/health/nutrition/data/EntryRepository.hpp"
 #include "modules/health/nutrition/data/GoalsBody.hpp"
 #include "modules/health/nutrition/data/GoalsRepository.hpp"
@@ -43,6 +37,12 @@
 #include "platform/cache/Cache.hpp"
 #include "platform/database/JobRows.hpp"
 #include "platform/database/Zones.hpp"
+#include "platform/http/FieldChecks.hpp"
+#include "platform/http/Guards.hpp"
+#include "platform/http/HandlerSupport.hpp"
+#include "platform/http/ParseJobStart.hpp"
+#include "platform/http/RequestUtils.hpp"
+#include "platform/http/Validation.hpp"
 #include "platform/jobs/Jobs.hpp"
 #include "platform/jobs/Outbox.hpp"
 #include "platform/utils/ErrorResponse.hpp"

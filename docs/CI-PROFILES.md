@@ -42,7 +42,7 @@ here was learned the expensive way on self-hosted runners.
   gate rot is caught within a day even when nobody touches the gates, and
   its `swagger-sri-guard` job re-downloads the pinned swagger-ui-dist files
   from the CDN and compares them with the sha384 SRI hashes in
-  `src/http/Middleware.cpp`, which no per-PR job can do offline.
+  `src/platform/http/Middleware.cpp`, which no per-PR job can do offline.
 - **Three cache layers.** `cache-from` lists `type=gha` plus
   `ghcr.io/<repo>/builder:cache`. The gha cache is evicted aggressively
   (7 days / 10 GB); the GHCR layer survives, EXCEPT after a vcpkg baseline

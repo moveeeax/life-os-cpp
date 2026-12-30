@@ -10,7 +10,7 @@
 
 # Security-sensitive areas; point at a security team once there is one.
 src/security/                   @moveeeax
-src/api/Api.hpp                 @moveeeax
+src/app/Api.hpp                 @moveeeax
 
 # Infrastructure.
 docker/                         @moveeeax

@@ -23,10 +23,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "core/users/model/Role.hpp"
-#include "http/Guards.hpp"
-#include "http/HandlerSupport.hpp"
-#include "http/RequestUtils.hpp"
+#include "core/shared/users/model/Role.hpp"
 #include "modules/health/metrics/data/GoalsRepository.hpp"
 #include "modules/health/metrics/data/MiAccountRepository.hpp"
 #include "modules/health/metrics/data/SyncRunRepository.hpp"
@@ -39,6 +36,9 @@
 #include "modules/health/metrics/xiaomi/RegionDetect.hpp"
 #include "modules/health/metrics/xiaomi/Regions.hpp"
 #include "modules/health/metrics/xiaomi/Service.hpp"
+#include "platform/http/Guards.hpp"
+#include "platform/http/HandlerSupport.hpp"
+#include "platform/http/RequestUtils.hpp"
 #include "platform/jobs/Jobs.hpp"
 #include "platform/utils/BlockingPool.hpp"
 #include "platform/utils/Config.hpp"
