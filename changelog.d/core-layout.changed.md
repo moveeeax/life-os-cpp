@@ -1,1 +1,0 @@
-The base template is one tree, `src/core/` (`shared/`, `auth/`, `account/`, `admin/`, `system/`), and `frontend/src/core/` in the SPA. `src/http/` is now `src/platform/http/`, `src/api/` is folded into `src/app/`, and `app/Core.hpp` is `app/Runtime.hpp`. Routes and behaviour are unchanged.
