@@ -72,7 +72,7 @@ public:
     void listPayments(const HttpRequestPtr& req, std::function<void(const HttpResponsePtr&)>&& callback);
 
     // ── GET /api/v1/admin/billing/packages ──────────────────────────────────
-    // Unlike the user-facing GET /billing/packages, this returns EVERY
+    // Unlike the user-facing GET /account/billing/packages, this returns EVERY
     // package (active and inactive) so the admin catalogue view can manage
     // both — PackageRepository::list_active() is deliberately not used here.
     void listPackages(const HttpRequestPtr& req, std::function<void(const HttpResponsePtr&)>&& callback);

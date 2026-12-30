@@ -356,7 +356,7 @@ void JobQueue::fail(const std::string& id, const std::string& error) {
         // Max retries exceeded — send to dead-letter queue for inspection
         // (the blob says dead already). DLQ entries are NOT reaped by
         // result_ttl_ (operator must drain or requeue them explicitly via
-        // /api/v1/jobs/dlq/{id}/requeue).
+        // /api/v1/admin/jobs/dlq/{id}/requeue).
         redis.lpush(dlq_key(job.type), id);
         redis.sadd(kDlqAllKey, id);  // index for "list all DLQ" queries
         release_from_worker_(redis, job);

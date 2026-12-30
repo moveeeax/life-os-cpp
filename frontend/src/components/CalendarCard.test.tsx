@@ -42,7 +42,7 @@ describe('CalendarCard', () => {
     await waitFor(() =>
       expect(go).toHaveBeenCalledWith('https://accounts.google.com/o/oauth2/v2/auth?x=1'),
     );
-    expect(post).toHaveBeenCalledWith('/api/v1/calendar/connect');
+    expect(post).toHaveBeenCalledWith('/api/v1/account/integrations/calendar/connect');
   });
 
   it('shows the linked account and unlinks after a confirm', async () => {
@@ -53,7 +53,7 @@ describe('CalendarCard', () => {
     expect(await screen.findByText(/me@example\.com/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Disconnect…' }));
     fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }));
-    await waitFor(() => expect(del).toHaveBeenCalledWith('/api/v1/calendar'));
+    await waitFor(() => expect(del).toHaveBeenCalledWith('/api/v1/account/integrations/calendar'));
   });
 
   it('asks to connect again when Google refused the token', async () => {

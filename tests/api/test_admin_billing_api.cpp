@@ -531,7 +531,7 @@ TEST_F(AdminBillingApiTest, SettingsUpdateChangesComputedCredits) {
     HttpResponsePtr topup_resp;
     billing_controller.topup(TestHelpers::authed_json(user, json{{"amount_cents", 1000}}),
                              [&](const HttpResponsePtr& r) { topup_resp = r; });
-    TestHelpers::expect_2xx_matches_schema(topup_resp, "POST", "/api/v1/billing/topup");
+    TestHelpers::expect_2xx_matches_schema(topup_resp, "POST", "/api/v1/account/billing/topup");
     ASSERT_EQ(topup_resp->statusCode(), k201Created);
     auto new_payment = payments.find_by_order_id("ORDER-NEW");
     ASSERT_TRUE(new_payment.has_value());

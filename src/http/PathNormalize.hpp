@@ -11,7 +11,9 @@
 
 #pragma once
 
+#include <algorithm>
 #include <cctype>
+#include <initializer_list>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -88,9 +90,15 @@ inline std::string normalize_path_for_metrics(const std::string& path) {
     // of the token-bearing apply endpoints (the *-request / *-resend variants
     // are single segments and won't match this shape).
     const size_t token_idx = base + 2;
-    const bool account_token_route = segs.size() == base + 3 && segs[0] == "api" && segs[base] == "account" &&
-                                     (segs[base + 1] == "confirm" || segs[base + 1] == "reset-password" ||
-                                      segs[base + 1] == "change-email" || segs[base + 1] == "join-from-invite");
+    const auto token_verb = [&](std::string_view area, std::initializer_list<std::string_view> verbs) {
+        return segs.size() == base + 3 && segs[0] == "api" && segs[base] == area &&
+               std::find(verbs.begin(), verbs.end(), segs[base + 1]) != verbs.end();
+    };
+    // The account/ forms stopped answering in 3.0.0; an old page may still send
+    // them, and the token must stay out of logs.
+    const bool account_token_route =
+        token_verb("auth", {"confirm", "password-reset", "email-change", "invite"}) ||
+        token_verb("account", {"confirm", "reset-password", "change-email", "join-from-invite"});
     // The removed webhook /api[/vN]/ani/hook/<token>: outside systems may still call it,
     // and the token in the path must not reach logs.
     const bool hook_token_route =

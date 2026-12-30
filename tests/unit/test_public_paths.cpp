@@ -100,6 +100,6 @@ TEST_F(PublicPathsTest, GoogleReturnsToTheCalendarCallbackWithoutAToken) {
     // return carries a one-time state, not a bearer token.
     auto set = Utils::Strings::split_csv_set(Utils::Strings::kDefaultPublicPathsCsv);
     EXPECT_TRUE(Utils::Strings::path_is_public(set, "/api/v1/calendar/oauth/callback"));
-    EXPECT_FALSE(Utils::Strings::path_is_public(set, "/api/v1/calendar/connect"));
+    EXPECT_FALSE(Utils::Strings::path_is_public(set, "/api/v1/account/integrations/calendar/connect"));
     EXPECT_FALSE(Utils::Strings::path_is_public(set, "/api/v1/calendar/events"));
 }

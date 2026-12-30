@@ -19,16 +19,14 @@ using namespace drogon;
 class SoundsController : public HttpController<SoundsController> {
 public:
     METHOD_LIST_BEGIN
-    ADD_METHOD_TO(SoundsController::listSounds, "/api/v1/sounds", Get);
-    ADD_METHOD_TO(SoundsController::listAdmin, "/api/v1/admin/sounds", Get);
-    ADD_METHOD_TO(SoundsController::createSound, "/api/v1/admin/sounds", Post);
-    ADD_METHOD_TO(SoundsController::markReady, "/api/v1/admin/sounds/{id}/ready", Post);
-    ADD_METHOD_TO(SoundsController::deleteSound, "/api/v1/admin/sounds/{id}", Delete);
+    ADD_METHOD_TO(SoundsController::listAdmin, "/api/v1/admin/library/sounds", Get);
+    ADD_METHOD_TO(SoundsController::createSound, "/api/v1/admin/library/sounds", Post);
+    ADD_METHOD_TO(SoundsController::markReady, "/api/v1/admin/library/sounds/{id}/ready", Post);
+    ADD_METHOD_TO(SoundsController::deleteSound, "/api/v1/admin/library/sounds/{id}", Delete);
     METHOD_LIST_END
 
     using Callback = std::function<void(const HttpResponsePtr&)>;
 
-    void listSounds(const HttpRequestPtr& req, Callback&& callback);
     void listAdmin(const HttpRequestPtr& req, Callback&& callback);
     void createSound(const HttpRequestPtr& req, Callback&& callback);
     void markReady(const HttpRequestPtr& req, Callback&& callback, const std::string& id);

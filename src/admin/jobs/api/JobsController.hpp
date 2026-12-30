@@ -1,7 +1,7 @@
 /**
  * @file JobsController.hpp
  * @brief Jobs queue HTTP controller
- * @details Handles /api/v1/jobs endpoints for submitting and querying background jobs
+ * @details Handles /api/v1/admin/jobs endpoints for submitting and querying background jobs
  *
  * Declarations only — the handler bodies live in JobsController.cpp
  * (compiled once into app_core; docs/ARCHITECTURE.md §4). The route
@@ -34,13 +34,13 @@ class JobsController : public HttpController<JobsController> {
 public:
     METHOD_LIST_BEGIN
     // Fixed-path routes must be registered before parameterized routes so
-    // that /api/v1/jobs/dlq does not accidentally match /api/v1/jobs/{1}.
-    ADD_METHOD_TO(JobsController::listDlq, "/api/v1/jobs/dlq", Get);
-    ADD_METHOD_TO(JobsController::requeueDlq, "/api/v1/jobs/dlq/{1}/requeue", Post);
-    ADD_METHOD_TO(JobsController::listJobs, "/api/v1/jobs", Get);
-    ADD_METHOD_TO(JobsController::submitJob, "/api/v1/jobs", Post);
-    ADD_METHOD_TO(JobsController::getJobStatus, "/api/v1/jobs/{1}", Get);
-    ADD_METHOD_TO(JobsController::cancelJob, "/api/v1/jobs/{1}", Delete);
+    // that /api/v1/admin/jobs/dlq does not accidentally match /api/v1/admin/jobs/{1}.
+    ADD_METHOD_TO(JobsController::listDlq, "/api/v1/admin/jobs/dlq", Get);
+    ADD_METHOD_TO(JobsController::requeueDlq, "/api/v1/admin/jobs/dlq/{1}/requeue", Post);
+    ADD_METHOD_TO(JobsController::listJobs, "/api/v1/admin/jobs", Get);
+    ADD_METHOD_TO(JobsController::submitJob, "/api/v1/admin/jobs", Post);
+    ADD_METHOD_TO(JobsController::getJobStatus, "/api/v1/admin/jobs/{1}", Get);
+    ADD_METHOD_TO(JobsController::cancelJob, "/api/v1/admin/jobs/{1}", Delete);
     METHOD_LIST_END
 
     void listJobs(const HttpRequestPtr& req, std::function<void(const HttpResponsePtr&)>&& callback);
@@ -48,7 +48,7 @@ public:
     void submitJob(const HttpRequestPtr& req, std::function<void(const HttpResponsePtr&)>&& callback);
 
     /**
-     * @brief Job types an admin may enqueue by hand through POST /jobs: the
+     * @brief Job types an admin may enqueue by hand through POST /admin/jobs: the
      *        demo handlers (echo, slow, fail) and the rates refresh
      *        (money_rates). Everything else is enqueued by the app with a
      *        payload it built itself: webhook.deliver would turn the endpoint

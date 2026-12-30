@@ -89,14 +89,14 @@ using json = nlohmann::json;
 class BillingController : public HttpController<BillingController> {
 public:
     METHOD_LIST_BEGIN
-    ADD_METHOD_TO(BillingController::listPackages, "/api/v1/billing/packages", Get);
-    ADD_METHOD_TO(BillingController::getWallet, "/api/v1/billing/wallet", Get);
-    ADD_METHOD_TO(BillingController::topup, "/api/v1/billing/topup", Post);
-    ADD_METHOD_TO(BillingController::capture, "/api/v1/billing/capture", Post);
+    ADD_METHOD_TO(BillingController::listPackages, "/api/v1/account/billing/packages", Get);
+    ADD_METHOD_TO(BillingController::getWallet, "/api/v1/account/billing/wallet", Get);
+    ADD_METHOD_TO(BillingController::topup, "/api/v1/account/billing/topup", Post);
+    ADD_METHOD_TO(BillingController::capture, "/api/v1/account/billing/capture", Post);
     ADD_METHOD_TO(BillingController::paypalWebhook, "/api/v1/billing/paypal/webhook", Post);
     METHOD_LIST_END
 
-    // ── GET /api/v1/billing/packages ──────────────────────────────────────
+    // ── GET /api/v1/account/billing/packages ──────────────────────────────────────
     // Also returns the current per-unit rate and the custom-amount bounds —
     // a custom-amount input validates client-side against these, and the
     // client has no other way to learn them (they're never guessable from
@@ -104,15 +104,15 @@ public:
     // legitimately differ from the generic rate — see topup's doc comment).
     void listPackages(const HttpRequestPtr& req, std::function<void(const HttpResponsePtr&)>&& callback);
 
-    // ── GET /api/v1/billing/wallet ────────────────────────────────────────
+    // ── GET /api/v1/account/billing/wallet ────────────────────────────────────────
     // No user-id parameter of any kind is accepted — always the caller's own
     // wallet, resolved solely from the authenticated principal.
     void getWallet(const HttpRequestPtr& req, std::function<void(const HttpResponsePtr&)>&& callback);
 
-    // ── POST /api/v1/billing/topup ────────────────────────────────────────
+    // ── POST /api/v1/account/billing/topup ────────────────────────────────────────
     void topup(const HttpRequestPtr& req, std::function<void(const HttpResponsePtr&)>&& callback);
 
-    // ── POST /api/v1/billing/capture ──────────────────────────────────────
+    // ── POST /api/v1/account/billing/capture ──────────────────────────────────────
     void capture(const HttpRequestPtr& req, std::function<void(const HttpResponsePtr&)>&& callback);
 
     // ── POST /api/v1/billing/paypal/webhook ─────────────────────────────────

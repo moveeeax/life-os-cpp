@@ -26,8 +26,6 @@
 
 #include <nlohmann/json_fwd.hpp>
 
-#include "core/users/model/User.hpp"
-
 namespace Api {
 
 using namespace drogon;
@@ -36,18 +34,16 @@ using json = nlohmann::json;
 class AccountController : public HttpController<AccountController> {
 public:
     METHOD_LIST_BEGIN
-    ADD_METHOD_TO(AccountController::resendConfirm, "/api/v1/account/confirm-resend", Post);
-    ADD_METHOD_TO(AccountController::confirm, "/api/v1/account/confirm/{1}", Post);
-    ADD_METHOD_TO(AccountController::requestReset, "/api/v1/account/reset-password-request", Post);
-    ADD_METHOD_TO(AccountController::applyReset, "/api/v1/account/reset-password/{1}", Post);
-    ADD_METHOD_TO(AccountController::requestChangeEmail, "/api/v1/account/change-email-request", Post);
-    ADD_METHOD_TO(AccountController::applyChangeEmail, "/api/v1/account/change-email/{1}", Post);
-    ADD_METHOD_TO(AccountController::joinFromInvite, "/api/v1/account/join-from-invite/{1}", Post);
-    ADD_METHOD_TO(AccountController::changePassword, "/api/v1/account/change-password", Post);
+    ADD_METHOD_TO(AccountController::resendConfirm, "/api/v1/auth/confirm-resend", Post);
+    ADD_METHOD_TO(AccountController::confirm, "/api/v1/auth/confirm/{1}", Post);
+    ADD_METHOD_TO(AccountController::requestReset, "/api/v1/auth/password-reset", Post);
+    ADD_METHOD_TO(AccountController::applyReset, "/api/v1/auth/password-reset/{1}", Post);
+    ADD_METHOD_TO(AccountController::applyChangeEmail, "/api/v1/auth/email-change/{1}", Post);
+    ADD_METHOD_TO(AccountController::joinFromInvite, "/api/v1/auth/invite/{1}", Post);
     METHOD_LIST_END
 
     // ---------------------------------------------------------------------
-    // POST /api/account/confirm-resend  (auth required)
+    // POST /api/v1/auth/confirm-resend  (auth required)
     //
     // Re-send the confirmation email for the *current* user. Idempotent:
     // even an already-confirmed user can request, but we return 200 with
@@ -56,7 +52,7 @@ public:
     void resendConfirm(const HttpRequestPtr& req, std::function<void(const HttpResponsePtr&)>&& callback);
 
     // ---------------------------------------------------------------------
-    // POST /api/account/confirm/{token}
+    // POST /api/v1/auth/confirm/{token}
     //
     // Public — the link in the email points here. Verifies token against
     // Confirm purpose, marks user confirmed.
@@ -66,7 +62,7 @@ public:
                  const std::string& token);
 
     // ---------------------------------------------------------------------
-    // POST /api/account/reset-password-request
+    // POST /api/v1/auth/password-reset
     //
     // Public. Body: { email }. Always returns 200 — we never reveal
     // whether the email is registered.
@@ -74,7 +70,7 @@ public:
     void requestReset(const HttpRequestPtr& req, std::function<void(const HttpResponsePtr&)>&& callback);
 
     // ---------------------------------------------------------------------
-    // POST /api/account/reset-password/{token}
+    // POST /api/v1/auth/password-reset/{token}
     //
     // Body: { new_password }. Verifies token, sets a fresh password hash.
     // ---------------------------------------------------------------------
@@ -83,16 +79,7 @@ public:
                     const std::string& token);
 
     // ---------------------------------------------------------------------
-    // POST /api/account/change-email-request   (auth required)
-    //
-    // Body: { new_email, password }. Verifies current password, mints
-    // a token bearing the new_email, sends confirmation email to the
-    // *new* address (not the old one).
-    // ---------------------------------------------------------------------
-    void requestChangeEmail(const HttpRequestPtr& req, std::function<void(const HttpResponsePtr&)>&& callback);
-
-    // ---------------------------------------------------------------------
-    // POST /api/account/change-email/{token}
+    // POST /api/v1/auth/email-change/{token}
     //
     // Verifies token, changes email atomically. Fails 409 if the new
     // address has been registered by someone else in the meantime.
@@ -102,7 +89,7 @@ public:
                           const std::string& token);
 
     // ---------------------------------------------------------------------
-    // POST /api/account/join-from-invite/{token}
+    // POST /api/v1/auth/invite/{token}
     //
     // Public — the link in the admin invitation email points here. Verifies
     // the Invite token, sets the invitee's first password and confirms the
@@ -111,17 +98,6 @@ public:
     void joinFromInvite(const HttpRequestPtr& req,
                         std::function<void(const HttpResponsePtr&)>&& callback,
                         const std::string& token);
-
-    // ---------------------------------------------------------------------
-    // POST /api/account/change-password   (auth required)
-    //
-    // Body: { old_password, new_password }. Verifies the old password
-    // against the stored hash; updates the hash. Doesn't invalidate
-    // existing sessions — that's a deliberate trade-off.
-    // If you need session-rotation, mint a fresh refresh
-    // pair after the change.
-    // ---------------------------------------------------------------------
-    void changePassword(const HttpRequestPtr& req, std::function<void(const HttpResponsePtr&)>&& callback);
 
 private:
     static const std::string& secret();
@@ -134,20 +110,6 @@ private:
      */
     static std::optional<json> parse_new_password_body(const HttpRequestPtr& req,
                                                        std::function<void(const HttpResponsePtr&)>& callback);
-
-    /**
-     * @brief Load the user behind @p subject and verify @p password against its
-     *        stored hash — the shared preamble of requestChangeEmail and
-     *        changePassword. On a missing user/hash responds 401
-     *        invalid_credentials (no message); on a failed verify responds 401
-     *        invalid_credentials with @p wrong_password_message (the two
-     *        callers word it differently). Returns nullopt after responding.
-     */
-    static std::optional<Domain::User> verify_password_or_401(
-        const std::string& subject,
-        const std::string& password,
-        const std::string& wrong_password_message,
-        const std::function<void(const HttpResponsePtr&)>& callback);
 
     /**
      * @brief Atomically consume a one-shot token: returns true the FIRST time

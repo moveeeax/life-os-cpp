@@ -1,6 +1,6 @@
 /**
  * @file SoundsController.cpp
- * @brief The /api/v1/sounds and /api/v1/admin/sounds handlers
+ * @brief The /api/v1/account/library/sounds and /api/v1/admin/library/sounds handlers
  *        (docs/superpowers/specs/2026-10-13-focus-mode-design.md).
  */
 
@@ -17,6 +17,7 @@
 #include <nlohmann/json.hpp>
 
 #include "core/library/data/SoundRepository.hpp"
+#include "core/library/domain/PublicRow.hpp"
 #include "http/Guards.hpp"
 #include "http/HandlerSupport.hpp"
 #include "http/MediaSupport.hpp"
@@ -52,29 +53,7 @@ std::string extension_of(const std::string& content_type) {
     return "m4a";
 }
 
-json public_row(const Storage::ObjectStore& store, const json& row) {
-    return json{{"id", row["id"]},
-                {"title", row["title"]},
-                {"url", store.public_url(row["object_key"].get<std::string>())},
-                {"duration_seconds", row["duration_seconds"]}};
-}
-
 }  // namespace
-
-void SoundsController::listSounds(const HttpRequestPtr& req, Callback&& callback) {
-    Storage::ObjectStore* store = Media::store_or_answer(callback, "sound");
-    if (store == nullptr) {
-        return;
-    }
-    API_REQUIRE_OWNER(req, callback, owner);
-    with_repo_errors(callback, "sounds.list", [&] {
-        json out = json::array();
-        for (const auto& row : SoundRepository().list_ready()) {
-            out.push_back(public_row(*store, row));
-        }
-        callback(Response::list(out));
-    });
-}
 
 void SoundsController::listAdmin(const HttpRequestPtr& req, Callback&& callback) {
     Storage::ObjectStore* store = Media::store_or_answer(callback, "sound");
@@ -168,7 +147,7 @@ void SoundsController::markReady(const HttpRequestPtr& req, Callback&& callback,
                                              "the file is not in the bucket at the declared size; upload it again"));
             return;
         }
-        callback(Response::ok(json{{"data", public_row(*store, repo.mark_ready(id))}}));
+        callback(Response::ok(json{{"data", Library::sound_row(*store, repo.mark_ready(id))}}));
     });
 }
 

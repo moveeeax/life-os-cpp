@@ -1,6 +1,6 @@
 /**
  * @file AuthController.hpp
- * @brief Auth endpoints: register, login, logout, refresh, me.
+ * @brief Auth endpoints: register, login, logout, refresh; and the module switches.
  *
  * Behaviour:
  *   - Returns JSON, not HTML. The frontend handles redirects.
@@ -28,7 +28,6 @@
 
 #include <nlohmann/json_fwd.hpp>
 
-#include "core/users/model/User.hpp"
 #include "platform/security/Auth.hpp"
 
 namespace Api {
@@ -44,7 +43,6 @@ public:
     ADD_METHOD_TO(AuthController::login, "/api/v1/auth/login", Post);
     ADD_METHOD_TO(AuthController::logout, "/api/v1/auth/logout", Post);
     ADD_METHOD_TO(AuthController::refresh, "/api/v1/auth/refresh", Post);
-    ADD_METHOD_TO(AuthController::me, "/api/v1/auth/me", Get);
     ADD_METHOD_TO(AuthController::modules, "/api/v1/modules", Get);
     METHOD_LIST_END
 
@@ -64,8 +62,8 @@ public:
     // Auth-public probe: {"data": {"open": bool}}. The sign-in page asks it
     // to decide whether to show the sign-up link. With
     // auth.registration_open = false, POST /register answers 403
-    // registration_closed; admin invites (POST /admin/invite, then
-    // /account/join-from-invite/{token}) keep working.
+    // registration_closed; admin invites (POST /admin/invites, then
+    // /auth/invite/{token}) keep working.
     // ---------------------------------------------------------------------
     void registration(const HttpRequestPtr& req, std::function<void(const HttpResponsePtr&)>&& callback);
 
@@ -99,15 +97,6 @@ public:
     void refresh(const HttpRequestPtr& req, std::function<void(const HttpResponsePtr&)>&& callback);
 
     // ---------------------------------------------------------------------
-    // GET /api/auth/me
-    //
-    // Returns the authenticated user. Requires a valid access token (the
-    // global auth middleware already gates the path). 401 if missing /
-    // expired; 404 if the user row vanished mid-session.
-    // ---------------------------------------------------------------------
-    void me(const HttpRequestPtr& req, std::function<void(const HttpResponsePtr&)>&& callback);
-
-    // ---------------------------------------------------------------------
     // GET /api/v1/modules
     //
     // The module switches the routes obey, in one answer:
@@ -117,24 +106,7 @@ public:
     // ---------------------------------------------------------------------
     void modules(const HttpRequestPtr& req, std::function<void(const HttpResponsePtr&)>&& callback);
 
-    struct Session {
-        std::string access;
-        std::string refresh;
-    };
-
-    /**
-     * @brief Mint access + refresh JWTs, write refresh JTI to Redis.
-     *        Returns nullopt if Redis write fails — refresh would be
-     *        unverifiable, so we'd rather refuse the login than mint a
-     *        permanently-invalid session. Public for AccountController's
-     *        password change, which re-issues the caller's own session after
-     *        revoking all of them.
-     */
-    static std::optional<Session> mint_session(const Domain::User& user);
-
 private:
-    static std::string make_jti();
-
     /// auth.registration_open / REGISTRATION_OPEN, read per request (default true).
     static bool registration_open();
 

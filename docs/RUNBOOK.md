@@ -29,7 +29,7 @@ it's down or wedged.
 >5% of responses are 5xx.
 
 1. Find the failing route: Grafana `http_requests_total{status=~"5.."}` by
-   `path`. The path is normalized (`/api/v1/jobs/:id`), tokens redacted.
+   `path`. The path is normalized (`/api/v1/admin/jobs/:id`), tokens redacted.
 2. Pull a failing trace (`tid=` in the log). `make tail-trace TID=<id>` greps
    the app log for that trace id, so it shows the access-log line and what
    the handler logged, not the spans. The `db.*` child spans with the SQL
@@ -66,10 +66,10 @@ Read replica >60s behind. Stale reads are being served.
 Jobs exhausted their retries and landed in the DLQ.
 
 1. Inspect: admin UI **/admin/jobs → DLQ tab**, or
-   `GET /api/v1/jobs/dlq` (admin token). Each row has the last `error` and a
+   `GET /api/v1/admin/jobs/dlq` (admin token). Each row has the last `error` and a
    `trace_id` → open the worker trace.
 2. Transient cause now fixed (e.g. SMTP was down)? Requeue:
-   `POST /api/v1/jobs/dlq/{id}/requeue` or the UI button.
+   `POST /api/v1/admin/jobs/dlq/{id}/requeue` or the UI button.
 3. Code bug? Fix the handler, redeploy the worker, then requeue.
 4. Account emails specifically: check `WORKER_TYPES` includes `account_email`
    and the worker has `JWT_SECRET` + `MAIL_*` (a missing secret DLQ's every
@@ -143,7 +143,7 @@ to the six without mail and webhooks.
 | `fitness_sync` | `POST /api/v1/health/metrics/sync`, and the `fitness_sync_schedule` timer in the worker every `MI_FITNESS_SYNC_SCHEDULE_HOURS` for every linked account | `{run_id, owner_id, from, to, data_types}` | The run row in `sync_runs` is created before the submit. No link, module off or no `MI_FITNESS_TOKEN_KEY` finish the run as `failed` without a retry; a cloud or database error propagates and the queue retries. A duplicate runs the same range again (upserts per day). 180 s per data type (`MI_FITNESS_SYNC_TYPE_TIMEOUT`) |
 | `food_parse` | `POST /api/v1/health/nutrition/parse` | `{job_id, owner_id, max_attempts}` | Row in `food_parse_jobs`. Module off, no `FOOD_LLM_*`, a provider refusal (401/403) or an answer outside the schema close the row as `failed` with no retry; 429, 5xx and timeouts throw and the queue retries up to the row's attempts. A redelivery of a row that is `running` is deferred until the row turns stale (`JobRows::kStaleRunning`, 10 min); a `done` or `failed` row is left alone. DLQ closes the row with `queue_gave_up` |
 | `money_parse` | `POST /api/v1/money/parse`, `POST /api/v1/money/parse/receipt` | `{job_id, owner_id, max_attempts}` | As `food_parse`, row in `money_parse_jobs`. The request carries the user's accounts, categories and remembered merchants. A text job created with `apply` posts its lines in the transaction that closes the row (`money/jobs/ParseApply.hpp`): the claim fences that close, so a redelivery or a late worker cannot post them twice; when the apply fails the row is still `done`, with `applied: {error: apply_failed}` and the lines left for the accept route |
-| `money_rates` | The `money_rates_schedule` timer every `MONEY_RATES_SCHEDULE_HOURS`, `POST /api/v1/money/rates/refresh` (today, or one job per missing day of a backfill), and `POST /api/v1/jobs` by an admin (one of the four hand-submittable types) | `{date?}`: `latest` or `YYYY-MM-DD` | Idempotent: a day already stored is written again with the same numbers. A source outage throws and the queue retries; a day the source never published finishes as `no_snapshot` |
+| `money_rates` | The `money_rates_schedule` timer every `MONEY_RATES_SCHEDULE_HOURS`, `POST /api/v1/money/rates/refresh` (today, or one job per missing day of a backfill), and `POST /api/v1/admin/jobs` by an admin (one of the four hand-submittable types) | `{date?}`: `latest` or `YYYY-MM-DD` | Idempotent: a day already stored is written again with the same numbers. A source outage throws and the queue retries; a day the source never published finishes as `no_snapshot` |
 | `money_advisor` | `POST /api/v1/money/advisor/run`, and the `money_advisor_schedule` timer at `MONEY_ADVISOR_HOUR_UTC` on each user's weekday | `{report_id, owner_id, max_attempts}` | As `money_parse`, row in `money_advisor_reports`. A period without posted rows gets a one-line review and no provider call. A submit the queue refuses marks the row `queue_unavailable` |
 | `tasks_parse` | `POST /api/v1/tasks/parse` | `{job_id, owner_id, max_attempts}` | As `money_parse`, row in `task_parse_jobs`; falls back to the money provider when `TASKS_LLM_*` is not set. With `apply` the lines become open tasks in the closing transaction, as `money_parse` does |
 | `media_sweep` | The `media_sweep_schedule` timer in the worker, hourly | `{}` | Deletes wallpaper and sound rows still `pending` an hour after their create (an upload the browser never finished, or a delete whose store call failed), objects first. A row the store would not clear stays for the next tick. Skipped without `S3_*` on the worker |
@@ -159,7 +159,7 @@ after the commit. A `queued` row nobody picked for ten minutes reads as
 `failed` with `queue_lost`; a late delivery still claims and runs it.
 
 The three demo types `echo`, `slow` and `fail` are registered for tests
-and `POST /api/v1/jobs`; they carry no data.
+and `POST /api/v1/admin/jobs`; they carry no data.
 
 ---
 

@@ -138,7 +138,9 @@ inline std::vector<std::string> canonical_segments(std::string_view path) {
  * @brief Whether an API key may authenticate a request to @p path. Keys are
  *        for machine clients reading and writing the owner's data; they may
  *        not manage the account (password, email, the keys themselves under
- *        /api/v1/account/api-keys) or reach the admin surface. A leaked key
+ *        /api/v1/account/api-keys) or reach the admin surface. Two reads under
+ *        /account are open to them: GET me (clients check the key with it) and
+ *        GET integrations/calendar (is the calendar linked). A leaked key
  *        must not be able to mint more keys or take over the account.
  *        The middleware answers 401 key_not_allowed on a refused path. The
  *        path is canonicalized first (detail::canonical_segments), so case,
@@ -147,7 +149,7 @@ inline std::vector<std::string> canonical_segments(std::string_view path) {
  *        refuse a key principal themselves (API_REFUSE_API_KEY), and the
  *        admin guards see a key's permissions without the admin bit.
  */
-inline bool path_allows_key(std::string_view path) {
+inline bool path_allows_key(drogon::HttpMethod method, std::string_view path) {
     const auto segs = detail::canonical_segments(path);
     std::size_t idx = 0;
     if (idx < segs.size() && segs[idx] == "api")
@@ -158,6 +160,11 @@ inline bool path_allows_key(std::string_view path) {
     if (idx >= segs.size())
         return true;
     const std::string& area = segs[idx];
+    if (area == "account" && method == drogon::Get) {
+        const std::vector<std::string> rest(segs.begin() + static_cast<std::ptrdiff_t>(idx) + 1, segs.end());
+        if (rest == std::vector<std::string>{"me"} || rest == std::vector<std::string>{"integrations", "calendar"})
+            return true;
+    }
     return area != "account" && area != "admin" && !area.starts_with("api-keys");
 }
 

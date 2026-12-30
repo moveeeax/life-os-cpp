@@ -416,7 +416,7 @@ void register_auth() {
         if (Security::ApiKeys::request_has_key(req)) {
             // Checked before the lookup: the account and admin surface is
             // session-only, whatever the key.
-            if (!Security::ApiKeys::path_allows_key(req->path()))
+            if (!Security::ApiKeys::path_allows_key(req->method(), req->path()))
                 return unauthorized("key_not_allowed");
             if (auto refused = over_failure_budget())
                 return refused;
@@ -675,7 +675,7 @@ void register_tracing_pre() {
                 if (auto remote = Observability::Trace::to_remote_span_context(*parsed))
                     opts.parent = *remote;
             }
-            // Normalized operation name ("GET /api/v1/jobs/:id"): raw paths would
+            // Normalized operation name ("GET /api/v1/admin/jobs/:id"): raw paths would
             // mint a new Jaeger operation per UUID and leak account tokens.
             auto span = tracer->StartSpan(
                 std::string(req->getMethodString()) + " " + route,

@@ -219,7 +219,7 @@ break_registry_ghost_route() {
     python3 - "$1/src/api/Endpoints.hpp" <<'PY'
 import sys
 path = sys.argv[1]
-anchor = '{"GET", "/api/v1/jobs", "List jobs"},'
+anchor = '{"GET", "/api/v1/admin/jobs", "List jobs"},'
 with open(path, encoding="utf-8") as fh:
     text = fh.read()
 n = text.count(anchor)
@@ -243,9 +243,9 @@ import re, sys
 path = sys.argv[1]
 with open(path, encoding="utf-8") as fh:
     text = fh.read()
-text, n = re.subn(r"(?m)^(  /api/v1/jobs:\n)    get:", r"\1    put:", text)
+text, n = re.subn(r"(?m)^(  /api/v1/admin/jobs:\n)    get:", r"\1    put:", text)
 if n != 1:
-    sys.exit("break_spec_method_flip: flipped %d get: operations under /api/v1/jobs "
+    sys.exit("break_spec_method_flip: flipped %d get: operations under /api/v1/admin/jobs "
              "in %s — expected exactly 1" % (n, path))
 with open(path, "w", encoding="utf-8") as fh:
     fh.write(text)
@@ -308,7 +308,7 @@ break_unversioned_registry_row() {
     python3 - "$1/src/api/Endpoints.hpp" <<'PY'
 import sys
 path = sys.argv[1]
-anchor = '{"GET", "/api/v1/jobs", "List jobs"},'
+anchor = '{"GET", "/api/v1/admin/jobs", "List jobs"},'
 with open(path, encoding="utf-8") as fh:
     text = fh.read()
 n = text.count(anchor)
@@ -690,7 +690,7 @@ with open(path, "a", encoding="utf-8") as fh:
 PY
 }
 
-# 14c. The spec loses a whole path: every client of GET/POST /api/v1/jobs
+# 14c. The spec loses a whole path: every client of GET/POST /api/v1/admin/jobs
 #      breaks. The additive-only rule (docs/ARCHITECTURE.md §7) as a gate.
 break_openapi_removed_path() {
     python3 - "$1/docs/openapi.yaml" <<'PY'
@@ -700,7 +700,7 @@ with open(path, encoding="utf-8") as fh:
     lines = fh.read().split("\n")
 out, removed, skipping = [], 0, False
 for line in lines:
-    if line == "  /api/v1/jobs:":
+    if line == "  /api/v1/admin/jobs:":
         skipping, removed = True, removed + 1
         continue
     if skipping and line.startswith("  ") and not line.startswith("   ") and line.strip():
@@ -708,7 +708,7 @@ for line in lines:
     if not skipping:
         out.append(line)
 if removed != 1:
-    sys.exit("break_openapi_removed_path: removed %d '/api/v1/jobs:' path block(s) in %s — expected exactly 1"
+    sys.exit("break_openapi_removed_path: removed %d '/api/v1/admin/jobs:' path block(s) in %s — expected exactly 1"
              % (removed, path))
 with open(path, "w", encoding="utf-8") as fh:
     fh.write("\n".join(out))
@@ -866,9 +866,9 @@ run_case registry-ghost-route check-openapi-drift.sh break_registry_ghost_route 
 run_case spec-method-flip check-openapi-drift.sh break_spec_method_flip \
     "src/api/Endpoints.hpp docs/openapi.yaml" \
     'missing from openapi.yaml' \
-    'get /api/v1/jobs' \
+    'get /api/v1/admin/jobs' \
     'not registered in Api::get_endpoints()' \
-    'put /api/v1/jobs'
+    'put /api/v1/admin/jobs'
 
 # check-openapi-breaking.sh diffs the copy against a baseline FILE here (the
 # copies are not git trees): the untouched spec, so the control compares the
@@ -879,13 +879,13 @@ if command -v oasdiff >/dev/null 2>&1; then
         "docs/openapi.yaml" \
         'BREAKING change(s) in docs/openapi.yaml' \
         'api-path-removed-without-deprecation' \
-        'GET /api/v1/jobs' \
+        'GET /api/v1/admin/jobs' \
         'additive-only'
     run_case openapi-breaking-optional-field check-openapi-breaking.sh break_openapi_optional_field \
         "docs/openapi.yaml" \
         'BREAKING change(s) in docs/openapi.yaml' \
         'response-property-became-optional' \
-        'GET /api/v1/jobs'
+        'GET /api/v1/admin/jobs'
     unset OPENAPI_BASE_SPEC
 else
     skip_case openapi-breaking-removed-path 'oasdiff is not installed (version + sha256 in the Install oasdiff step of the openapi-drift CI job)'

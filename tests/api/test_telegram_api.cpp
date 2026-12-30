@@ -175,7 +175,7 @@ TEST_F(TelegramApi, AnotherAdminCannotTakeOrDropTheLink) {
     const auto status =
         call(admin(kBoris), Get, json::object(), [&](auto req, auto cb) { c.status(req, std::move(cb)); });
     ASSERT_EQ(status->statusCode(), k200OK) << std::string(status->body());
-    TestHelpers::expect_2xx_matches_schema(status, Get, "/api/v1/telegram");
+    TestHelpers::expect_2xx_matches_schema(status, Get, "/api/v1/account/integrations/telegram");
     EXPECT_EQ(body_of(status)["data"]["linked"], false);
     EXPECT_EQ(body_of(status)["data"]["elsewhere"], true);
     EXPECT_TRUE(body_of(status)["data"]["link"].is_null()) << "Anna's link details are not shown to Boris";

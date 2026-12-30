@@ -12,7 +12,7 @@ the results table at the end, which you fill in for your own hardware with
 
 | Metric | How |
 |---|---|
-| Latency p50 / p99 / p99.9 | `make bench` (wrk) against `/healthz` (no DB) and `/api/v1/jobs` (DB path) |
+| Latency p50 / p99 / p99.9 | `make bench` (wrk) against `/healthz` (no DB) and `/api/v1/admin/jobs` (DB path) |
 | Throughput (req/s) | same wrk run |
 | Runtime image size | `docker build --target runtime` then `docker images` (the slim runtime stage, **not** the builder/test image) |
 | Idle / under-load RSS | `docker stats` locally, or `kubectl top pod` on a cluster |
@@ -36,11 +36,11 @@ app under a set of config presets in `config/bench/`:
 
 ```bash
 make up                          # bring up app + Postgres + Redis
-make bench                       # one preset (P=baseline) against E=/api/v1/jobs
+make bench                       # one preset (P=baseline) against E=/api/v1/admin/jobs
 make bench-all E=/healthz        # every preset against one endpoint
 # or drive the script directly with wrk args:
 ./scripts/bench.sh baseline /healthz
-./scripts/bench.sh all /api/v1/jobs -c100 -d10s
+./scripts/bench.sh all /api/v1/admin/jobs -c100 -d10s
 ```
 
 Environment overrides: `WRK_THREADS`, `WRK_CONNS`, `WRK_DURATION`, `APP_URL`.
@@ -48,7 +48,7 @@ Environment overrides: `WRK_THREADS`, `WRK_CONNS`, `WRK_DURATION`, `APP_URL`.
 ## Continuous benchmarks
 
 A nightly workflow (`.github/workflows/bench-nightly.yml`) runs the `baseline`
-preset on master — wrk against `/healthz` and `/api/v1/jobs` — plus three
+preset on master — wrk against `/healthz` and `/api/v1/admin/jobs` — plus three
 low-noise footprint metrics (runtime image size, cold start to `/ready`, idle
 RSS), and appends every point to a public trend:
 
@@ -77,7 +77,7 @@ Hardware: _CPU / cores / RAM_ — commit: _short SHA_
 | Preset | Endpoint | req/s | p50 | p99 | p99.9 |
 |---|---|---|---|---|---|
 | baseline | /healthz | | | | |
-| baseline | /api/v1/jobs | | | | |
+| baseline | /api/v1/admin/jobs | | | | |
 | max | /healthz | | | | |
 
 Footprint: runtime image _MB_ · idle RSS _MB_ · under-load RSS _MB_ · cold start _ms_

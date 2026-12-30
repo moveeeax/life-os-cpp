@@ -23,7 +23,7 @@ const PENDING_ICON = <Clock className="h-5 w-5 text-amber-500" />;
  * PayPal Orders v2 docs; `PayerID` is also appended but unused here.
  *
  * Capture is documented as idempotent (docs/openapi.yaml's
- * POST /billing/capture: "capturing an already-captured order returns
+ * POST /account/billing/capture: "capturing an already-captured order returns
  * credited=false with the unchanged balance instead of calling PayPal
  * again"), so firing it once on mount is safe.
  *
@@ -38,7 +38,7 @@ export function BillingReturnPage() {
   const token = params.get('token');
 
   const capture = useApiMutation((orderId: string) =>
-    api.postJson('/api/v1/billing/capture', { body: { order_id: orderId } }),
+    api.postJson('/api/v1/account/billing/capture', { body: { order_id: orderId } }),
   );
 
   const fired = useRef(false);

@@ -1,6 +1,6 @@
 /**
  * @file WallpapersController.cpp
- * @brief The /api/v1/wallpapers and /api/v1/admin/wallpapers handlers
+ * @brief The /api/v1/account/library/wallpapers and /api/v1/admin/library/wallpapers handlers
  *        (docs/superpowers/specs/2026-10-12-now-shell-design.md §1).
  */
 
@@ -17,6 +17,7 @@
 #include <nlohmann/json.hpp>
 
 #include "core/library/data/WallpaperRepository.hpp"
+#include "core/library/domain/PublicRow.hpp"
 #include "http/Guards.hpp"
 #include "http/HandlerSupport.hpp"
 #include "http/MediaSupport.hpp"
@@ -76,38 +77,7 @@ std::optional<int> opt_side(const json& body, const char* field) {
     return std::nullopt;
 }
 
-/// The public shape of a ready row: where the browser reads it.
-json public_row(const Storage::ObjectStore& store, const json& row) {
-    return json{{"id", row["id"]},
-                {"kind", row["kind"]},
-                {"url", store.public_url(row["object_key"].get<std::string>())},
-                {"poster_url",
-                 row["poster_key"].is_string() ? json(store.public_url(row["poster_key"].get<std::string>())) : json()},
-                {"width", row["width"]},
-                {"height", row["height"]}};
-}
-
 }  // namespace
-
-void WallpapersController::listWallpapers(const HttpRequestPtr& req, Callback&& callback) {
-    Storage::ObjectStore* store = Media::store_or_answer(callback, "wallpaper");
-    if (store == nullptr) {
-        return;
-    }
-    API_REQUIRE_OWNER(req, callback, owner);
-    const std::string device = req->getParameter("device");
-    if (device != "desktop" && device != "phone") {
-        callback(ErrorResponse::bad_request("invalid_query", "device must be desktop or phone"));
-        return;
-    }
-    with_repo_errors(callback, "wallpapers.list", [&] {
-        json out = json::array();
-        for (const auto& row : WallpaperRepository().list_ready(device)) {
-            out.push_back(public_row(*store, row));
-        }
-        callback(Response::list(out));
-    });
-}
 
 void WallpapersController::listAdmin(const HttpRequestPtr& req, Callback&& callback) {
     Storage::ObjectStore* store = Media::store_or_answer(callback, "wallpaper");
@@ -118,7 +88,7 @@ void WallpapersController::listAdmin(const HttpRequestPtr& req, Callback&& callb
     with_repo_errors(callback, "wallpapers.listAdmin", [&] {
         json out = json::array();
         for (auto row : WallpaperRepository().list_all()) {
-            const json pub = public_row(*store, row);
+            const json pub = Library::wallpaper_row(*store, row);
             row["url"] = pub["url"];
             row["poster_url"] = pub["poster_url"];
             out.push_back(row);
@@ -233,7 +203,7 @@ void WallpapersController::markReady(const HttpRequestPtr& req, Callback&& callb
                                              what + " is not in the bucket at the declared size; upload it again"));
             return;
         }
-        callback(Response::ok(json{{"data", public_row(*store, repo.mark_ready(id))}}));
+        callback(Response::ok(json{{"data", Library::wallpaper_row(*store, repo.mark_ready(id))}}));
     });
 }
 

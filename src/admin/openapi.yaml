@@ -1,16 +1,6 @@
 # The admin section's part of docs/openapi.yaml (scripts/assemble-openapi.sh).
 components:
   schemas:
-    Wallpaper:
-      type: object
-      required: [id, kind, url, poster_url, width, height]
-      properties:
-        id: { type: string, format: uuid }
-        kind: { type: string, enum: [video, image] }
-        url: { type: string, description: Public URL of the file (bucket or CDN) }
-        poster_url: { type: [string, 'null'], description: JPEG frame of a video; null for an image }
-        width: { type: [integer, 'null'] }
-        height: { type: [integer, 'null'] }
     AdminWallpaper:
       type: object
       required: [id, kind, device, object_key, poster_key, content_type, bytes, poster_bytes, width, height, status, created_by, created_at, url, poster_url]
@@ -50,14 +40,6 @@ components:
           type: object
           description: Headers the PUT must carry exactly as given
           additionalProperties: { type: string }
-    Sound:
-      type: object
-      required: [id, title, url, duration_seconds]
-      properties:
-        id: { type: string, format: uuid }
-        title: { type: string }
-        url: { type: string, description: Public URL of the file (bucket or CDN) }
-        duration_seconds: { type: [integer, 'null'] }
     AdminSound:
       type: object
       required: [id, title, object_key, content_type, bytes, duration_seconds, status, created_by, created_at, url]
@@ -80,7 +62,6 @@ components:
         content_type: { type: string, enum: [audio/mpeg, audio/mp4, audio/x-m4a, audio/aac, audio/ogg] }
         bytes: { type: integer, format: int64, minimum: 1, maximum: 31457280 }
         duration_seconds: { type: integer, minimum: 1, maximum: 86400 }
-
     # Mirrors Jobs::Job::to_json() in src/platform/jobs/Job.hpp.
     Job:
       type: object
@@ -101,7 +82,6 @@ components:
         max_retries: { type: integer }
         created_at:  { type: integer, format: int64, description: Epoch seconds }
         updated_at:  { type: integer, format: int64, description: Epoch seconds }
-
     UserListResponse:
       type: object
       required: [data, total, limit, offset]
@@ -112,7 +92,6 @@ components:
         total:  { type: integer }
         limit:  { type: integer }
         offset: { type: integer }
-
     JobListResponse:
       type: object
       required: [data, total, limit, offset]
@@ -123,7 +102,6 @@ components:
         total:  { type: integer }
         limit:  { type: integer }
         offset: { type: integer }
-
     DlqListResponse:
       type: object
       required: [data, count, depth]
@@ -133,7 +111,6 @@ components:
           items: { $ref: '#/components/schemas/Job' }
         count: { type: integer, description: Number of jobs returned (after type filter + limit) }
         depth: { type: integer, description: Total DLQ depth (unfiltered) }
-
     AuditEntry:
       type: object
       required: [id, action, target_type, details, created_at]
@@ -145,7 +122,6 @@ components:
         target_id:   { type: string, nullable: true, description: Affected entity id (uuid or int as text) }
         details:     { type: object, additionalProperties: true, description: Action-specific context }
         created_at:  { type: string, format: date-time }
-
     AuditListResponse:
       type: object
       required: [data, total, limit, offset]
@@ -156,7 +132,6 @@ components:
         total:  { type: integer }
         limit:  { type: integer }
         offset: { type: integer }
-
     JobCreate:
       type: object
       required: [type]
@@ -164,7 +139,6 @@ components:
         type:        { type: string, minLength: 1 }
         payload:     { type: object, additionalProperties: true }
         max_retries: { type: integer, minimum: 0, maximum: 20 }
-
     # GET/PATCH /api/admin/users/{id}, POST /api/admin/users.
     # Mirrors AdminController::getUser/updateUser/createUser —
     # Response::ok/created({{"data", user}}).
@@ -173,7 +147,6 @@ components:
       required: [data]
       properties:
         data: { $ref: '#/components/schemas/User' }
-
     # POST /api/admin/invite. Mirrors AdminController::inviteUser —
     # Response::created({{"data", user}, {"message", "Invitation sent"}}).
     InviteResponse:
@@ -182,7 +155,6 @@ components:
       properties:
         data:    { $ref: '#/components/schemas/User' }
         message: { type: string }
-
     # GET /api/admin/roles. Mirrors AdminController::listRoles —
     # Response::list({{"data", [...roles]}}).
     RolesResponse:
@@ -192,7 +164,6 @@ components:
         data:
           type: array
           items: { $ref: '#/components/schemas/Role' }
-
     # POST/PATCH /api/admin/roles[/{id}]. Mirrors AdminController::createRole/
     # updateRole — Response::ok({{"data", role}}).
     RoleDetailResponse:
@@ -200,7 +171,6 @@ components:
       required: [data]
       properties:
         data: { $ref: '#/components/schemas/Role' }
-
     # GET/POST/PATCH /api/v1/admin/billing/packages[/{id}]. Same shape as the
     # user-facing BillingPackage — the admin view just isn't filtered to
     # active=true.
@@ -209,7 +179,6 @@ components:
       required: [data]
       properties:
         data: { $ref: '#/components/schemas/BillingPackage' }
-
     AdminPackageListResponse:
       type: object
       required: [data]
@@ -217,7 +186,6 @@ components:
         data:
           type: array
           items: { $ref: '#/components/schemas/BillingPackage' }
-
     # GET /api/v1/admin/billing/payments. Mirrors Domain::to_json(Payment).
     AdminPaymentListResponse:
       type: object
@@ -229,7 +197,6 @@ components:
         total:  { type: integer }
         limit:  { type: integer }
         offset: { type: integer }
-
     Payment:
       type: object
       required:
@@ -259,7 +226,6 @@ components:
         failure_reason:       { type: ['string', 'null'] }
         created_at:           { type: string }
         updated_at:           { type: string }
-
     # GET/PUT /api/v1/admin/billing/settings. Mirrors Domain::to_json(BillingSettings).
     BillingSettings:
       type: object
@@ -269,13 +235,11 @@ components:
         min_amount_cents: { type: integer, format: int64 }
         max_amount_cents: { type: integer, format: int64 }
         updated_at:       { type: string }
-
     BillingSettingsResponse:
       type: object
       required: [data]
       properties:
         data: { $ref: '#/components/schemas/BillingSettings' }
-
     # POST /api/v1/admin/billing/users/{id}/adjust. Mirrors
     # AdminBillingController::adjustWallet — deliberately does NOT echo the
     # ledger row's full shape (no reference/kind/note round-trip needed by a
@@ -290,7 +254,6 @@ components:
           properties:
             balance:  { type: integer, format: int64, description: Wallet balance AFTER this adjustment }
             credited: { type: boolean, description: "false only if this exact adjustment somehow no-op'd (not expected in normal use — adjust() has no idempotency key)" }
-
     # GET /api/v1/admin/billing/metrics. Mirrors AdminBillingController::metrics
     # / BillingMetricsRepository::get. All money in integer cents, all credits
     # integers — no floating point except conversion.rate.
@@ -427,7 +390,7 @@ paths:
         '400': { description: Validation failed }
         '403': { description: Not an admin }
         '409': { description: Email already registered }
-  /api/v1/admin/invite:
+  /api/v1/admin/invites:
     post:
       summary: Invite a user via email (admin)
       tags: [admin]
@@ -584,7 +547,6 @@ paths:
         '403': { description: Not an admin }
         '404': { description: Role not found }
         '409': { description: Role is referenced by users — reassign first }
-
   /api/v1/admin/audit:
     get:
       summary: List the audit trail (admin)
@@ -606,8 +568,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/AuditListResponse' }
         '403': { description: Missing the audit-read permission }
-
-  /api/v1/jobs:
+  /api/v1/admin/jobs:
     get:
       summary: List jobs (admin; newest first, offset-paginated)
       tags: [jobs]
@@ -642,8 +603,7 @@ paths:
       responses:
         '201': { description: Submitted }
         '400': { description: Validation failed }
-
-  /api/v1/jobs/{id}:
+  /api/v1/admin/jobs/{id}:
     parameters:
       - name: id
         in: path
@@ -663,8 +623,7 @@ paths:
       responses:
         '200': { description: Cancelled }
         '404': { description: Not found or already finished }
-
-  /api/v1/jobs/dlq:
+  /api/v1/admin/jobs/dlq:
     get:
       summary: List dead-letter queue jobs
       tags: [jobs]
@@ -678,8 +637,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/DlqListResponse' }
-
-  /api/v1/jobs/dlq/{id}/requeue:
+  /api/v1/admin/jobs/dlq/{id}/requeue:
     parameters:
       - name: id
         in: path
@@ -692,7 +650,6 @@ paths:
       responses:
         '200': { description: Requeued }
         '404': { description: Not found or not in DLQ }
-
   # ── Billing admin API (require billing.enabled + full admin) ──────────────
   /api/v1/admin/billing/payments:
     get:
@@ -896,27 +853,7 @@ paths:
         '400': { description: "period is not one of day, week, month" }
         '403': { description: Not an admin }
         '404': { description: Billing module disabled }
-  /api/v1/wallpapers:
-    get:
-      summary: The ready wallpapers of a device, with their public URLs
-      tags: [now]
-      security: [{ BearerAuth: [] }]
-      parameters:
-        - { name: device, in: query, required: true, schema: { type: string, enum: [desktop, phone] } }
-      responses:
-        '200':
-          description: The ready wallpapers, oldest first
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [data]
-                properties:
-                  data: { type: array, items: { $ref: '#/components/schemas/Wallpaper' } }
-        '400': { description: device is not desktop or phone }
-        '401': { description: Not authenticated }
-        '503': { description: Storage not configured (storage_not_configured) }
-  /api/v1/admin/wallpapers:
+  /api/v1/admin/library/wallpapers:
     get:
       summary: Every wallpaper, pending ones included, newest first (admin)
       tags: [admin, now]
@@ -964,7 +901,7 @@ paths:
         '400': { description: Validation failed }
         '403': { description: Not an admin }
         '503': { description: Storage not configured (storage_not_configured) }
-  /api/v1/admin/wallpapers/{id}/ready:
+  /api/v1/admin/library/wallpapers/{id}/ready:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
     post:
@@ -986,7 +923,7 @@ paths:
         '404': { description: No such wallpaper }
         '409': { description: An object is missing or has another size (upload_incomplete) }
         '503': { description: 'Storage not configured or not answering (storage_not_configured, storage_error)' }
-  /api/v1/admin/wallpapers/{id}:
+  /api/v1/admin/library/wallpapers/{id}:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
     delete:
@@ -999,24 +936,7 @@ paths:
         '403': { description: Not an admin }
         '404': { description: No such wallpaper }
         '503': { description: 'Storage not configured or not answering (storage_not_configured, storage_error)' }
-  /api/v1/sounds:
-    get:
-      summary: The ready focus sounds, by title
-      tags: [now]
-      security: [{ BearerAuth: [] }]
-      responses:
-        '200':
-          description: The ready sounds
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [data]
-                properties:
-                  data: { type: array, items: { $ref: '#/components/schemas/Sound' } }
-        '401': { description: Not authenticated }
-        '503': { description: Storage not configured (storage_not_configured) }
-  /api/v1/admin/sounds:
+  /api/v1/admin/library/sounds:
     get:
       summary: Every focus sound, pending ones included, newest first (admin)
       tags: [admin, now]
@@ -1060,7 +980,7 @@ paths:
         '400': { description: Validation failed }
         '403': { description: Not an admin }
         '503': { description: Storage not configured (storage_not_configured) }
-  /api/v1/admin/sounds/{id}/ready:
+  /api/v1/admin/library/sounds/{id}/ready:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
     post:
@@ -1082,7 +1002,7 @@ paths:
         '404': { description: No such sound }
         '409': { description: 'The file is missing or has another size (upload_incomplete)' }
         '503': { description: 'Storage not configured or not answering (storage_not_configured, storage_error)' }
-  /api/v1/admin/sounds/{id}:
+  /api/v1/admin/library/sounds/{id}:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
     delete:

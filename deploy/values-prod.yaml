@@ -186,7 +186,7 @@ freelance:
 github:
   enabled: true
 
-# Invite-only: self sign-up is closed, admins invite people (POST /api/v1/admin/invite).
+# Invite-only: self sign-up is closed, admins invite people (POST /api/v1/admin/invites).
 registration:
   open: false
 

@@ -26,6 +26,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include "account/profile/api/ProfileController.hpp"
 #include "auth/api/AuthController.hpp"
 #include "core/users/data/UserRepository.hpp"
 #include "platform/database/Database.hpp"
@@ -215,7 +216,7 @@ TEST_F(AuthFlowTest, meReturnsUserForValidPrincipal) {
     req->attributes()->insert(Security::Auth::kPrincipalAttr, principal);
 
     HttpResponsePtr resp;
-    controller.me(req, [&](const HttpResponsePtr& r) { resp = r; });
+    Api::ProfileController().me(req, [&](const HttpResponsePtr& r) { resp = r; });
     ASSERT_NE(resp, nullptr);
     EXPECT_EQ(resp->statusCode(), k200OK);
     auto body = json::parse(std::string(resp->body()));
@@ -263,7 +264,7 @@ TEST_F(AuthFlowTest, meRefuses401WhenNoPrincipal) {
     auto req = HttpRequest::newHttpRequest();
     req->setMethod(Get);
     HttpResponsePtr resp;
-    controller.me(req, [&](const HttpResponsePtr& r) { resp = r; });
+    Api::ProfileController().me(req, [&](const HttpResponsePtr& r) { resp = r; });
     ASSERT_NE(resp, nullptr);
     EXPECT_EQ(resp->statusCode(), k401Unauthorized);
 }

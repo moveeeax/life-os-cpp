@@ -18,14 +18,14 @@ using Security::ApiKeys::path_allows_key;
 using Security::ApiKeys::read_key_allows;
 
 TEST(ApiKeyScope, RefusesAccountAdminAndKeyManagement) {
-    EXPECT_FALSE(path_allows_key("/api/v1/account/api-keys"));
-    EXPECT_FALSE(path_allows_key("/api/v1/account/api-keys/123"));
-    EXPECT_FALSE(path_allows_key("/api/v1/account/change-password"));
-    EXPECT_FALSE(path_allows_key("/api/v1/account"));
-    EXPECT_FALSE(path_allows_key("/api/v1/admin/users"));
-    EXPECT_FALSE(path_allows_key("/api/v1/admin"));
-    EXPECT_FALSE(path_allows_key("/api/v1/api-keys"));
-    EXPECT_FALSE(path_allows_key("/api/v1/api-keys/abc"));
+    EXPECT_FALSE(path_allows_key(drogon::Get, "/api/v1/account/api-keys"));
+    EXPECT_FALSE(path_allows_key(drogon::Get, "/api/v1/account/api-keys/123"));
+    EXPECT_FALSE(path_allows_key(drogon::Get, "/api/v1/account/password"));
+    EXPECT_FALSE(path_allows_key(drogon::Get, "/api/v1/account"));
+    EXPECT_FALSE(path_allows_key(drogon::Get, "/api/v1/admin/users"));
+    EXPECT_FALSE(path_allows_key(drogon::Get, "/api/v1/admin"));
+    EXPECT_FALSE(path_allows_key(drogon::Get, "/api/v1/api-keys"));
+    EXPECT_FALSE(path_allows_key(drogon::Get, "/api/v1/api-keys/abc"));
 }
 
 TEST(ApiKeyScope, RefusesOtherSpellingsOfTheSamePaths) {
@@ -37,14 +37,14 @@ TEST(ApiKeyScope, RefusesOtherSpellingsOfTheSamePaths) {
                           "/api//v1//account/api-keys",
                           "/api/v1/./admin/users",
                           "/api/v1/x/../admin/users",
-                          "/api/v1/tasks/../../v1/account/change-password",
+                          "/api/v1/tasks/../../v1/account/password",
                           "/api/v1/%61dmin/users",
                           "/api/v1/account%2Fapi-keys",
                           "/api/v1\\admin\\users",
                           "/api/v1/ACCOUNT/API-KEYS",
                           "/api/v1/admin/",
                           "/../api/v1/admin"}) {
-        EXPECT_FALSE(path_allows_key(p)) << p;
+        EXPECT_FALSE(path_allows_key(drogon::Get, p)) << p;
     }
 }
 
@@ -56,14 +56,25 @@ TEST(ApiKeyScope, CanonicalSegments) {
     EXPECT_TRUE(canonical_segments("/../..").empty());
 }
 
+TEST(ApiKeyScope, TwoReadsUnderAccountAreOpen) {
+    EXPECT_TRUE(path_allows_key(drogon::Get, "/api/v1/account/me"));
+    EXPECT_TRUE(path_allows_key(drogon::Get, "/api/v1/account/integrations/calendar"));
+    EXPECT_FALSE(path_allows_key(drogon::Post, "/api/v1/account/me"));
+    EXPECT_FALSE(path_allows_key(drogon::Delete, "/api/v1/account/integrations/calendar"));
+    EXPECT_FALSE(path_allows_key(drogon::Post, "/api/v1/account/integrations/calendar/connect"));
+    EXPECT_FALSE(path_allows_key(drogon::Get, "/api/v1/account/integrations/telegram"));
+    EXPECT_FALSE(path_allows_key(drogon::Get, "/api/v1/account/me/anything"));
+    EXPECT_FALSE(path_allows_key(drogon::Get, "/api/v1/account/billing/wallet"));
+    EXPECT_FALSE(path_allows_key(drogon::Get, "/api/v1/account/library/sounds"));
+}
+
 TEST(ApiKeyScope, AllowsTheDataRoutes) {
-    EXPECT_TRUE(path_allows_key("/api/v1/tasks"));
-    EXPECT_TRUE(path_allows_key("/api/v1/money/transactions"));
-    EXPECT_TRUE(path_allows_key("/api/v1/auth/me"));
+    EXPECT_TRUE(path_allows_key(drogon::Get, "/api/v1/tasks"));
+    EXPECT_TRUE(path_allows_key(drogon::Get, "/api/v1/money/transactions"));
     // A prefix match is by whole segment: "/api/v1/accounts" is not under
     // "/api/v1/account".
-    EXPECT_TRUE(path_allows_key("/api/v1/accounts"));
-    EXPECT_TRUE(path_allows_key("/api/v1/administrivia"));
+    EXPECT_TRUE(path_allows_key(drogon::Get, "/api/v1/accounts"));
+    EXPECT_TRUE(path_allows_key(drogon::Get, "/api/v1/administrivia"));
 }
 
 TEST(ApiKeyScope, ReadKeyMethods) {

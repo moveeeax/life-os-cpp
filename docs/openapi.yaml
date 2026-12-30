@@ -5,7 +5,7 @@ info:
     The REST API of Life OS, a C++20 service on Drogon with Postgres and
     Redis. Four families of routes: the probes and infrastructure (`/healthz`,
     `/ready`, `/health`, `/metrics`, the background-job queue and its DLQ under
-    `/api/v1/jobs`); accounts and administration (`/api/v1/auth`,
+    `/api/v1/admin/jobs`); accounts and administration (`/api/v1/auth`,
     `/api/v1/account`, `/api/v1/admin`, API keys, the audit log); billing
     (PayPal top-ups into a credit wallet, `/api/v1/billing` and
     `/api/v1/admin/billing`); and the life modules, each behind its own
@@ -73,6 +73,31 @@ components:
         pattern: '^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$'
 
   schemas:
+    # GET /api/auth/me, POST /api/auth/login, POST /api/auth/refresh.
+    # Mirrors AuthController::me/login/refresh — Response::ok({{"user", user}}).
+    MeResponse:
+      type: object
+      required: [user]
+      properties:
+        user: { $ref: '#/components/schemas/User' }
+    Wallpaper:
+      type: object
+      required: [id, kind, url, poster_url, width, height]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [video, image] }
+        url: { type: string, description: Public URL of the file (bucket or CDN) }
+        poster_url: { type: [string, 'null'], description: JPEG frame of a video; null for an image }
+        width: { type: [integer, 'null'] }
+        height: { type: [integer, 'null'] }
+    Sound:
+      type: object
+      required: [id, title, url, duration_seconds]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        url: { type: string, description: Public URL of the file (bucket or CDN) }
+        duration_seconds: { type: [integer, 'null'] }
     TaskArea:
       type: string
       enum: [finance, health, travel, growth, relationships, projects]
@@ -164,7 +189,6 @@ components:
         status: { type: integer, description: "HTTP status code, duplicated into the body" }
         message: { type: string }
         code: { type: string }
-
     # Mirrors Domain::to_json(Role) in src/core/users/model/Role.hpp.
     Role:
       type: object
@@ -174,7 +198,6 @@ components:
         name:        { type: string }
         permissions: { type: integer, description: Bitmask — Domain::Permission::k* }
         is_default:  { type: boolean }
-
     # Mirrors Domain::to_json(User) in src/core/users/model/User.hpp.
     # `role` is only present when the row was loaded with its role joined.
     User:
@@ -191,13 +214,11 @@ components:
         role:       { $ref: '#/components/schemas/Role' }
         created_at: { type: string }
         updated_at: { type: string }
-
     # Generic "{message: ...}" envelope: logout, delete user/role, etc.
     MessageResponse:
       type: object
       properties:
         message: { type: string }
-
     # Mirrors Domain::to_json(Package) in src/core/billing/model/Billing.hpp.
     BillingPackage:
       type: object
@@ -211,10 +232,9 @@ components:
         sort:         { type: integer }
         created_at:   { type: string }
         updated_at:   { type: string }
-
     # Mirrors Domain::to_json(WalletEntry) in src/core/billing/model/Billing.hpp — the
     # full internal/admin shape, INCLUDING created_by. Not used by the
-    # user-facing GET /api/v1/billing/wallet response — see PublicWalletEntry.
+    # user-facing GET /api/v1/account/billing/wallet response — see PublicWalletEntry.
     WalletEntry:
       type: object
       required: [id, user_id, delta_credits, kind, reference, note, created_at]
@@ -227,14 +247,6 @@ components:
         note:          { type: string }
         created_by:    { type: ['string', 'null'], format: uuid }
         created_at:    { type: string }
-    # GET /api/auth/me, POST /api/auth/login, POST /api/auth/refresh.
-    # Mirrors AuthController::me/login/refresh — Response::ok({{"user", user}}).
-    MeResponse:
-      type: object
-      required: [user]
-      properties:
-        user: { $ref: '#/components/schemas/User' }
-
     # POST /api/v1/auth/register. Mirrors AuthController::registerUser —
     # Response::created({{"user", user}, {"message", ...}}).
     RegisterResponse:
@@ -313,7 +325,6 @@ components:
         kind: { type: string, description: 'text, photo, voice, document and the like' }
         text: { type: string, description: 'The text or caption; "[voice]" and such for media without words' }
         chat: { type: string, description: The chat id (search results only) }
-
     # Mirrors Domain::to_json(ApiKey) in src/core/users/model/ApiKey.hpp. key_hash
     # never leaves the database.
     ApiKey:
@@ -327,7 +338,6 @@ components:
         last_used_at: { type: ['string', 'null'] }
         revoked_at:   { type: ['string', 'null'] }
         created_at:   { type: string }
-
     ApiKeyListResponse:
       type: object
       required: [data, total]
@@ -336,7 +346,6 @@ components:
           type: array
           items: { $ref: '#/components/schemas/ApiKey' }
         total: { type: integer }
-
     # POST /api/v1/account/api-keys answers the key object itself (no data
     # envelope) plus the one-time plaintext `key`.
     ApiKeyCreated:
@@ -346,8 +355,7 @@ components:
           required: [key]
           properties:
             key: { type: string, description: The plaintext key (cpk_...); shown only in this response }
-
-    # GET /api/v1/billing/packages also surfaces the current per-unit rate and
+    # GET /api/v1/account/billing/packages also surfaces the current per-unit rate and
     # the custom-amount bounds — a custom-amount input validates
     # against these client-side, and a package's own price/credits ratio can
     # legitimately differ from the generic rate (a bonus/discount package),
@@ -362,8 +370,7 @@ components:
         credits_per_unit: { type: integer, format: int64, description: "billing.credits_per_unit — credits per 100 cents" }
         min_amount_cents: { type: integer, format: int64, description: Minimum accepted amount_cents for a custom top-up }
         max_amount_cents: { type: integer, format: int64, description: Maximum accepted amount_cents for a custom top-up }
-
-    # GET /api/v1/billing/wallet's ledger rows. Deliberately OMITS
+    # GET /api/v1/account/billing/wallet's ledger rows. Deliberately OMITS
     # created_by (an admin's raw UUID on adjustment rows) — that's
     # internal/admin-only information, not something an end user's own
     # wallet view should ever leak. See BillingController::public_wallet_entry.
@@ -378,8 +385,7 @@ components:
         reference:     { type: string }
         note:          { type: string }
         created_at:    { type: string }
-
-    # GET /api/v1/billing/wallet. Mirrors BillingController::getWallet.
+    # GET /api/v1/account/billing/wallet. Mirrors BillingController::getWallet.
     WalletResponse:
       type: object
       required: [data, limit, offset]
@@ -394,8 +400,7 @@ components:
               items: { $ref: '#/components/schemas/PublicWalletEntry' }
         limit:  { type: integer }
         offset: { type: integer }
-
-    # POST /api/v1/billing/topup. Mirrors BillingController::topup — the
+    # POST /api/v1/account/billing/topup. Mirrors BillingController::topup — the
     # approve URL only; no credit count is ever present here.
     TopupResponse:
       type: object
@@ -407,8 +412,7 @@ components:
           properties:
             order_id:    { type: string, description: PayPal order id — pass back to POST .../capture }
             approve_url: { type: string, format: uri, description: Redirect the buyer here to approve the order on PayPal }
-
-    # POST /api/v1/billing/capture. Mirrors BillingController::capture.
+    # POST /api/v1/account/billing/capture. Mirrors BillingController::capture.
     CaptureResponse:
       type: object
       required: [data]
@@ -430,7 +434,6 @@ components:
             pending:
               type: boolean
               description: Present (true) only when PayPal's capture has not reached COMPLETED yet — the payment is left uncaptured for the webhook to resolve.
-
     # POST /api/v1/billing/paypal/webhook. `handled` distinguishes "this event
     # type applies real ledger logic" (PAYMENT.CAPTURE.COMPLETED/REFUNDED/
     # REVERSED — see BillingController::handleCaptureRefunded's doc comment
@@ -446,16 +449,6 @@ components:
           required: [handled]
           properties:
             handled: { type: boolean, description: "true if this event type drives real crediting/refund logic (whether or not it was a no-op replay); false for an ignored/unrecognized event type" }
-    Wallpaper:
-      type: object
-      required: [id, kind, url, poster_url, width, height]
-      properties:
-        id: { type: string, format: uuid }
-        kind: { type: string, enum: [video, image] }
-        url: { type: string, description: Public URL of the file (bucket or CDN) }
-        poster_url: { type: [string, 'null'], description: JPEG frame of a video; null for an image }
-        width: { type: [integer, 'null'] }
-        height: { type: [integer, 'null'] }
     AdminWallpaper:
       type: object
       required: [id, kind, device, object_key, poster_key, content_type, bytes, poster_bytes, width, height, status, created_by, created_at, url, poster_url]
@@ -495,14 +488,6 @@ components:
           type: object
           description: Headers the PUT must carry exactly as given
           additionalProperties: { type: string }
-    Sound:
-      type: object
-      required: [id, title, url, duration_seconds]
-      properties:
-        id: { type: string, format: uuid }
-        title: { type: string }
-        url: { type: string, description: Public URL of the file (bucket or CDN) }
-        duration_seconds: { type: [integer, 'null'] }
     AdminSound:
       type: object
       required: [id, title, object_key, content_type, bytes, duration_seconds, status, created_by, created_at, url]
@@ -525,7 +510,6 @@ components:
         content_type: { type: string, enum: [audio/mpeg, audio/mp4, audio/x-m4a, audio/aac, audio/ogg] }
         bytes: { type: integer, format: int64, minimum: 1, maximum: 31457280 }
         duration_seconds: { type: integer, minimum: 1, maximum: 86400 }
-
     # Mirrors Jobs::Job::to_json() in src/platform/jobs/Job.hpp.
     Job:
       type: object
@@ -546,7 +530,6 @@ components:
         max_retries: { type: integer }
         created_at:  { type: integer, format: int64, description: Epoch seconds }
         updated_at:  { type: integer, format: int64, description: Epoch seconds }
-
     UserListResponse:
       type: object
       required: [data, total, limit, offset]
@@ -557,7 +540,6 @@ components:
         total:  { type: integer }
         limit:  { type: integer }
         offset: { type: integer }
-
     JobListResponse:
       type: object
       required: [data, total, limit, offset]
@@ -568,7 +550,6 @@ components:
         total:  { type: integer }
         limit:  { type: integer }
         offset: { type: integer }
-
     DlqListResponse:
       type: object
       required: [data, count, depth]
@@ -578,7 +559,6 @@ components:
           items: { $ref: '#/components/schemas/Job' }
         count: { type: integer, description: Number of jobs returned (after type filter + limit) }
         depth: { type: integer, description: Total DLQ depth (unfiltered) }
-
     AuditEntry:
       type: object
       required: [id, action, target_type, details, created_at]
@@ -590,7 +570,6 @@ components:
         target_id:   { type: string, nullable: true, description: Affected entity id (uuid or int as text) }
         details:     { type: object, additionalProperties: true, description: Action-specific context }
         created_at:  { type: string, format: date-time }
-
     AuditListResponse:
       type: object
       required: [data, total, limit, offset]
@@ -601,7 +580,6 @@ components:
         total:  { type: integer }
         limit:  { type: integer }
         offset: { type: integer }
-
     JobCreate:
       type: object
       required: [type]
@@ -609,7 +587,6 @@ components:
         type:        { type: string, minLength: 1 }
         payload:     { type: object, additionalProperties: true }
         max_retries: { type: integer, minimum: 0, maximum: 20 }
-
     # GET/PATCH /api/admin/users/{id}, POST /api/admin/users.
     # Mirrors AdminController::getUser/updateUser/createUser —
     # Response::ok/created({{"data", user}}).
@@ -618,7 +595,6 @@ components:
       required: [data]
       properties:
         data: { $ref: '#/components/schemas/User' }
-
     # POST /api/admin/invite. Mirrors AdminController::inviteUser —
     # Response::created({{"data", user}, {"message", "Invitation sent"}}).
     InviteResponse:
@@ -627,7 +603,6 @@ components:
       properties:
         data:    { $ref: '#/components/schemas/User' }
         message: { type: string }
-
     # GET /api/admin/roles. Mirrors AdminController::listRoles —
     # Response::list({{"data", [...roles]}}).
     RolesResponse:
@@ -637,7 +612,6 @@ components:
         data:
           type: array
           items: { $ref: '#/components/schemas/Role' }
-
     # POST/PATCH /api/admin/roles[/{id}]. Mirrors AdminController::createRole/
     # updateRole — Response::ok({{"data", role}}).
     RoleDetailResponse:
@@ -645,7 +619,6 @@ components:
       required: [data]
       properties:
         data: { $ref: '#/components/schemas/Role' }
-
     # GET/POST/PATCH /api/v1/admin/billing/packages[/{id}]. Same shape as the
     # user-facing BillingPackage — the admin view just isn't filtered to
     # active=true.
@@ -654,7 +627,6 @@ components:
       required: [data]
       properties:
         data: { $ref: '#/components/schemas/BillingPackage' }
-
     AdminPackageListResponse:
       type: object
       required: [data]
@@ -662,7 +634,6 @@ components:
         data:
           type: array
           items: { $ref: '#/components/schemas/BillingPackage' }
-
     # GET /api/v1/admin/billing/payments. Mirrors Domain::to_json(Payment).
     AdminPaymentListResponse:
       type: object
@@ -674,7 +645,6 @@ components:
         total:  { type: integer }
         limit:  { type: integer }
         offset: { type: integer }
-
     Payment:
       type: object
       required:
@@ -704,7 +674,6 @@ components:
         failure_reason:       { type: ['string', 'null'] }
         created_at:           { type: string }
         updated_at:           { type: string }
-
     # GET/PUT /api/v1/admin/billing/settings. Mirrors Domain::to_json(BillingSettings).
     BillingSettings:
       type: object
@@ -714,13 +683,11 @@ components:
         min_amount_cents: { type: integer, format: int64 }
         max_amount_cents: { type: integer, format: int64 }
         updated_at:       { type: string }
-
     BillingSettingsResponse:
       type: object
       required: [data]
       properties:
         data: { $ref: '#/components/schemas/BillingSettings' }
-
     # POST /api/v1/admin/billing/users/{id}/adjust. Mirrors
     # AdminBillingController::adjustWallet — deliberately does NOT echo the
     # ledger row's full shape (no reference/kind/note round-trip needed by a
@@ -735,7 +702,6 @@ components:
           properties:
             balance:  { type: integer, format: int64, description: Wallet balance AFTER this adjustment }
             credited: { type: boolean, description: "false only if this exact adjustment somehow no-op'd (not expected in normal use — adjust() has no idempotency key)" }
-
     # GET /api/v1/admin/billing/metrics. Mirrors AdminBillingController::metrics
     # / BillingMetricsRepository::get. All money in integer cents, all credits
     # integers — no floating point except conversion.rate.
@@ -3341,7 +3307,7 @@ paths:
               schema: { $ref: '#/components/schemas/RegisterResponse' }
         '400': { description: Validation failed }
         '403':
-          description: "Self sign-up is closed (auth.registration_open = false): error registration_closed. Invited users redeem their link at /api/v1/account/join-from-invite/{token} instead."
+          description: "Self sign-up is closed (auth.registration_open = false): error registration_closed. Invited users redeem their link at /api/v1/auth/invite/{token} instead."
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -3452,24 +3418,6 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/auth/me:
-    get:
-      summary: Get the authenticated user
-      tags: [auth]
-      security: [{ BearerAuth: [] }]
-      responses:
-        '200':
-          description: Current user
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/MeResponse' }
-        '401': { description: Not authenticated }
-        '404':
-          description: The token's user no longer exists (user)
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-
   /api/v1/modules:
     get:
       summary: The module switches
@@ -3505,20 +3453,19 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-
   # ── Account self-service ───────────────────────────────────────────────────
-  /api/v1/account/confirm-resend:
+  /api/v1/auth/confirm-resend:
     post:
       summary: Resend the email-confirmation link to the current user
-      tags: [account]
+      tags: [auth]
       security: [{ BearerAuth: [] }]
       responses:
         '200': { description: Confirmation email queued }
         '401': { description: Not authenticated }
-  /api/v1/account/confirm/{token}:
+  /api/v1/auth/confirm/{token}:
     post:
       summary: Confirm an account from an email link
-      tags: [account]
+      tags: [auth]
       parameters:
         - name: token
           in: path
@@ -3528,10 +3475,10 @@ paths:
         '200': { description: Account confirmed }
         '400': { description: Invalid or expired token }
         '404': { description: User not found }
-  /api/v1/account/reset-password-request:
+  /api/v1/auth/password-reset:
     post:
       summary: Start a password reset (email-based)
-      tags: [account]
+      tags: [auth]
       requestBody:
         required: true
         content:
@@ -3543,10 +3490,10 @@ paths:
                 email: { type: string, format: email }
       responses:
         '200': { description: "If the email is registered, a reset link is on its way" }
-  /api/v1/account/reset-password/{token}:
+  /api/v1/auth/password-reset/{token}:
     post:
       summary: Apply a password reset using an email-link token
-      tags: [account]
+      tags: [auth]
       parameters:
         - name: token
           in: path
@@ -3568,28 +3515,10 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/account/change-email-request:
-    post:
-      summary: Start an email-change flow (verifies password, mails a link to new address)
-      tags: [account]
-      security: [{ BearerAuth: [] }]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [new_email, password]
-              properties:
-                new_email: { type: string, format: email }
-                password:  { type: string }
-      responses:
-        '200': { description: Confirmation email sent to the new address }
-        '401': { description: Wrong password or not authenticated }
-  /api/v1/account/change-email/{token}:
+  /api/v1/auth/email-change/{token}:
     post:
       summary: Apply a pending email change from token
-      tags: [account]
+      tags: [auth]
       parameters:
         - name: token
           in: path
@@ -3599,10 +3528,10 @@ paths:
         '200': { description: Email updated }
         '400': { description: Invalid or expired token }
         '409': { description: Email already in use }
-  /api/v1/account/join-from-invite/{token}:
+  /api/v1/auth/invite/{token}:
     post:
       summary: Set password and confirm account from an invite token
-      tags: [account]
+      tags: [auth]
       parameters:
         - name: token
           in: path
@@ -3620,7 +3549,42 @@ paths:
       responses:
         '200': { description: Account ready — the invitee can now sign in }
         '400': { description: Invalid or expired invitation token }
-  /api/v1/account/change-password:
+  /api/v1/account/me:
+    get:
+      summary: Get the authenticated user
+      tags: [account]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Current user
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MeResponse' }
+        '401': { description: Not authenticated }
+        '404':
+          description: The token's user no longer exists (user)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/v1/account/email:
+    post:
+      summary: Start an email-change flow (verifies password, mails a link to new address)
+      tags: [account]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [new_email, password]
+              properties:
+                new_email: { type: string, format: email }
+                password:  { type: string }
+      responses:
+        '200': { description: Confirmation email sent to the new address }
+        '401': { description: Wrong password or not authenticated }
+  /api/v1/account/password:
     post:
       summary: Change password while logged in (verifies old password)
       tags: [account]
@@ -3681,7 +3645,6 @@ paths:
                   data: { $ref: '#/components/schemas/Preferences' }
         '400': { description: 'Not a uuid, or not a ready item of that kind' }
         '401': { description: Not signed in }
-
   /api/v1/account/api-keys:
     get:
       summary: List your API keys (metadata only; never the secret)
@@ -3717,7 +3680,6 @@ paths:
               schema: { $ref: '#/components/schemas/ApiKeyCreated' }
         '400': { description: Validation failed (an unknown scope) }
         '401': { description: Not authenticated }
-
   /api/v1/account/api-keys/{id}:
     delete:
       summary: Revoke one of your API keys
@@ -3729,9 +3691,8 @@ paths:
         '200': { description: Key revoked }
         '401': { description: Not authenticated }
         '404': { description: No such key (or not yours) }
-
   # ── Billing (user-facing wallet/PayPal top-up; require billing.enabled) ────
-  /api/v1/billing/packages:
+  /api/v1/account/billing/packages:
     get:
       summary: List active top-up packages
       description: >
@@ -3748,7 +3709,7 @@ paths:
               schema: { $ref: '#/components/schemas/BillingPackageListResponse' }
         '401': { description: Not authenticated }
         '404': { description: Billing module disabled }
-  /api/v1/billing/wallet:
+  /api/v1/account/billing/wallet:
     get:
       summary: Get your own wallet balance + ledger history
       description: >
@@ -3767,7 +3728,7 @@ paths:
               schema: { $ref: '#/components/schemas/WalletResponse' }
         '401': { description: Not authenticated }
         '404': { description: Billing module disabled }
-  /api/v1/billing/topup:
+  /api/v1/account/billing/topup:
     post:
       summary: Start a PayPal top-up (package or custom amount)
       description: >
@@ -3798,7 +3759,7 @@ paths:
         '401': { description: Not authenticated }
         '404': { description: "Billing module disabled, or package_id does not name an active package" }
         '409': { description: provider_order_id already recorded (PayPal order id collision) }
-  /api/v1/billing/capture:
+  /api/v1/account/billing/capture:
     post:
       summary: Capture an approved PayPal order and credit your wallet
       description: >
@@ -3880,7 +3841,7 @@ paths:
         '401': { description: "Signature verification failed (malformed body, missing paypal-* headers, or PayPal reported the signature invalid) — nothing credited/refunded" }
         '404': { description: Billing module disabled }
         '500': { description: "PayPal's own verify-webhook-signature API was unreachable/non-2xx, OR a signature-valid event could not be processed (malformed shape, or a refund/reversal that couldn't be resolved/applied) — retry later; nothing was silently dropped" }
-  /api/v1/calendar:
+  /api/v1/account/integrations/calendar:
     get:
       summary: The caller's Google Calendar link
       tags: [calendar]
@@ -3905,7 +3866,7 @@ paths:
         '204': { description: Unlinked }
         '401': { description: 'Not authenticated, or an API key (key_not_allowed)' }
         '404': { description: Not linked (calendar_not_linked) }
-  /api/v1/calendar/connect:
+  /api/v1/account/integrations/calendar/connect:
     post:
       summary: Start linking Google Calendar
       description: >-
@@ -4107,7 +4068,7 @@ paths:
         '404': { description: 'Calendar not set up on the server (calendar_not_configured) or not linked (calendar_not_linked)' }
         '409': { description: 'Google refused the token (calendar_disconnected): connect again' }
         '502': { description: Google did not answer (calendar_unavailable) }
-  /api/v1/telegram:
+  /api/v1/account/integrations/telegram:
     get:
       summary: The owner's Telegram link
       description: >-
@@ -4379,7 +4340,7 @@ paths:
                   data: { type: array, items: { type: object, properties: { chat: { type: string }, title: { type: string }, since: { type: string, format: date-time } } } }
         '401': { description: 'Not authenticated, or an API key (key_not_allowed)' }
         '404': { description: 'Telegram is not set up (telegram_not_configured) or not linked to the caller or the caller is no longer an admin (telegram_not_linked)' }
-  /api/v1/telegram/quiet:
+  /api/v1/account/integrations/telegram/quiet:
     get:
       summary: Chats marked quiet
       tags: [telegram]
@@ -4396,7 +4357,7 @@ paths:
                   data: { type: array, items: { type: object, properties: { chat: { type: string }, title: { type: string } } } }
         '401': { description: 'Not authenticated, or an API key (key_not_allowed)' }
         '404': { description: 'Telegram is not set up (telegram_not_configured) or not linked to the caller or the caller is no longer an admin (telegram_not_linked)' }
-  /api/v1/telegram/quiet/{id}:
+  /api/v1/account/integrations/telegram/quiet/{id}:
     put:
       summary: Mark a chat quiet
       description: A quiet chat is left out of the waiting list.
@@ -4423,7 +4384,7 @@ paths:
         '204': { description: Not quiet }
         '401': { description: 'Not authenticated, or an API key (key_not_allowed)' }
         '404': { description: 'Telegram is not set up (telegram_not_configured) or not linked to the caller or the caller is no longer an admin (telegram_not_linked)' }
-  /api/v1/telegram/settings:
+  /api/v1/account/integrations/telegram/settings:
     put:
       summary: The switches of what goes to Saved Messages
       description: Refused for API keys. At least one switch is given.
@@ -4510,6 +4471,43 @@ paths:
         '404': { description: 'Telegram is not set up (telegram_not_configured), not linked to the caller or the caller is no longer an admin (telegram_not_linked), or no such chat (telegram_not_found)' }
         '429': { description: The gateway is rate limited }
         '502': { description: 'The gateway refused or did not answer (telegram_unavailable, telegram_<code>)' }
+  /api/v1/account/library/wallpapers:
+    get:
+      summary: The ready wallpapers of a device, with their public URLs
+      tags: [now]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: device, in: query, required: true, schema: { type: string, enum: [desktop, phone] } }
+      responses:
+        '200':
+          description: The ready wallpapers, oldest first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Wallpaper' } }
+        '400': { description: device is not desktop or phone }
+        '401': { description: Not authenticated }
+        '503': { description: Storage not configured (storage_not_configured) }
+  /api/v1/account/library/sounds:
+    get:
+      summary: The ready focus sounds, by title
+      tags: [now]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: The ready sounds
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Sound' } }
+        '401': { description: Not authenticated }
+        '503': { description: Storage not configured (storage_not_configured) }
   # ── Admin (require Permission::ADMINISTER) ────────────────────────────────
   /api/v1/admin/users:
     get:
@@ -4556,7 +4554,7 @@ paths:
         '400': { description: Validation failed }
         '403': { description: Not an admin }
         '409': { description: Email already registered }
-  /api/v1/admin/invite:
+  /api/v1/admin/invites:
     post:
       summary: Invite a user via email (admin)
       tags: [admin]
@@ -4713,7 +4711,6 @@ paths:
         '403': { description: Not an admin }
         '404': { description: Role not found }
         '409': { description: Role is referenced by users — reassign first }
-
   /api/v1/admin/audit:
     get:
       summary: List the audit trail (admin)
@@ -4735,8 +4732,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/AuditListResponse' }
         '403': { description: Missing the audit-read permission }
-
-  /api/v1/jobs:
+  /api/v1/admin/jobs:
     get:
       summary: List jobs (admin; newest first, offset-paginated)
       tags: [jobs]
@@ -4771,8 +4767,7 @@ paths:
       responses:
         '201': { description: Submitted }
         '400': { description: Validation failed }
-
-  /api/v1/jobs/{id}:
+  /api/v1/admin/jobs/{id}:
     parameters:
       - name: id
         in: path
@@ -4792,8 +4787,7 @@ paths:
       responses:
         '200': { description: Cancelled }
         '404': { description: Not found or already finished }
-
-  /api/v1/jobs/dlq:
+  /api/v1/admin/jobs/dlq:
     get:
       summary: List dead-letter queue jobs
       tags: [jobs]
@@ -4807,8 +4801,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/DlqListResponse' }
-
-  /api/v1/jobs/dlq/{id}/requeue:
+  /api/v1/admin/jobs/dlq/{id}/requeue:
     parameters:
       - name: id
         in: path
@@ -4821,7 +4814,6 @@ paths:
       responses:
         '200': { description: Requeued }
         '404': { description: Not found or not in DLQ }
-
   # ── Billing admin API (require billing.enabled + full admin) ──────────────
   /api/v1/admin/billing/payments:
     get:
@@ -5025,27 +5017,7 @@ paths:
         '400': { description: "period is not one of day, week, month" }
         '403': { description: Not an admin }
         '404': { description: Billing module disabled }
-  /api/v1/wallpapers:
-    get:
-      summary: The ready wallpapers of a device, with their public URLs
-      tags: [now]
-      security: [{ BearerAuth: [] }]
-      parameters:
-        - { name: device, in: query, required: true, schema: { type: string, enum: [desktop, phone] } }
-      responses:
-        '200':
-          description: The ready wallpapers, oldest first
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [data]
-                properties:
-                  data: { type: array, items: { $ref: '#/components/schemas/Wallpaper' } }
-        '400': { description: device is not desktop or phone }
-        '401': { description: Not authenticated }
-        '503': { description: Storage not configured (storage_not_configured) }
-  /api/v1/admin/wallpapers:
+  /api/v1/admin/library/wallpapers:
     get:
       summary: Every wallpaper, pending ones included, newest first (admin)
       tags: [admin, now]
@@ -5093,7 +5065,7 @@ paths:
         '400': { description: Validation failed }
         '403': { description: Not an admin }
         '503': { description: Storage not configured (storage_not_configured) }
-  /api/v1/admin/wallpapers/{id}/ready:
+  /api/v1/admin/library/wallpapers/{id}/ready:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
     post:
@@ -5115,7 +5087,7 @@ paths:
         '404': { description: No such wallpaper }
         '409': { description: An object is missing or has another size (upload_incomplete) }
         '503': { description: 'Storage not configured or not answering (storage_not_configured, storage_error)' }
-  /api/v1/admin/wallpapers/{id}:
+  /api/v1/admin/library/wallpapers/{id}:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
     delete:
@@ -5128,24 +5100,7 @@ paths:
         '403': { description: Not an admin }
         '404': { description: No such wallpaper }
         '503': { description: 'Storage not configured or not answering (storage_not_configured, storage_error)' }
-  /api/v1/sounds:
-    get:
-      summary: The ready focus sounds, by title
-      tags: [now]
-      security: [{ BearerAuth: [] }]
-      responses:
-        '200':
-          description: The ready sounds
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [data]
-                properties:
-                  data: { type: array, items: { $ref: '#/components/schemas/Sound' } }
-        '401': { description: Not authenticated }
-        '503': { description: Storage not configured (storage_not_configured) }
-  /api/v1/admin/sounds:
+  /api/v1/admin/library/sounds:
     get:
       summary: Every focus sound, pending ones included, newest first (admin)
       tags: [admin, now]
@@ -5189,7 +5144,7 @@ paths:
         '400': { description: Validation failed }
         '403': { description: Not an admin }
         '503': { description: Storage not configured (storage_not_configured) }
-  /api/v1/admin/sounds/{id}/ready:
+  /api/v1/admin/library/sounds/{id}/ready:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
     post:
@@ -5211,7 +5166,7 @@ paths:
         '404': { description: No such sound }
         '409': { description: 'The file is missing or has another size (upload_incomplete)' }
         '503': { description: 'Storage not configured or not answering (storage_not_configured, storage_error)' }
-  /api/v1/admin/sounds/{id}:
+  /api/v1/admin/library/sounds/{id}:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
     delete:

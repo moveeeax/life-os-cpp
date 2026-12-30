@@ -6,7 +6,7 @@
  * compare only (method, path) tuples — nothing ever checked that the BODIES
  * the server actually sends match the schemas the spec promises. This header
  * closes that gap for the e2e bucket: after an existing request, call
- * expect_matches_schema(resp, "GET", "/api/v1/auth/me", 200) and the body is
+ * expect_matches_schema(resp, "GET", "/api/v1/account/me", 200) and the body is
  * validated against paths → responses → content → application/json → schema
  * from the spec.
  *

@@ -19,6 +19,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include "account/library/api/LibraryController.hpp"
 #include "admin/library/api/WallpapersController.hpp"
 #include "core/library/jobs/MediaSweep.hpp"
 #include "core/users/model/Role.hpp"
@@ -101,6 +102,7 @@ std::string key_of(const std::string& url) {
 class WallpapersApiTest : public TestHelpers::CoreBackedTest {
 protected:
     Api::WallpapersController c;
+    Api::LibraryController library;
     FakeStore store;
 
     std::string config_file_name() const override { return "wallpapers_api_test_config.json"; }
@@ -131,9 +133,8 @@ protected:
     // in call* (tests/test_helpers.hpp expect_2xx_matches_schema).
     static const char* spec_path_of(Handler h) {
         static const std::pair<Handler, const char*> kPaths[] = {
-            {&Api::WallpapersController::listWallpapers, "/api/v1/wallpapers"},
-            {&Api::WallpapersController::listAdmin, "/api/v1/admin/wallpapers"},
-            {&Api::WallpapersController::createWallpaper, "/api/v1/admin/wallpapers"},
+            {&Api::WallpapersController::listAdmin, "/api/v1/admin/library/wallpapers"},
+            {&Api::WallpapersController::createWallpaper, "/api/v1/admin/library/wallpapers"},
         };
         for (const auto& [handler, path] : kPaths)
             if (handler == h)
@@ -142,8 +143,8 @@ protected:
     }
     static const char* spec_path_of(IdHandler h) {
         static const std::pair<IdHandler, const char*> kPaths[] = {
-            {&Api::WallpapersController::markReady, "/api/v1/admin/wallpapers/{id}/ready"},
-            {&Api::WallpapersController::deleteWallpaper, "/api/v1/admin/wallpapers/{id}"},
+            {&Api::WallpapersController::markReady, "/api/v1/admin/library/wallpapers/{id}/ready"},
+            {&Api::WallpapersController::deleteWallpaper, "/api/v1/admin/library/wallpapers/{id}"},
         };
         for (const auto& [handler, path] : kPaths)
             if (handler == h)
@@ -168,6 +169,19 @@ protected:
         return captured;
     }
 
+    HttpResponsePtr call_list(const Security::Auth::AuthPrincipal* who,
+                              const std::vector<std::pair<std::string, std::string>>& params) {
+        auto req =
+            who ? TestHelpers::authed_json(*who, json::object(), Get) : TestHelpers::make_request(Get, json::object());
+        for (const auto& [k, v] : params) {
+            req->setParameter(k, v);
+        }
+        HttpResponsePtr captured;
+        library.listWallpapers(req, [&](const HttpResponsePtr& r) { captured = r; });
+        EXPECT_TRUE(captured);
+        TestHelpers::expect_2xx_matches_schema(captured, Get, "/api/v1/account/library/wallpapers");
+        return captured;
+    }
     HttpResponsePtr call_id(IdHandler h,
                             const Security::Auth::AuthPrincipal& who,
                             HttpMethod m,
@@ -210,7 +224,7 @@ protected:
 
     json listed(const std::string& device) {
         const auto u = user();
-        auto r = call(&Api::WallpapersController::listWallpapers, &u, Get, json::object(), {{"device", device}});
+        auto r = call_list(&u, {{"device", device}});
         EXPECT_EQ(r->statusCode(), k200OK) << std::string(r->body());
         return body_of(r)["data"];
     }
@@ -226,9 +240,7 @@ TEST_F(WallpapersApiTest, AdminRoutesRefuseAPlainUser) {
 }
 
 TEST_F(WallpapersApiTest, ThePublicListNeedsASignedInUser) {
-    EXPECT_EQ(call(&Api::WallpapersController::listWallpapers, nullptr, Get, json::object(), {{"device", "desktop"}})
-                  ->statusCode(),
-              k401Unauthorized);
+    EXPECT_EQ(call_list(nullptr, {{"device", "desktop"}})->statusCode(), k401Unauthorized);
 }
 
 TEST_F(WallpapersApiTest, NoStoreAnswers503) {
@@ -238,9 +250,7 @@ TEST_F(WallpapersApiTest, NoStoreAnswers503) {
     EXPECT_EQ(r->statusCode(), k503ServiceUnavailable);
     EXPECT_EQ(body_of(r)["error"], "storage_not_configured") << std::string(r->body());
     const auto u = user();
-    EXPECT_EQ(call(&Api::WallpapersController::listWallpapers, &u, Get, json::object(), {{"device", "desktop"}})
-                  ->statusCode(),
-              k503ServiceUnavailable);
+    EXPECT_EQ(call_list(&u, {{"device", "desktop"}})->statusCode(), k503ServiceUnavailable);
 }
 
 TEST_F(WallpapersApiTest, CreateAVideoGivesTwoUploadUrls) {
@@ -333,9 +343,7 @@ TEST_F(WallpapersApiTest, ThePublicListIsPerDeviceAndReadyOnly) {
     EXPECT_TRUE(listed("phone")[0]["poster_url"].is_null());
 
     const auto u = user();
-    EXPECT_EQ(
-        call(&Api::WallpapersController::listWallpapers, &u, Get, json::object(), {{"device", "tv"}})->statusCode(),
-        k400BadRequest);
+    EXPECT_EQ(call_list(&u, {{"device", "tv"}})->statusCode(), k400BadRequest);
 }
 
 TEST_F(WallpapersApiTest, TheAdminListShowsPendingRowsNewestFirst) {

@@ -49,7 +49,9 @@ describe('TelegramCard', () => {
   it('links the account', async () => {
     mount({ configured: true, linked: false, elsewhere: false, link: null });
     fireEvent.click(await screen.findByText('Link my Telegram'));
-    await waitFor(() => expect(api.putJson).toHaveBeenCalledWith('/api/v1/telegram'));
+    await waitFor(() =>
+      expect(api.putJson).toHaveBeenCalledWith('/api/v1/account/integrations/telegram'),
+    );
   });
 
   it('unlinks only after the second press', async () => {
@@ -69,7 +71,9 @@ describe('TelegramCard', () => {
     fireEvent.click(screen.getByText('Unlink…'));
     expect(api.deleteJson).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText('Unlink'));
-    await waitFor(() => expect(api.deleteJson).toHaveBeenCalledWith('/api/v1/telegram'));
+    await waitFor(() =>
+      expect(api.deleteJson).toHaveBeenCalledWith('/api/v1/account/integrations/telegram'),
+    );
   });
 
   it('turns on the weekly review to Saved Messages', async () => {
@@ -87,7 +91,7 @@ describe('TelegramCard', () => {
     });
     fireEvent.click(await screen.findByLabelText(/Weekly review to Saved Messages/));
     await waitFor(() =>
-      expect(api.putJson).toHaveBeenCalledWith('/api/v1/telegram/settings', {
+      expect(api.putJson).toHaveBeenCalledWith('/api/v1/account/integrations/telegram/settings', {
         body: { review_to_self: true },
       }),
     );

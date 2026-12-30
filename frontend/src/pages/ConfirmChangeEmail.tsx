@@ -9,7 +9,7 @@ import { qk } from '@/lib/api/queryKeys';
 
 /**
  * Hit by the link mailed to the NEW address during an email change
- * (backend: POST /api/account/change-email/{token}). Same pattern as
+ * (backend: POST /api/v1/auth/email-change/{token}). Same pattern as
  * ConfirmEmailPage: the POST is behind an explicit button so email
  * scanners can't burn the one-shot token and StrictMode can't double
  * fire it from an effect.
@@ -22,7 +22,7 @@ export function ConfirmChangeEmailPage() {
   const { token = '' } = useParams<{ token: string }>();
 
   const confirm = useApiMutation(
-    () => api.postJson('/api/v1/account/change-email/' + encodeURIComponent(token)),
+    () => api.postJson('/api/v1/auth/email-change/' + encodeURIComponent(token)),
     { invalidate: [qk.me()] },
   );
 

@@ -52,14 +52,14 @@ describe('api client 401→refresh→retry', () => {
 
     // Typed path: response type is inferred from the OpenAPI `paths` tree.
     // The mocked body is shape-agnostic here — we assert the runtime value.
-    const { data, error } = await api.GET('/api/v1/jobs');
+    const { data, error } = await api.GET('/api/v1/admin/jobs');
     expect(error).toBeUndefined();
     expect(data).toEqual({ data: 'after-refresh' });
 
     expect(calls.map((c) => c.url)).toEqual([
-      '/api/v1/jobs',
+      '/api/v1/admin/jobs',
       '/api/v1/auth/refresh',
-      '/api/v1/jobs',
+      '/api/v1/admin/jobs',
     ]);
     expect(calls[1].init.method).toBe('POST');
   });
@@ -70,10 +70,10 @@ describe('api client 401→refresh→retry', () => {
       () => new Response(null, { status: 401 }), // refresh rejected
     ]);
 
-    const { error } = await api.GET('/api/v1/jobs');
+    const { error } = await api.GET('/api/v1/admin/jobs');
     expect(error?.status).toBe(401);
     // No replay after a failed refresh.
-    expect(calls.map((c) => c.url)).toEqual(['/api/v1/jobs', '/api/v1/auth/refresh']);
+    expect(calls.map((c) => c.url)).toEqual(['/api/v1/admin/jobs', '/api/v1/auth/refresh']);
   });
 
   it('never tries to refresh for the credential endpoints (login/register/refresh/logout)', async () => {
@@ -103,13 +103,13 @@ describe('api client 401→refresh→retry', () => {
       () => jsonResponse(200, { user: { id: 'u1' } }), // replayed /me
     ]);
 
-    const { data, error } = await api.GET('/api/v1/auth/me');
+    const { data, error } = await api.GET('/api/v1/account/me');
     expect(error).toBeUndefined();
     expect(data).toEqual({ user: { id: 'u1' } });
     expect(calls.map((c) => c.url)).toEqual([
-      '/api/v1/auth/me',
+      '/api/v1/account/me',
       '/api/v1/auth/refresh',
-      '/api/v1/auth/me',
+      '/api/v1/account/me',
     ]);
   });
 
@@ -134,7 +134,7 @@ describe('api client 401→refresh→retry', () => {
     );
 
     const [a, b, c] = await Promise.all([
-      api.GET('/api/v1/jobs'),
+      api.GET('/api/v1/admin/jobs'),
       api.GET('/api/v1/admin/users'),
       api.GET('/api/v1/auth-adjacent'), // not /api/auth/ prefix — note the dash
     ]);
@@ -146,7 +146,7 @@ describe('api client 401→refresh→retry', () => {
 
   it('serializes the body and sets Content-Type for JSON posts', async () => {
     mockFetchSequence([() => jsonResponse(200, { ok: true })]);
-    await api.POST('/api/v1/jobs', { body: { type: 'echo' } });
+    await api.POST('/api/v1/admin/jobs', { body: { type: 'echo' } });
     expect(calls[0].init.body).toBe(JSON.stringify({ type: 'echo' }));
     expect((calls[0].init.headers as Record<string, string>)['Content-Type']).toBe(
       'application/json',
@@ -156,7 +156,7 @@ describe('api client 401→refresh→retry', () => {
 
   it('getJson throws the ApiError on failure', async () => {
     mockFetchSequence([() => jsonResponse(404, { error: 'not_found', status: 404 })]);
-    await expect(api.getJson('/api/v1/auth/me')).rejects.toMatchObject({ status: 404 });
+    await expect(api.getJson('/api/v1/account/me')).rejects.toMatchObject({ status: 404 });
   });
 
   it('returns the second 401 after a successful refresh — exactly one replay, no loop', async () => {
@@ -166,13 +166,13 @@ describe('api client 401→refresh→retry', () => {
       () => jsonResponse(401, { error: 'missing_token' }), // …but the replay still 401s
     ]);
 
-    const { error } = await api.GET('/api/v1/jobs');
+    const { error } = await api.GET('/api/v1/admin/jobs');
     expect(error?.status).toBe(401);
     // original + refresh + one replay. No second refresh, no infinite loop.
     expect(calls.map((c) => c.url)).toEqual([
-      '/api/v1/jobs',
+      '/api/v1/admin/jobs',
       '/api/v1/auth/refresh',
-      '/api/v1/jobs',
+      '/api/v1/admin/jobs',
     ]);
   });
 });
@@ -186,7 +186,7 @@ describe('api client failure modes', () => {
       }),
     );
 
-    const { data, error, response } = await api.GET('/api/v1/jobs');
+    const { data, error, response } = await api.GET('/api/v1/admin/jobs');
     expect(data).toBeUndefined();
     expect(response).toBeUndefined();
     expect(error).toBeInstanceOf(ApiClientError);
@@ -202,8 +202,8 @@ describe('api client failure modes', () => {
       }),
     );
 
-    await expect(api.getJson('/api/v1/jobs')).rejects.toBeInstanceOf(ApiClientError);
-    await expect(api.getJson('/api/v1/jobs')).rejects.toMatchObject({
+    await expect(api.getJson('/api/v1/admin/jobs')).rejects.toBeInstanceOf(ApiClientError);
+    await expect(api.getJson('/api/v1/admin/jobs')).rejects.toMatchObject({
       status: 0,
       message: 'Network error',
     });
@@ -219,7 +219,7 @@ describe('api client failure modes', () => {
         }),
     ]);
 
-    const { error } = await api.GET('/api/v1/jobs');
+    const { error } = await api.GET('/api/v1/admin/jobs');
     expect(error).toBeInstanceOf(ApiClientError);
     expect(error?.status).toBe(502);
     expect(error?.message).toBe('<html>502 Bad Gateway</html>');
@@ -235,7 +235,7 @@ describe('api client failure modes', () => {
         }),
     ]);
 
-    const { error } = await api.GET('/api/v1/jobs');
+    const { error } = await api.GET('/api/v1/admin/jobs');
     expect(error).toBeInstanceOf(ApiClientError);
     expect(error?.code).toBe('validation_failed');
     expect(error?.fields).toHaveLength(1);
@@ -249,21 +249,21 @@ describe('Idempotency-Key', () => {
 
   it('is sent on every mutating method and never on a GET', async () => {
     mockFetchSequence([() => jsonResponse(200, { ok: true })]);
-    await api.GET('/api/v1/jobs');
+    await api.GET('/api/v1/admin/jobs');
     expect(keyOf(calls[0])).toBeUndefined();
 
     for (const verb of ['POST', 'PUT', 'PATCH', 'DELETE'] as const) {
       calls = [];
       mockFetchSequence([() => jsonResponse(200, { ok: true })]);
-      await api[verb]('/api/v1/jobs', { body: {} });
+      await api[verb]('/api/v1/admin/jobs', { body: {} });
       expect(keyOf(calls[0]), verb).toMatch(/^[0-9a-f-]{32,36}$/);
     }
   });
 
   it('mints a different key per call', async () => {
     mockFetchSequence([() => jsonResponse(200, { ok: true })]);
-    await api.POST('/api/v1/jobs', { body: { type: 'echo' } });
-    await api.POST('/api/v1/jobs', { body: { type: 'echo' } });
+    await api.POST('/api/v1/admin/jobs', { body: { type: 'echo' } });
+    await api.POST('/api/v1/admin/jobs', { body: { type: 'echo' } });
     expect(keyOf(calls[0])).not.toBe(keyOf(calls[1]));
   });
 
@@ -273,12 +273,12 @@ describe('Idempotency-Key', () => {
       () => new Response(null, { status: 200 }), // refresh
       () => jsonResponse(200, { ok: true }), // replay
     ]);
-    const { error } = await api.POST('/api/v1/jobs', { body: { type: 'echo' } });
+    const { error } = await api.POST('/api/v1/admin/jobs', { body: { type: 'echo' } });
     expect(error).toBeUndefined();
     expect(calls.map((c) => c.url)).toEqual([
-      '/api/v1/jobs',
+      '/api/v1/admin/jobs',
       '/api/v1/auth/refresh',
-      '/api/v1/jobs',
+      '/api/v1/admin/jobs',
     ]);
     const first = keyOf(calls[0]);
     expect(first).toBeDefined();
@@ -289,12 +289,12 @@ describe('Idempotency-Key', () => {
 
   it('keeps a key the caller supplied, whatever its case', async () => {
     mockFetchSequence([() => jsonResponse(200, { ok: true })]);
-    await api.POST('/api/v1/jobs', { body: {}, headers: { 'Idempotency-Key': 'mine-1' } });
+    await api.POST('/api/v1/admin/jobs', { body: {}, headers: { 'Idempotency-Key': 'mine-1' } });
     expect(keyOf(calls[0])).toBe('mine-1');
 
     calls = [];
     mockFetchSequence([() => jsonResponse(200, { ok: true })]);
-    await api.POST('/api/v1/jobs', { body: {}, headers: { 'idempotency-key': 'mine-2' } });
+    await api.POST('/api/v1/admin/jobs', { body: {}, headers: { 'idempotency-key': 'mine-2' } });
     const headers = calls[0].init.headers as Record<string, string>;
     expect(headers['idempotency-key']).toBe('mine-2');
     expect(headers['Idempotency-Key']).toBeUndefined();

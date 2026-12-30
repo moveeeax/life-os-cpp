@@ -7,9 +7,9 @@ import type { components } from '@/lib/api/schema.gen';
 
 export type CalendarStatus = components['schemas']['CalendarStatus'];
 
-const PATH = '/api/v1/calendar';
+const PATH = '/api/v1/account/integrations/calendar';
 
-/** GET /calendar: whether Google Calendar is linked, and to which account. */
+/** GET /account/integrations/calendar: whether Google Calendar is linked, and to which account. */
 export function useCalendarStatus() {
   return useQuery({
     queryKey: qk.calendar(),
@@ -18,7 +18,7 @@ export function useCalendarStatus() {
   });
 }
 
-/** POST /calendar/connect: the URL of Google's consent, handed to @p onUrl. */
+/** POST /account/integrations/calendar/connect: the URL of Google's consent, handed to @p onUrl. */
 export function useConnectCalendar(onUrl: (url: string) => void) {
   return useApiMutation(
     async () => (await api.postJson<{ data: { url: string } }>(`${PATH}/connect`)).data,
@@ -26,7 +26,7 @@ export function useConnectCalendar(onUrl: (url: string) => void) {
   );
 }
 
-/** DELETE /calendar: revoke and drop the link. */
+/** DELETE /account/integrations/calendar: revoke and drop the link. */
 export function useDisconnectCalendar() {
   return useApiMutation(async () => await api.deleteJson(PATH), {
     invalidate: [qk.calendar()],
