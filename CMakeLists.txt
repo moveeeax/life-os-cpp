@@ -199,8 +199,8 @@ set(COMMON_LIBS
 # src/**/*.cpp and compile ONCE here instead of once per binary. The GLOB mirrors the test-source GLOBs
 # below — a new src/<dir>/Foo.cpp is picked up automatically (CONFIGURE_DEPENDS
 # re-runs the glob per build); only the two binary entry points are excluded,
-# they stay per-executable. Modules are de-inlined by measured weight
-# (scripts/bench-incremental.sh).
+# they stay per-executable. Heavy modules keep their bodies
+# in .cpp files.
 file(GLOB_RECURSE APP_CORE_SOURCES CONFIGURE_DEPENDS "src/*.cpp")
 list(REMOVE_ITEM APP_CORE_SOURCES
     ${CMAKE_SOURCE_DIR}/src/main.cpp

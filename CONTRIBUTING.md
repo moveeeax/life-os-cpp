@@ -1,6 +1,6 @@
 # Contributing
 
-By participating you agree to our [Code of Conduct](CODE_OF_CONDUCT.md). For
+For
 security issues, follow [SECURITY.md](SECURITY.md) — don't open a public issue.
 
 ## One-time setup
@@ -154,9 +154,6 @@ one edit can reach by hand (that is how three releases shipped with a stale
    `frontend/package-lock.json`. It re-runs `scripts/check-version-sync.sh`
    (which gates all of those in CI) and prints the diff. It commits nothing;
    the changelog content stays human-written, the script only moves it.
-   Not bumped by the script and not gated: `PROJECT_NUMBER` in
-   `docs/Doxyfile`, edited by hand when someone cares about the Doxygen
-   title.
 2. Review `git diff`, then commit changelog + fragment deletions + bumps as
    ONE commit: `chore(release): <ver>`.
 3. After it lands on `master`, `git tag v<ver> && git push origin v<ver>`.

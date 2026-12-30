@@ -19,21 +19,15 @@ tree.
 | File | What's there |
 |---|---|
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | Current design and its reasons: system shape, Drogon, JSON, module layout, subsystem lifecycle, SPA boundary, API versioning, what is deliberately absent |
-| [`REFACTORING.md`](REFACTORING.md) | Draft spec: independent modules, per-module schemas, retired sections |
-| [`BASE-TEMPLATE.md`](BASE-TEMPLATE.md) | Spec for 3.0.0: the base template as `auth`, `account`, `admin` over a shared `core`, and the routes that move |
 | [`CONVENTIONS.md`](CONVENTIONS.md) | Canonical "add a domain entity" checklist (what `new-resource.sh` follows) + what NOT to abstract |
 | [`CONFIG.md`](CONFIG.md) | Single table mapping every JSON key ↔ env var ↔ default |
 | [`TESTING.md`](TESTING.md) | Test buckets (unit/integration/api/e2e), day-to-day loops incl. the `.devcontainer` zero-setup inner loop, coverage, nightly libFuzzer targets (`tests/fuzz/`), the disabled-race note |
-| [`DEVPOD.md`](DEVPOD.md) | Build and debug in Kubernetes: a DevPod workspace pod (arm64 `devbox` image, gdb) next to a throwaway `cpp-env` with Postgres, Redis and Mailpit; `scripts/devpod-up.sh`, what is and is not verified |
-| [`fitness/2026-09-29-mi-fitness-api-cpp-design.md`](fitness/2026-09-29-mi-fitness-api-cpp-design.md) | Historical design (2026-09-29) of the C++ port of mi-fitness-api; the shipped module differs (MIT, per-user accounts, `src/fitness/xiaomi/`), see its banner and the README's fitness section |
 | [`wallpapers.md`](wallpapers.md) | Wallpapers and focus sounds: S3 settings, bucket CORS and policy, file limits, the prod MinIO setup, a manual check |
-| [`BENCHMARKS.md`](BENCHMARKS.md) | How to measure latency/throughput/footprint (`make bench` + presets) + a results template |
 | [`../src/core/shared/billing/domain/Wallet.hpp`](../src/core/shared/billing/domain/Wallet.hpp) | Billing module core (PayPal top-ups → credit wallet): append-only ledger, idempotent capture/refund — the canonical example of the no-self-referencing-upsert accumulation pattern. Controllers in `src/core/shared/billing/domain/api/BillingController.hpp` / `AdminBillingController.hpp`, transactional emails in `src/core/shared/billing/emails/BillingEmails.hpp` |
 | [`openapi.yaml`](openapi.yaml) | OpenAPI 3.1 spec for every registered route. `scripts/check-openapi-drift.sh` keeps the (method, path) set honest, `scripts/check-openapi-breaking.sh` refuses a breaking change against master, `scripts/check-openapi-gen-fresh.sh` keeps `tests/e2e/openapi.gen.json` regenerated; `frontend/npm run gen:api` consumes it for typed client |
 | [`module-deps.txt`](module-deps.txt) | Allowed include edges between `src/` directories — the declared architecture `scripts/check-module-deps.sh` enforces (utils is the bottom layer; `app/Runtime.hpp` only from binary entry points; no `webhooks -> email`; the declared graph is a DAG except for the cycles in `module-cycles-allowlist.txt`) |
 | [`module-cycles-allowlist.txt`](module-cycles-allowlist.txt) | Include cycles between `src/` directories that `scripts/check-module-deps.sh` tolerates (one per line, members sorted and comma-joined, a comment each); none is allowlisted today |
 | [`config-sync-allowlist.txt`](config-sync-allowlist.txt) | Commented exceptions for `scripts/check-config-sync.sh`: config reads the extractor regex can't see, and keys deliberately absent from the config jsons |
-| [`Doxyfile`](Doxyfile) | Doxygen configuration; there is no make target, run `doxygen docs/Doxyfile` from the repo root and read `docs/html/` (gitignored). `PROJECT_NUMBER` is bumped by hand, `release.sh` does not touch it |
 
 ## Frontend
 
@@ -82,15 +76,12 @@ tree.
 
 | File | What's there |
 |---|---|
-| [`../tools/fitness/gen_crypto_vectors.py`](../tools/fitness/gen_crypto_vectors.py) | One-off snapshot of the upstream Mi Fitness crypto as fixed input/output pairs, run against the Python bridge; the C++ port's crypto tests compare against them |
-| [`../tools/newtab-extension/`](../tools/newtab-extension/) | Chrome extension (Manifest V3) that opens `/now` of Life OS in every new tab; install steps in its README |
 
 ## Scripts (`scripts/`)
 
 | Script | Purpose |
 |---|---|
 | `new-resource.sh` | Scaffold a FULL CRUD resource (domain + repository + controller + registry + openapi + test) per docs/CONVENTIONS.md; `--owned` scaffolds a per-user resource |
-| `new-endpoint.sh` | Scaffold a single controller + registry row + optional test + optional OpenAPI patch |
 | `new-job.sh` | Scaffold a module's job handler in `src/<module>/jobs/` and wire it into the module's `register_jobs()` (and that into `app/JobHandlers.cpp` for a first handler) |
 | `new-module.sh` | Scaffold a feature-module master switch (config flag + `Core::<name>_enabled()` + compose, both charts, docs/CONFIG.md), wired like the habits and notes modules; handlers open with `API_MODULE_USER_GUARD` |
 | `new-migration.sh` | Generate the next `NNN_<slug>.sql` |
@@ -111,10 +102,7 @@ tree.
 | `check-helm-render.sh` | Render the cpp-env umbrella with CI values and assert deploy-path invariants (ports, hosts, empty credential defaults); render the prod releases from `deploy/values-*prod.yaml` and assert the prod security floor (rate limit on and fail-closed, CSRF, idempotency, JWT, Secure cookies) |
 | `check-selftest.sh` | Prove the gate scripts bite (the `check-*` gates + `assemble-changelog.sh --check`): plant known breakages in scratch copies, require each gate to fail AND name it (control-pass first, counted mutators, a no-op mutation is itself a failure; needs helm+yq; the oasdiff and pyyaml cases print a visible SELFTEST SKIP line where those tools are absent and the verdict counts them apart) |
 | `prod-check.sh` | `make prod-check`: renders the production release (`helm/life-os-cpp` + `deploy/values-prod.yaml`) and asserts the floor on the rendered ConfigMap and Deployment env: auth on, cookies Secure + CSRF, limiter fail-closed, docs off, HSTS on, no public-path override, credentials only from a Secret |
-| `devpod-up.sh` | Bring up the DevPod workspace in Kubernetes: installs `helm/cpp-env` with `values-devpod.yaml` into `life-os-dev` (refuses `life-os`), registers the `life-os-k8s` DevPod provider and runs `devpod up`; `stop` and `destroy` subcommands (docs/DEVPOD.md) |
 | `lint-openapi.sh` | Spectral lint with project ruleset |
 | `make-jwt.sh` | Mint a dev HS256 JWT (no Python/Node deps) |
 | `smoke.sh` | curl through critical endpoints (health, traceparent, validation, metrics) |
-| `bench.sh` | wrk benchmark with config presets |
-| `bench-ci.sh` | CI/nightly benchmark orchestrator — emits the JSON github-action-benchmark reads (`wrk2bench.sh` converts wrk output; `bench-incremental.sh` measures warm rebuild times) |
 | `env-check.sh` | Report unset `${VAR}` placeholders in config without defaults |

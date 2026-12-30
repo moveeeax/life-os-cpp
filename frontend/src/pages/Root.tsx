@@ -29,9 +29,3 @@ export function LoginRedirect() {
   const location = useLocation();
   return <Navigate to="/" replace state={location.state} />;
 }
-
-/** The freelance section was /practice before 2.0.0. */
-export function PracticeRedirect() {
-  const { pathname, search } = useLocation();
-  return <Navigate to={pathname.replace(/^\/practice/, '/freelance') + search} replace />;
-}

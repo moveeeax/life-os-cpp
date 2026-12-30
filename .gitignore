@@ -148,7 +148,6 @@ helm/cpp-env/.demo-secrets.env
 # Local file-storage backend (Storage::LocalStorage) — never commit uploads
 data/uploads/
 
-# Local dry-run benchmark output (scripts/bench-ci.sh OUT_DIR default)
 bench-out/
 
 # Local planning artifacts (specs, plans) are never published in this repo.
@@ -159,5 +158,3 @@ superpowers/
 __pycache__/
 *.pyc
 
-# DevPod: throwaway credentials of the dev env (scripts/devpod-up.sh)
-.devpod.env

@@ -41,8 +41,7 @@ regexes = [
   # helm/cpp-env/values-ci.yaml render fixtures (never deployed).
   '''ci-(?:jwt-secret|db-pass|redis-pass)[0-9a-z-]*''',
   # tests/fixtures/xiaomi_crypto_vectors.json: golden Xiaomi crypto vectors.
-  # These are base64 of the fixed byte sequences from the generator
-  # tools/fitness/gen_crypto_vectors.py: bytes(range(32)) and b"\x01" * 32. They
+  # These are base64 of fixed byte sequences: bytes(range(32)) and b"\x01" * 32. They
   # are called keys by their role in the algorithm; they unlock nothing and
   # grant no access. Excluded by value, as the comment above requires: the
   # path must not be excluded as a whole, or a real key pasted into this file

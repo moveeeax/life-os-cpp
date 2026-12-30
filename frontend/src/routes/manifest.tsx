@@ -1,13 +1,11 @@
-import { Navigate } from 'react-router';
-
 import { Permission } from '@/lib/auth/permissions';
 
-import { lazyPage, shell, type RouteEntry } from '@/lib/routes';
+import { lazyPage, type RouteEntry } from '@/lib/routes';
 
 import { accountRoutes } from '@/core/account/routes';
 import { adminRoutes } from '@/core/admin/routes';
 import { routes as authRoutes } from '@/core/auth/routes';
-import { LoginRedirect, PracticeRedirect, RootPage } from '@/pages/Root';
+import { LoginRedirect, RootPage } from '@/pages/Root';
 import { accountCards, adminPages, moduleRoutes } from '@/routes/modules';
 
 const AboutPage = lazyPage(() => import('@/pages/About'), 'AboutPage');
@@ -57,10 +55,6 @@ export const routes: RouteEntry[] = [
   // Sections of the dashboard. A section checks its own permission and shows
   // a "no access" card: the guards' permission fallback is `/`, which would
   // bounce a signed-in user straight back here.
-  // Releases before 2.0.0 had the Now screen here and Freelance under /practice.
-  shell('/now', <Navigate to="/tasks" replace />),
-  shell('/practice/*', <PracticeRedirect />),
-
   // ── Modules (modules/<name>/index.ts, listed in ./modules.ts) ───────────
   ...moduleRoutes,
 
