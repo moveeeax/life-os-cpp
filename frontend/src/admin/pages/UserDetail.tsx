@@ -4,15 +4,15 @@ import { useState } from 'react';
 
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { FormField } from '@/components/FormField';
-import { RoleSelect } from '@/components/RoleSelect';
+import { RoleSelect } from '@/admin/components/RoleSelect';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/components/ui/toaster';
-import { useAdminUser, useDeleteAdminUser, useUpdateAdminUser } from '@/hooks/useAdminUser';
+import { useAdminUser, useDeleteAdminUser, useUpdateAdminUser } from '@/admin/hooks/useAdminUser';
 import { useErrorToast } from '@/hooks/useErrorToast';
 import { useMe } from '@/hooks/useMe';
-import { AdjustDialog } from '@/pages/admin/billing/AdjustDialog';
+import { AdjustDialog } from '@/admin/pages/billing/AdjustDialog';
 
 export function AdminUserDetailPage() {
   const { id = '' } = useParams<{ id: string }>();

@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/FormField';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/components/ui/toaster';
-import { submitJoinFromInvite } from '@/lib/auth/joinFromInvite';
+import { submitJoinFromInvite } from '@/auth/joinFromInvite';
 import { resetPasswordSchema } from '@/lib/schemas/auth';
 
 type FormValues = z.infer<typeof resetPasswordSchema>;

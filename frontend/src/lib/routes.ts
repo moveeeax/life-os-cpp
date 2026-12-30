@@ -16,6 +16,30 @@ export function lazyPage<K extends string, M extends Record<K, ComponentType>>(
 export type RouteGuard = 'public' | 'auth' | 'confirmed' | 'admin';
 export type RouteLayout = 'classic' | 'shell' | 'bare';
 
+/** A card a module adds to the /account page. */
+export interface AccountCard {
+  id: string;
+  Card: ComponentType;
+  /** Show it only to a user who holds this permission bit. */
+  permission?: number;
+}
+
+/** A page a module adds under /admin: its route and its tile on the dashboard. */
+export interface AdminPage {
+  path: string;
+  element: ReactElement;
+  title: string;
+  description: string;
+  icon: ComponentType<{ className?: string }>;
+}
+
+/** What modules/<name>/index.ts declares. */
+export interface AppModule {
+  routes: RouteEntry[];
+  accountCards?: AccountCard[];
+  adminPages?: AdminPage[];
+}
+
 export interface RouteEntry {
   path: string;
   element: ReactElement;

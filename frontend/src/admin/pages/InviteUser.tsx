@@ -3,7 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigate } from 'react-router';
 
 import { FormField } from '@/components/FormField';
-import { RoleSelect } from '@/components/RoleSelect';
+import { RoleSelect } from '@/admin/components/RoleSelect';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
