@@ -7,7 +7,7 @@
  * ## When to use the outbox vs the after-response hook
  *
  * The default dispatch discipline is the after-response hook — the 4-arg
- * `Api::with_repo_errors` overload (http/HandlerSupport.hpp): commit the DB
+ * `Api::with_repo_errors` overload (platform/http/HandlerSupport.hpp): commit the DB
  * write, send the response, then fire the side effect (Jobs::submit, email,
  * webhook). That is best-effort BY DESIGN: a process that dies between the DB
  * commit and the submit loses the event, and a failed submit is only logged.
@@ -17,7 +17,7 @@
  *
  * Use the outbox when losing the event corrupts truth someone relies on:
  *   - money paths: a receipt/refund notice for a ledger write that DID happen
- *     (src/core/billing/emails/BillingEmails.hpp discipline — the wallet write is durable,
+ *     (src/core/shared/billing/emails/BillingEmails.hpp discipline — the wallet write is durable,
  *     so the notice about it must eventually go out too);
  *   - webhooks that downstream systems reconcile against ("payment captured");
  *   - any event where "DB committed but nobody was told" needs a human to

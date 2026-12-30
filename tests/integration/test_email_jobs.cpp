@@ -16,9 +16,9 @@
 
 #include <nlohmann/json.hpp>
 
-#include "core/users/data/RoleRepository.hpp"
-#include "core/users/data/UserRepository.hpp"
-#include "core/users/emails/AccountEmailWorker.hpp"
+#include "core/shared/users/data/RoleRepository.hpp"
+#include "core/shared/users/data/UserRepository.hpp"
+#include "core/shared/users/emails/AccountEmailWorker.hpp"
 #include "platform/cache/Cache.hpp"
 #include "platform/email/GenericEmail.hpp"
 #include "platform/jobs/Jobs.hpp"

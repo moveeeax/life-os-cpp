@@ -200,7 +200,7 @@ spec:
               value: {{ .Values.jobs.retryBackoffBaseMs | quote }}
             # billing module — master switch plus the non-secret
             # billing.paypal.* config, matching how the app reads them
-            # (see src/core/billing/domain/PayPalClient.hpp). The client secret is the
+            # (see src/core/shared/billing/domain/PayPalClient.hpp). The client secret is the
             # only true credential and comes from the chart Secret.
             - name: BILLING_ENABLED
               value: {{ .Values.billing.enabled | quote }}

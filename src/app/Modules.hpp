@@ -7,7 +7,7 @@
 
 #include <vector>
 
-#include "core/module/Module.hpp"
+#include "core/shared/module/Module.hpp"
 
 namespace Core {
 

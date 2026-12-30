@@ -103,7 +103,7 @@ CI's production toolchain is GCC + vcpkg, and rebuilding the vcpkg dependency
 world under a second compiler is a non-starter for a nightly. So the fuzzers
 deliberately do **not** link `app_core`: each harness compiles the specific
 parser TU directly, and those TUs are kept std-only for exactly this reason
-(`Trace.cpp`, `core/billing/domain/PayPalParse.cpp`, `platform/utils/Strings.cpp`;
+(`Trace.cpp`, `core/shared/billing/domain/PayPalParse.cpp`, `platform/utils/Strings.cpp`;
 `platform/utils/ConfigExpand.cpp` additionally needs header-only nlohmann/json, taken
 from the distro package). If you move a fuzzed parser into a TU with heavier
 includes, the fuzz build breaks — that's the tripwire telling you to keep the

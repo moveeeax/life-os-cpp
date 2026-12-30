@@ -14,7 +14,7 @@ scrape_configs:
       - targets: ['localhost:9090']
 
   # life-os-cpp (HTTP service). Exposes /metrics on :9090 inside the compose
-  # network — see Observability::initialize() in src/app/Core.hpp.
+  # network — see Observability::initialize() in src/app/Runtime.hpp.
   - job_name: life_os_cpp
     metrics_path: /metrics
     static_configs:

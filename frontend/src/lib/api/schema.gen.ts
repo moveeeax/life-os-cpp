@@ -3773,7 +3773,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         name: string;
-                        /** @description Bitmask — see Domain::Permission::k* in src/core/users/model/Role.hpp */
+                        /** @description Bitmask — see Domain::Permission::k* in src/platform/security/Permission.hpp */
                         permissions: number;
                         /** @default false */
                         is_default?: boolean;

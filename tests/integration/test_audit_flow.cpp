@@ -12,12 +12,12 @@
 
 #include <nlohmann/json.hpp>
 
-#include "admin/audit/api/AuditController.hpp"
-#include "admin/users/api/AdminController.hpp"
-#include "auth/api/AuthController.hpp"
-#include "core/users/data/RoleRepository.hpp"
-#include "core/users/data/UserRepository.hpp"
-#include "core/users/model/Role.hpp"
+#include "core/admin/audit/api/AuditController.hpp"
+#include "core/admin/users/api/AdminController.hpp"
+#include "core/auth/api/AuthController.hpp"
+#include "core/shared/users/data/RoleRepository.hpp"
+#include "core/shared/users/data/UserRepository.hpp"
+#include "core/shared/users/model/Role.hpp"
 #include "platform/security/Auth.hpp"
 #include "test_helpers.hpp"
 

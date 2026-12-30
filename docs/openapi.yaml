@@ -189,7 +189,7 @@ components:
         status: { type: integer, description: "HTTP status code, duplicated into the body" }
         message: { type: string }
         code: { type: string }
-    # Mirrors Domain::to_json(Role) in src/core/users/model/Role.hpp.
+    # Mirrors Domain::to_json(Role) in src/core/shared/users/model/Role.hpp.
     Role:
       type: object
       required: [id, name, permissions, is_default]
@@ -198,7 +198,7 @@ components:
         name:        { type: string }
         permissions: { type: integer, description: Bitmask — Domain::Permission::k* }
         is_default:  { type: boolean }
-    # Mirrors Domain::to_json(User) in src/core/users/model/User.hpp.
+    # Mirrors Domain::to_json(User) in src/core/shared/users/model/User.hpp.
     # `role` is only present when the row was loaded with its role joined.
     User:
       type: object
@@ -219,7 +219,7 @@ components:
       type: object
       properties:
         message: { type: string }
-    # Mirrors Domain::to_json(Package) in src/core/billing/model/Billing.hpp.
+    # Mirrors Domain::to_json(Package) in src/core/shared/billing/model/Billing.hpp.
     BillingPackage:
       type: object
       required: [id, title, amount_cents, credits, active, sort, created_at, updated_at]
@@ -232,7 +232,7 @@ components:
         sort:         { type: integer }
         created_at:   { type: string }
         updated_at:   { type: string }
-    # Mirrors Domain::to_json(WalletEntry) in src/core/billing/model/Billing.hpp — the
+    # Mirrors Domain::to_json(WalletEntry) in src/core/shared/billing/model/Billing.hpp — the
     # full internal/admin shape, INCLUDING created_by. Not used by the
     # user-facing GET /api/v1/account/billing/wallet response — see PublicWalletEntry.
     WalletEntry:
@@ -325,7 +325,7 @@ components:
         kind: { type: string, description: 'text, photo, voice, document and the like' }
         text: { type: string, description: 'The text or caption; "[voice]" and such for media without words' }
         chat: { type: string, description: The chat id (search results only) }
-    # Mirrors Domain::to_json(ApiKey) in src/core/users/model/ApiKey.hpp. key_hash
+    # Mirrors Domain::to_json(ApiKey) in src/core/shared/users/model/ApiKey.hpp. key_hash
     # never leaves the database.
     ApiKey:
       type: object
@@ -4658,7 +4658,7 @@ paths:
               required: [name, permissions]
               properties:
                 name:        { type: string, minLength: 1, maxLength: 64 }
-                permissions: { type: integer, description: Bitmask — see Domain::Permission::k* in src/core/users/model/Role.hpp }
+                permissions: { type: integer, description: Bitmask — see Domain::Permission::k* in src/platform/security/Permission.hpp }
                 is_default:  { type: boolean, default: false }
       responses:
         '201':

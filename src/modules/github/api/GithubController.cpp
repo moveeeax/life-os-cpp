@@ -21,10 +21,6 @@
 
 #include <nlohmann/json.hpp>
 
-#include "http/Caller.hpp"
-#include "http/Guards.hpp"
-#include "http/HandlerSupport.hpp"
-#include "http/RequestUtils.hpp"
 #include "modules/github/data/LinkRepository.hpp"
 #include "modules/github/data/MuteRepository.hpp"
 #include "modules/github/data/RepoRepository.hpp"
@@ -32,6 +28,10 @@
 #include "modules/github/domain/Rules.hpp"
 #include "modules/github/domain/Settings.hpp"
 #include "platform/cache/Cache.hpp"
+#include "platform/http/Caller.hpp"
+#include "platform/http/Guards.hpp"
+#include "platform/http/HandlerSupport.hpp"
+#include "platform/http/RequestUtils.hpp"
 #include "platform/jobs/Jobs.hpp"
 #include "platform/net/Http.hpp"
 #include "platform/security/Audit.hpp"

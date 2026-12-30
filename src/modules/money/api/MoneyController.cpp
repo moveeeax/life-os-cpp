@@ -25,12 +25,6 @@
 
 #include <nlohmann/json.hpp>
 
-#include "http/FieldChecks.hpp"
-#include "http/Guards.hpp"
-#include "http/HandlerSupport.hpp"
-#include "http/ParseJobStart.hpp"
-#include "http/RequestUtils.hpp"
-#include "http/Validation.hpp"
 #include "modules/money/data/AccountRepository.hpp"
 #include "modules/money/data/AdvisorReportRepository.hpp"
 #include "modules/money/data/CategoryRepository.hpp"
@@ -54,6 +48,12 @@
 #include "modules/money/jobs/RatesJob.hpp"
 #include "platform/database/JobRows.hpp"
 #include "platform/database/Zones.hpp"
+#include "platform/http/FieldChecks.hpp"
+#include "platform/http/Guards.hpp"
+#include "platform/http/HandlerSupport.hpp"
+#include "platform/http/ParseJobStart.hpp"
+#include "platform/http/RequestUtils.hpp"
+#include "platform/http/Validation.hpp"
 #include "platform/jobs/Jobs.hpp"
 #include "platform/jobs/Outbox.hpp"
 #include "platform/utils/Currencies.hpp"

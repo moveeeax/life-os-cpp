@@ -13,8 +13,8 @@
 
 #include <nlohmann/json.hpp>
 
-#include "account/appearance/api/PreferencesController.hpp"
-#include "core/users/model/Role.hpp"
+#include "core/account/appearance/api/PreferencesController.hpp"
+#include "core/shared/users/model/Role.hpp"
 #include "platform/database/Database.hpp"
 #include "test_helpers.hpp"
 

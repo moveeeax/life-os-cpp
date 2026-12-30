@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ToastProvider } from '@/components/ui/toaster';
 import { LoginRedirect } from '@/pages/Root';
-import { SignInPage } from '@/auth/pages/SignIn';
+import { SignInPage } from '@/core/auth/pages/SignIn';
 
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 

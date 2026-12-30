@@ -10,7 +10,7 @@
  *
  *        An object the store would not remove keeps its purge for the next
  *        tick. Idempotent: a missing object is fine for the store. Same shape
- *        as media_sweep (core/library/jobs/MediaSweep.hpp).
+ *        as media_sweep (core/shared/library/jobs/MediaSweep.hpp).
  */
 
 #pragma once

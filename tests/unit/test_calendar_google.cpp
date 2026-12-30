@@ -11,7 +11,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "account/integrations/calendar/domain/Google.hpp"
+#include "core/account/integrations/calendar/domain/Google.hpp"
 #include "platform/utils/Seal.hpp"
 
 namespace {

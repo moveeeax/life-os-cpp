@@ -17,7 +17,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "core/users/model/Role.hpp"
+#include "core/shared/users/model/Role.hpp"
 #include "modules/health/metrics/api/MeasurementsController.hpp"
 #include "platform/database/Database.hpp"
 #include "test_helpers.hpp"

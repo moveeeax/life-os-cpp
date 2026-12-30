@@ -1,6 +1,6 @@
 /**
  * Permission bit catalogue — THE frontend mirror of Domain::Permission::k*
- * in src/core/users/model/Role.hpp on the backend. Single source: the Permission
+ * in src/platform/security/Permission.hpp on the backend. Single source: the Permission
  * constants and the admin Roles page checkbox list are both derived from
  * here. Add a row when the C++ side carves out a new bit.
  */
@@ -24,7 +24,7 @@ export const PERMISSION_BITS: PermissionBit[] = [
   { bit: 0x08, label: 'Fitness sync', hint: 'Fitness probe and sync enqueue/status' },
   // Bits 0x10..0x80 are NOT carved out on the backend yet — only the rows
   // above and kAdminister (0x40000000, a dedicated sentinel bit) exist in
-  // Domain::Permission (src/core/users/model/Role.hpp). Add a row here the moment you
+  // Domain::Permission (src/platform/security/Permission.hpp). Add a row here the moment you
   // define a new kPermission bit there; do not expose checkboxes for bits the
   // backend can't authorise.
 ];

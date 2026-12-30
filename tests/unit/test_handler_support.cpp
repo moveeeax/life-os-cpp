@@ -17,9 +17,9 @@
 
 #include <nlohmann/json.hpp>
 
-#include "core/users/data/UserRepository.hpp"
-#include "http/HandlerSupport.hpp"
+#include "core/shared/users/data/UserRepository.hpp"
 #include "platform/database/RepoErrors.hpp"
+#include "platform/http/HandlerSupport.hpp"
 
 using json = nlohmann::json;
 

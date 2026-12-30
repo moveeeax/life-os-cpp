@@ -2,7 +2,7 @@
 # Directory-level include-dependency gate for src/.
 #
 # The include graph IS the architecture: the phase-1 modularity work
-# measured that Guards.hpp -> Core.hpp made every controller transitively
+# measured that Guards.hpp -> Runtime.hpp made every controller transitively
 # include Kafka/PayPal/OTel, so touching Core recompiled 22 of 64 TUs.
 # This gate keeps the untangled graph untangled: every cross-directory
 # `#include "dir/File.hpp"` in src/ must correspond to an edge declared in
@@ -10,14 +10,14 @@
 # even if someone adds the edge to the declaration file:
 #
 #   1. platform/utils/ includes nothing outside platform/utils/ (it is the bottom layer).
-#   2. app/Core.hpp (the composition root that pulls every subsystem) is
-#      included only by the binary entry points and api/HealthController.hpp
+#   2. app/Runtime.hpp (the composition root that pulls every subsystem) is
+#      included only by the binary entry points and app/HealthController.hpp
 #      — everyone else uses the tiny platform/utils/Modules.hpp.
 #   3. platform/webhooks -> platform/email is dead (it closed the email/jobs/webhooks cycle).
-#   4. platform/ includes nothing from modules/, auth/, account/, admin/,
-#      system/, api/, http/, core/ or app/.
-#   5. core/ includes only core/ and platform/; auth/, account/, admin/ and
-#      system/ do not include each other; modules include none of them.
+#   4. platform/ includes nothing from modules/, core/ or app/.
+#   5. core/shared/ includes only itself and platform/; the sections under core/
+#      (auth, account, admin, system) do not include each other or a module;
+#      a module includes core/shared/ and no section.
 #
 # Pure bash+grep, runs in well under a second, no build needed.
 set -euo pipefail
@@ -37,8 +37,8 @@ DEPS="$REPO/docs/module-deps.txt"
 
 # Files (relative to src/) that may include the composition root. Everything
 # else must use platform/utils/Modules.hpp for the module switches / shutdown flag.
-# app/Core.cpp is Core.hpp's own body file (de-inlined into app_core).
-CORE_HPP_ALLOWED="main.cpp worker_main.cpp api/HealthController.hpp app/Core.cpp"
+# app/Runtime.cpp is Runtime.hpp's own body file (de-inlined into app_core).
+CORE_HPP_ALLOWED="main.cpp worker_main.cpp app/HealthController.hpp app/Runtime.cpp"
 
 fail=0
 
@@ -90,40 +90,44 @@ while IFS='|' read -r file edge inc; do
     fi
 
     # Rule 4: platform/ is infrastructure and knows nothing about the application.
-    if [[ "$from" == platform/* && "$to" =~ ^(modules|auth|account|admin|system|api|http|core|app)(/|$) ]]; then
+    if [[ "$from" == platform/* && "$to" =~ ^(modules|core|app)(/|$) ]]; then
         echo "ERROR: forbidden edge $from -> $to" >&2
         echo "  $file includes \"$inc\" — platform/ may not depend on application code." >&2
         fail=1
         continue
     fi
 
-    # Rule 5: the base template is layered (docs/BASE-TEMPLATE.md §3). core/ holds
-    # what the sections share and knows none of them; a section (auth, account,
-    # admin, system) knows no other section; a module knows core/ and no section.
-    top="${from%%/*}"
-    target="${to%%/*}"
+    # Rule 5: the base template is layered (docs/BASE-TEMPLATE.md §3). core/shared/
+    # holds what the sections share and knows none of them; a section (core/auth,
+    # account, admin, system) knows no other section; a module knows core/shared/.
+    section=""
+    [[ "$from" =~ ^core/(auth|account|admin|system)(/|$) ]] && section="${BASH_REMATCH[1]}"
+    target=""
+    [[ "$to" =~ ^core/(auth|account|admin|system)(/|$) ]] && target="${BASH_REMATCH[1]}"
     broken=0
-    case "$top" in
-    core) [[ "$target" == core || "$target" == platform ]] || broken=1 ;;
-    auth | account | admin | system) [[ "$target" =~ ^(auth|account|admin|system|modules)$ && "$target" != "$top" ]] && broken=1 ;;
-    modules) [[ "$target" =~ ^(auth|account|admin|system)$ ]] && broken=1 ;;
-    esac
+    if [[ "$from" == core/shared/* ]]; then
+        [[ "$to" =~ ^(core/shared|platform)(/|$) ]] || broken=1
+    elif [ -n "$section" ]; then
+        [[ (-n "$target" && "$target" != "$section") || "$to" == modules/* ]] && broken=1
+    elif [[ "$from" == modules/* && -n "$target" ]]; then
+        broken=1
+    fi
     if [ "$broken" -eq 1 ]; then
         echo "ERROR: forbidden edge $from -> $to" >&2
-        echo "  $file includes \"$inc\" — put what both need in core/ (docs/BASE-TEMPLATE.md §3)." >&2
+        echo "  $file includes \"$inc\" — put what both need in core/shared/ (docs/BASE-TEMPLATE.md §3)." >&2
         fail=1
         continue
     fi
 
-    # Rule 2: app/Core.hpp only from the explicit allowlist.
-    if [ "$inc" = "app/Core.hpp" ]; then
+    # Rule 2: app/Runtime.hpp only from the explicit allowlist.
+    if [ "$inc" = "app/Runtime.hpp" ]; then
         ok=0
         for allowed in $CORE_HPP_ALLOWED; do
             [ "$file" = "src/$allowed" ] && ok=1
         done
         if [ "$ok" -eq 0 ]; then
-            echo "ERROR: forbidden include of the composition root: $file includes \"app/Core.hpp\"" >&2
-            echo "  Only these may include Core.hpp: $(echo "$CORE_HPP_ALLOWED" | sed 's/[^ ]*/src\/&/g')." >&2
+            echo "ERROR: forbidden include of the composition root: $file includes \"app/Runtime.hpp\"" >&2
+            echo "  Only these may include Runtime.hpp: $(echo "$CORE_HPP_ALLOWED" | sed 's/[^ ]*/src\/&/g')." >&2
             echo "  For Core::<module>_enabled() / Core::is_shutting_down() include \"platform/utils/Modules.hpp\"." >&2
             fail=1
             continue

@@ -300,7 +300,7 @@ externalDatabase:
   poolSize: 10
   replicaHost: ""  # e.g. postgres-ro.example.svc.cluster.local — leave empty to disable replicas
   # Keep false on the worker: the life-os-cpp init-container owns schema migrations.
-  # Core.hpp defaults this to true, so leaving it unset would make every worker
+  # Runtime.hpp defaults this to true, so leaving it unset would make every worker
   # pod race the API for the migration advisory lock at startup.
   migrationsEnabled: false
 

@@ -20,17 +20,17 @@
 
 #include <nlohmann/json.hpp>
 
-#include "http/Caller.hpp"
-#include "http/FieldChecks.hpp"
-#include "http/Guards.hpp"
-#include "http/HandlerSupport.hpp"
-#include "http/RequestUtils.hpp"
-#include "http/Validation.hpp"
 #include "modules/goals/data/Errors.hpp"
 #include "modules/goals/data/GoalRepository.hpp"
 #include "modules/goals/domain/Fields.hpp"
 #include "modules/goals/domain/Progress.hpp"
 #include "platform/database/Zones.hpp"
+#include "platform/http/Caller.hpp"
+#include "platform/http/FieldChecks.hpp"
+#include "platform/http/Guards.hpp"
+#include "platform/http/HandlerSupport.hpp"
+#include "platform/http/RequestUtils.hpp"
+#include "platform/http/Validation.hpp"
 #include "platform/security/Auth.hpp"
 #include "platform/utils/ErrorResponse.hpp"
 #include "platform/utils/Modules.hpp"

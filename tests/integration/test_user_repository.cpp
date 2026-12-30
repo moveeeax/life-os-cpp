@@ -10,7 +10,7 @@
 
 #include <gtest/gtest.h>
 
-#include "core/users/data/UserRepository.hpp"
+#include "core/shared/users/data/UserRepository.hpp"
 #include "platform/database/Database.hpp"
 #include "platform/database/SqlErrors.hpp"
 #include "test_helpers.hpp"

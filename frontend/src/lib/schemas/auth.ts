@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /**
- * Mirrors Validation::* on the backend (src/http/Validation.hpp + the
+ * Mirrors Validation::* on the backend (src/platform/http/Validation.hpp + the
  * register/login/reset handlers). zod is the source of truth on the
  * client; the backend re-validates on every request.
  */

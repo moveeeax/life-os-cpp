@@ -11,7 +11,7 @@
 set -euo pipefail
 
 REPO="${REPO_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
-CODE="$REPO/src/api/Endpoints.hpp"
+CODE="$REPO/src/app/Endpoints.hpp"
 SPEC="$REPO/docs/openapi.yaml"
 
 if [[ ! -f "$CODE" || ! -f "$SPEC" ]]; then

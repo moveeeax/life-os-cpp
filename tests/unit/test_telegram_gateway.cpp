@@ -8,7 +8,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "account/integrations/telegram/domain/Gateway.hpp"
+#include "core/account/integrations/telegram/domain/Gateway.hpp"
 
 namespace {
 

@@ -7,7 +7,7 @@ import { Permission } from './permissions';
 
 /**
  * Cross-language drift guard: the TS Permission bits in permissions.ts MUST
- * equal Domain::Permission::k* in src/core/users/model/Role.hpp. The whole point of
+ * equal Domain::Permission::k* in src/platform/security/Permission.hpp. The whole point of
  * keeping the bit layout identical (so a mixed-language deploy can share role
  * rows) only holds if the two definitions can't silently diverge.
  *
@@ -17,7 +17,7 @@ import { Permission } from './permissions';
  */
 
 const ROLE_HPP = fileURLToPath(
-  new URL('../../../../src/core/users/model/Role.hpp', import.meta.url),
+  new URL('../../../../src/platform/security/Permission.hpp', import.meta.url),
 );
 
 /** Pull `inline constexpr std::uint32_t kName = 0x..;` values out of Role.hpp. */
@@ -30,7 +30,7 @@ function parsePermissionBits(src: string): Record<string, number> {
   return out;
 }
 
-describe('Permission bits mirror Domain::Permission (src/core/users/model/Role.hpp)', () => {
+describe('Permission bits mirror Domain::Permission (src/platform/security/Permission.hpp)', () => {
   const cpp = parsePermissionBits(readFileSync(ROLE_HPP, 'utf8'));
 
   it('parsed the C++ constants (sanity)', () => {

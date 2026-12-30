@@ -22,11 +22,11 @@
 
 #include <nlohmann/json.hpp>
 
-#include "core/users/model/Role.hpp"
+#include "core/shared/users/model/Role.hpp"
+#include "core/system/files/api/FilesController.hpp"
 #include "platform/database/Database.hpp"
 #include "platform/files/jobs/Sweep.hpp"
 #include "platform/storage/ObjectStore.hpp"
-#include "system/files/api/FilesController.hpp"
 #include "test_helpers.hpp"
 
 using json = nlohmann::json;

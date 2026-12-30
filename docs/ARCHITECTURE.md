@@ -37,31 +37,32 @@ the module's registration. `health` is split into `metrics/` (which also has
 `model/`, `xiaomi/` and `sync/`), `workout/`, `nutrition/` and `medical/`.
 A module's controllers are linked through its `module.cpp`, the base
 template's own through `src/app/ModuleControllers.hpp`; the helpers
-controllers share are in `src/http/`. The composition root and job
+controllers share are in `src/platform/http/`. The composition root and job
 registration are in `src/app/`.
 
 Infrastructure (database, cache, jobs, security, storage, net, llm, email,
 webhooks, observability, utils) lives in `src/platform/` and includes nothing
 of the application; `check-module-deps.sh` enforces that.
 
-The base template is layered (`docs/BASE-TEMPLATE.md`). `src/core/` holds what
-its sections share (users, billing, the media library, audit, the module
-registry) and serves no HTTP. `src/auth/`, `src/account/`, `src/admin/` and
-`src/system/` are the sections; they include `core/` and never each other.
-`src/api/` is the route registry and the health and discovery controller.
+The base template is `src/core/` and is layered (`docs/BASE-TEMPLATE.md`):
+`core/shared/` holds users, billing, the media library, audit and the module
+registry and serves no HTTP; `core/auth`, `account`, `admin` and `system` are
+the sections, which include `core/shared/` and never each other. `src/app/`
+composes the application and holds the route registry and the health and
+discovery controller.
 
 Allowed include edges between `src/` directories are declared in
 `docs/module-deps.txt` and enforced by `scripts/check-module-deps.sh`. Three
 rules are hard-coded in the gate: `utils/` includes nothing outside itself,
-`app/Core.hpp` is included only by the entry points (everything else uses
+`app/Runtime.hpp` is included only by the entry points (everything else uses
 `platform/utils/Modules.hpp`, which keeps the `Core::` namespace), and `webhooks`
 never includes `email`. The directory graph is a DAG: `core/` is the
 composition root and may name every module, a module never names `core/`.
 
 ### Integrations of the base template
 
-`src/account/integrations/calendar/` is the Google Calendar link, with the refresh tokens
-sealed in `calendar_links`. `src/account/integrations/telegram/` is the client of the
+`src/core/account/integrations/calendar/` is the Google Calendar link, with the refresh tokens
+sealed in `calendar_links`. `src/core/account/integrations/telegram/` is the client of the
 owner's Telegram gateway behind the Telegram routes. The agent that used both
 was removed; `docs/REFACTORING.md` describes the direction.
 
@@ -73,13 +74,13 @@ API, TLS and WebSocket support.
 - Each controller is an `HttpController<>` whose routes are declared with
   `ADD_METHOD_TO` inside `METHOD_LIST_BEGIN/END`, one line per endpoint.
 - Cross-cutting behaviour (request id and tracing, auth, rate limiting,
-  idempotency, CORS, metrics) is attached in `src/http/Middleware.cpp` through
+  idempotency, CORS, metrics) is attached in `src/platform/http/Middleware.cpp` through
   Drogon's advice hooks (`registerSyncAdvice`, `registerPreHandlingAdvice`,
   `registerPostHandlingAdvice`). There is no separate filter framework.
 
 Cost: controllers and middleware are written against Drogon's request and
 response types, so replacing the framework means touching every controller
-and `src/http/Middleware.cpp`.
+and `src/platform/http/Middleware.cpp`.
 
 Rejected: Crow (weaker middleware story), Pistache (smaller community),
 Boost.Beast (no controllers or middleware, everything by hand), cpprestsdk
@@ -111,7 +112,7 @@ Postgres schema named after it, and its migrations in
 are the four parts of one module, `health`. The base template,
 `platform/` and `http/` include no module; in `src/app` only `Modules.cpp`
 does, one line per module. A module describes itself in its `module.cpp`
-(`src/core/module/Module.hpp`): its switch, job handlers, schedules, owned
+(`src/core/shared/module/Module.hpp`): its switch, job handlers, schedules, owned
 tables and account-delete hook, and the controller headers that link its
 routes. Config keys and switches stay in `platform/utils`. No foreign key
 crosses a module boundary, so a link column may point at a row that is gone.
@@ -135,7 +136,7 @@ the include graph (`docs/module-deps.txt`):
   `Core::register_job_handlers()` (`src/app/JobHandlers.cpp`) calls the
   `register_jobs` of every listed module once at worker startup.
   `scripts/new-job.sh <module> <job-type>` scaffolds a handler in this shape.
-- `src/api/<Module>Controller.hpp` + `.cpp`: the routes (declarations in the
+- `src/app/<Module>Controller.hpp` + `.cpp`: the routes (declarations in the
   header, bodies in the `.cpp`).
 
 `src/github/` is this shape with a small domain: `Settings.hpp` (the OAuth
@@ -197,7 +198,7 @@ void shutdown();
 }
 ```
 
-`Core::initialize()` (`src/app/Core.cpp`) is the only production call site
+`Core::initialize()` (`src/app/Runtime.cpp`) is the only production call site
 and fixes the order:
 
 Config, Observability, config validation, Database, Migrations, Cache,
@@ -230,7 +231,7 @@ the default instance of a regular class and `get()` returns it.
 
 ## 6. Frontend boundary
 
-The sections of the base template live in `frontend/src/{auth,account,admin}/`
+The sections of the base template live in `frontend/src/core/{auth,account,admin}/`
 and import only the shared kit and their own folder. A module declares its
 routes, account cards and admin pages in `modules/<name>/index.ts`;
 `routes/modules.ts` lists the modules.
@@ -284,8 +285,8 @@ A route lives in three places, kept in sync by machine:
 
 | Surface | File | Checked by |
 |---|---|---|
-| Drogon registration | `src/api/*Controller.hpp` | `scripts/check-routes-registered.sh` |
-| Route registry | `src/api/Endpoints.hpp` (`Api::get_endpoints()`) | both scripts |
+| Drogon registration | `src/app/*Controller.hpp` | `scripts/check-routes-registered.sh` |
+| Route registry | `src/app/Endpoints.hpp` (`Api::get_endpoints()`) | both scripts |
 | Spec | `docs/openapi.yaml` | `scripts/check-openapi-drift.sh` |
 
 `check-routes-registered.sh` also fails on any `/api/` route without a version
@@ -330,7 +331,7 @@ written at roughly 75 routes in 10 controllers with the condition "reconsider
 if the route count grows several-fold, or if drift in request and response
 schemas (which the gates do not check) becomes a recurring source of bugs".
 On 2026-10-14 the registry holds 243 routes served by 22 controllers (255
-`ADD_METHOD_TO` lines in `src/api/*Controller.hpp`), and `docs/openapi.yaml`
+`ADD_METHOD_TO` lines in `src/app/*Controller.hpp`), and `docs/openapi.yaml`
 describes 169 paths with 243 operations. The count condition has fired. The
 decision stays no for the generator: the scaffolder still writes the three
 surfaces from §7 and the two gates still catch method-and-path drift at

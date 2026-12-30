@@ -14,7 +14,7 @@
 #include <nlohmann/json.hpp>
 
 #include "app/JobHandlers.hpp"
-#include "core/users/emails/AccountEmailWorker.hpp"  // Email::AccountEmails::kJobType
+#include "core/shared/users/emails/AccountEmailWorker.hpp"  // Email::AccountEmails::kJobType
 #include "modules/health/metrics/jobs/SyncJob.hpp"
 #include "platform/jobs/Dispatcher.hpp"
 #include "platform/jobs/Job.hpp"

@@ -38,7 +38,7 @@ repos:
         language: script
         # Only run when the spec or the endpoint registry changes — avoids
         # forcing the check on every unrelated edit.
-        files: '^(docs/openapi\.yaml|src/api/Endpoints\.hpp)$'
+        files: '^(docs/openapi\.yaml|src/app/Endpoints\.hpp)$'
         pass_filenames: false
 
       - id: openapi-lint

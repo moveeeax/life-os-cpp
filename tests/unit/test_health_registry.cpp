@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include "app/Core.hpp"
+#include "app/Runtime.hpp"
 #include "test_helpers.hpp"
 
 // These tests exercise Application::register_health_check / health_report

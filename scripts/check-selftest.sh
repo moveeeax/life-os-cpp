@@ -216,7 +216,7 @@ run_case() {
 # 1. A route registered in Api::get_endpoints() that the OpenAPI spec never
 #    heard of — the "added the endpoint, forgot the spec" drift.
 break_registry_ghost_route() {
-    python3 - "$1/src/api/Endpoints.hpp" <<'PY'
+    python3 - "$1/src/app/Endpoints.hpp" <<'PY'
 import sys
 path = sys.argv[1]
 anchor = '{"GET", "/api/v1/admin/jobs", "List jobs"},'
@@ -255,10 +255,10 @@ PY
 # 3. A hand-written ADD_METHOD_TO the registry never saw: the route would
 #    work, invisibly to --print-routes and the OpenAPI drift check.
 break_unlinked_controller() {
-    python3 - "$1/src/api/Api.hpp" <<'PY'
+    python3 - "$1/src/app/Api.hpp" <<'PY'
 import sys
 path = sys.argv[1]
-line = '#include "api/HealthController.hpp"\n'
+line = '#include "app/HealthController.hpp"\n'
 with open(path, encoding="utf-8") as fh:
     text = fh.read()
 if line not in text:
@@ -283,7 +283,7 @@ PY
 }
 
 break_rogue_controller_route() {
-    python3 - "$1/src/api/HealthController.hpp" <<'PY'
+    python3 - "$1/src/app/HealthController.hpp" <<'PY'
 import sys
 path = sys.argv[1]
 planted = 'ADD_METHOD_TO(HealthController::selftest_ghost, "/api/v1/selftest-ghost", Get);'
@@ -299,13 +299,13 @@ PY
 
 # A section of the base template reaching into another one.
 break_section_cross_include() {
-    printf '#include "account/appearance/data/PreferencesRepository.hpp"\n' >>"$1/src/admin/audit/api/AuditController.cpp"
+    printf '#include "core/account/appearance/data/PreferencesRepository.hpp"\n' >>"$1/src/core/admin/audit/api/AuditController.cpp"
 }
 
 # 4. An unversioned /api route re-entering the registry — the docs/ARCHITECTURE.md §7
 #    violation the versioning lint exists to stop.
 break_unversioned_registry_row() {
-    python3 - "$1/src/api/Endpoints.hpp" <<'PY'
+    python3 - "$1/src/app/Endpoints.hpp" <<'PY'
 import sys
 path = sys.argv[1]
 anchor = '{"GET", "/api/v1/admin/jobs", "List jobs"},'
@@ -638,16 +638,16 @@ PY
 
 # 14. A guard header quietly re-including the composition root — the include
 #     that used to make every controller TU transitively pull Kafka/PayPal/
-#     OTel through Guards.hpp -> Core.hpp.
+#     OTel through Guards.hpp -> Runtime.hpp.
 break_module_dep_core_hub() {
-    python3 - "$1/src/http/Guards.hpp" <<'PY'
+    python3 - "$1/src/modules/money/api/MoneyController.hpp" <<'PY'
 import sys
 path = sys.argv[1]
-planted = '#include "app/Core.hpp"'
+planted = '#include "app/Runtime.hpp"'
 with open(path, encoding="utf-8") as fh:
     text = fh.read()
 if planted in text:
-    sys.exit("break_module_dep_core_hub: %s already includes app/Core.hpp — "
+    sys.exit("break_module_dep_core_hub: %s already includes app/Runtime.hpp — "
              "the healthy tree is not healthy" % path)
 with open(path, "a", encoding="utf-8") as fh:
     fh.write("\n// planted by scripts/check-selftest.sh\n" + planted + "\n")
@@ -661,11 +661,11 @@ break_module_dep_platform_app() {
     python3 - "$1/src/platform/cache/Cache.hpp" <<'PY'
 import sys
 path = sys.argv[1]
-planted = '#include "http/Guards.hpp"'
+planted = '#include "core/shared/users/model/User.hpp"'
 with open(path, encoding="utf-8") as fh:
     text = fh.read()
 if planted in text:
-    sys.exit("break_module_dep_platform_app: %s already includes http/Guards.hpp — "
+    sys.exit("break_module_dep_platform_app: %s already includes the user model — "
              "the healthy tree is not healthy" % path)
 with open(path, "a", encoding="utf-8") as fh:
     fh.write("\n// planted by scripts/check-selftest.sh\n" + planted + "\n")
@@ -676,14 +676,14 @@ break_module_dep_declared_cycle() {
     python3 - "$1/docs/module-deps.txt" <<'PY'
 import sys
 path = sys.argv[1]
-planted = "platform/security -> http"
+planted = "platform/security -> platform/http"
 with open(path, encoding="utf-8") as fh:
     text = fh.read()
 if planted in text:
     sys.exit("break_module_dep_declared_cycle: %s already declares %r — the healthy tree is not healthy"
              % (path, planted))
-if "http -> platform/security" not in text:
-    sys.exit("break_module_dep_declared_cycle: %s no longer declares 'http -> platform/security' — pick another"
+if "platform/http -> platform/security" not in text:
+    sys.exit("break_module_dep_declared_cycle: %s no longer declares 'platform/http -> platform/security' — pick another"
              " edge whose reverse closes a cycle" % path)
 with open(path, "a", encoding="utf-8") as fh:
     fh.write("\n# planted by scripts/check-selftest.sh\n" + planted + "\n")
@@ -761,7 +761,7 @@ break_openapi_unassembled() {
 #     never heard of — the "added the key, forgot the skeletons and docs"
 #     drift the config-sync gate exists to stop.
 break_config_unregistered_key() {
-    python3 - "$1/src/app/Core.cpp" <<'PY'
+    python3 - "$1/src/app/Runtime.cpp" <<'PY'
 import sys
 path = sys.argv[1]
 planted = 'cfg.get<int>("selftest.planted_key", "SELFTEST_PLANTED_KEY", 1);'
@@ -817,7 +817,7 @@ PY
 #      literal-triple form against a site that reads the registry form
 #      (Config::Keys::worker_concurrency), so both parsers are exercised.
 break_config_default_mismatch() {
-    python3 - "$1/src/app/Core.cpp" <<'PY'
+    python3 - "$1/src/app/Runtime.cpp" <<'PY'
 import sys
 path = sys.argv[1]
 planted = 'cfg.get<int>("worker.concurrency", "WORKER_CONCURRENCY", 99);'
@@ -859,12 +859,12 @@ PY
 # the point: the selftest pins the gates to diagnostics a human can act on.
 
 run_case registry-ghost-route check-openapi-drift.sh break_registry_ghost_route \
-    "src/api/Endpoints.hpp docs/openapi.yaml" \
+    "src/app/Endpoints.hpp docs/openapi.yaml" \
     'missing from openapi.yaml' \
     'get /api/v1/selftest-ghost'
 
 run_case spec-method-flip check-openapi-drift.sh break_spec_method_flip \
-    "src/api/Endpoints.hpp docs/openapi.yaml" \
+    "src/app/Endpoints.hpp docs/openapi.yaml" \
     'missing from openapi.yaml' \
     'get /api/v1/admin/jobs' \
     'not registered in Api::get_endpoints()' \
@@ -907,7 +907,7 @@ run_case openapi-unassembled "assemble-openapi.sh --check" break_openapi_unassem
 
 run_case section-cross-include check-module-deps.sh break_section_cross_include \
     "src docs/module-deps.txt docs/module-cycles-allowlist.txt" \
-    'forbidden edge admin/audit/api -> account/appearance/data'
+    'forbidden edge core/admin/audit/api -> core/account/appearance/data'
 
 run_case rogue-controller-route check-routes-registered.sh break_rogue_controller_route \
     "src" \
@@ -916,12 +916,12 @@ run_case rogue-controller-route check-routes-registered.sh break_rogue_controlle
 
 run_case unlinked-controller check-routes-registered.sh break_unlinked_controller \
     "src" \
-    'CONTROLLER(S) not included by src/api/Api.hpp' \
-    'api/HealthController.hpp'
+    'CONTROLLER(S) not included by src/app/Api.hpp or ModuleControllers.hpp' \
+    'app/HealthController.hpp'
 
 run_case unlinked-module-controller check-routes-registered.sh break_unlinked_module_controller \
     "src" \
-    'not included by src/api/Api.hpp' \
+    'not included by src/app/Api.hpp or ModuleControllers.hpp' \
     'modules/money/api/MoneyController.hpp'
 
 run_case unversioned-registry-row check-routes-registered.sh break_unversioned_registry_row \
@@ -1036,18 +1036,18 @@ run_case module-dep-cycle-edge check-module-deps.sh break_module_dep_cycle_edge 
 
 run_case module-dep-core-hub check-module-deps.sh break_module_dep_core_hub \
     "$MODULE_DEPS_PATHS" \
-    'forbidden include of the composition root: src/http/Guards.hpp includes "app/Core.hpp"' \
+    'forbidden include of the composition root: src/modules/money/api/MoneyController.hpp includes "app/Runtime.hpp"' \
     'include "platform/utils/Modules.hpp"'
 
 run_case module-dep-platform-app check-module-deps.sh break_module_dep_platform_app \
     "$MODULE_DEPS_PATHS" \
-    'forbidden edge platform/cache -> http' \
+    'forbidden edge platform/cache -> core/shared/users/model' \
     'may not depend on application code'
 
 run_case module-dep-declared-cycle check-module-deps.sh break_module_dep_declared_cycle \
     "$MODULE_DEPS_PATHS" \
     'include cycle between src/ directories' \
-    'platform/security -> http' \
+    'platform/security -> platform/http' \
     'docs/module-cycles-allowlist.txt'
 
 run_case changelog-broken-fragment 'assemble-changelog.sh --check' break_changelog_fragment_type \
@@ -1072,7 +1072,7 @@ run_case config-default-mismatch check-config-sync.sh break_config_default_misma
     "$CONFIG_SYNC_PATHS" \
     "default-mismatch: config key 'worker.concurrency' (env WORKER_CONCURRENCY)" \
     '2 at src/worker_main.cpp:' \
-    '99 at src/app/Core.cpp:'
+    '99 at src/app/Runtime.cpp:'
 
 run_case config-compose-missing-env check-config-sync.sh break_config_compose_missing_env \
     "$CONFIG_SYNC_PATHS" \

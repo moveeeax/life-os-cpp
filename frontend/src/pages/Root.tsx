@@ -6,7 +6,7 @@ import { DASHBOARD_HOME, rootTarget } from '@/shell/sections';
 
 // The sign-in form carries zod and react-hook-form: only a guest loads it.
 const SignInPage = lazy(() =>
-  import('@/auth/pages/SignIn').then((m) => ({ default: m.SignInPage })),
+  import('@/core/auth/pages/SignIn').then((m) => ({ default: m.SignInPage })),
 );
 const loading = <div className="container mx-auto py-8 text-muted-foreground">Loading…</div>;
 

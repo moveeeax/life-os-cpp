@@ -43,7 +43,7 @@ spec:
 
         # NOTE: db_pool_* and jobs_queue_depth / jobs_dlq_depth gauges are NOT
         # published by the worker process — register_db_pool_metric_ runs only in
-        # non-Worker mode and the jobs depth gauges need Tasks (Core.hpp:130-138,
+        # non-Worker mode and the jobs depth gauges need Tasks (Runtime.hpp:130-138,
         # 404, 449), which the worker never initializes. Queue/DLQ/pool backlog is
         # alerted on the life-os-cpp PrometheusRule (which DOES emit them). Adding them
         # here would be dead rules. (Follow-up: register these on the worker too if

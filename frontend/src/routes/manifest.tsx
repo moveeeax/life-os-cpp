@@ -4,9 +4,9 @@ import { Permission } from '@/lib/auth/permissions';
 
 import { lazyPage, shell, type RouteEntry } from '@/lib/routes';
 
-import { accountRoutes } from '@/account/routes';
-import { adminRoutes } from '@/admin/routes';
-import { routes as authRoutes } from '@/auth/routes';
+import { accountRoutes } from '@/core/account/routes';
+import { adminRoutes } from '@/core/admin/routes';
+import { routes as authRoutes } from '@/core/auth/routes';
 import { LoginRedirect, PracticeRedirect, RootPage } from '@/pages/Root';
 import { accountCards, adminPages, moduleRoutes } from '@/routes/modules';
 
