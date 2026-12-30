@@ -13,6 +13,7 @@
 
 #include "platform/cache/Cache.hpp"
 #include "platform/security/Auth.hpp"
+#include "platform/security/Jwt.hpp"
 #include "platform/security/SessionStore.hpp"
 #include "platform/utils/Crypto.hpp"
 #include "platform/utils/Time.hpp"
