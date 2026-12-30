@@ -19,11 +19,11 @@
 
 #include <nlohmann/json.hpp>
 
-#include "account/api/AdminController.hpp"
-#include "account/api/AuthController.hpp"
-#include "account/data/RoleRepository.hpp"
-#include "account/data/UserRepository.hpp"
-#include "account/model/Role.hpp"
+#include "admin/users/api/AdminController.hpp"
+#include "auth/api/AuthController.hpp"
+#include "core/users/data/RoleRepository.hpp"
+#include "core/users/data/UserRepository.hpp"
+#include "core/users/model/Role.hpp"
 #include "platform/security/Auth.hpp"
 #include "platform/security/SessionStore.hpp"
 #include "test_helpers.hpp"

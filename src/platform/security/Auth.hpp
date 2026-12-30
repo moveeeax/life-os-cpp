@@ -172,7 +172,7 @@ drogon::HttpResponsePtr require_confirmed(const drogon::HttpRequestPtr& req);
 // Permission bitmask helpers.
 //
 // The access JWT carries a "permissions" int claim whose bits match the
-// constants in src/account/model/Role.hpp (Permission::kGeneral, kAdminister, ...).
+// constants in src/core/users/model/Role.hpp (Permission::kGeneral, kAdminister, ...).
 // Reading from the claim avoids a DB hit on every guarded request.
 // ---------------------------------------------------------------------------
 

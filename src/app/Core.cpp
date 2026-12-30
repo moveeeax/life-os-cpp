@@ -25,10 +25,10 @@
 
 #include <nlohmann/json.hpp>
 
-#include "account/billing/PayPalClient.hpp"
-#include "account/media/jobs/MediaSweep.hpp"
-#include "account/module/Registry.hpp"
 #include "app/Modules.hpp"
+#include "core/billing/domain/PayPalClient.hpp"
+#include "core/library/jobs/MediaSweep.hpp"
+#include "core/module/Registry.hpp"
 #include "platform/cache/Cache.hpp"
 #include "platform/database/Database.hpp"
 #include "platform/database/Migrations.hpp"
@@ -121,7 +121,7 @@ void Application::initialize(const std::string& config_path, InitMode mode) {
         // billing module with missing credentials fails HERE, at boot,
         // instead of 500ing on the first checkout or webhook delivery.
         // With billing disabled it installs an inert default client and
-        // validates nothing (see src/account/billing/PayPalClient.hpp).
+        // validates nothing (see src/core/billing/domain/PayPalClient.hpp).
         Billing::initialize();
         register_default_health_checks_();
         register_modules_();

@@ -21,10 +21,10 @@
 
 #include <nlohmann/json.hpp>
 
-#include "account/model/Role.hpp"
-#include "account/module/Registry.hpp"
 #include "app/Core.hpp"
 #include "app/Modules.hpp"
+#include "core/module/Registry.hpp"
+#include "core/users/model/Role.hpp"
 #include "e2e/openapi_check.hpp"
 #include "platform/cache/Cache.hpp"
 #include "platform/database/Database.hpp"

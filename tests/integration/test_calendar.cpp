@@ -14,8 +14,8 @@
 
 #include <nlohmann/json.hpp>
 
-#include "account/calendar/data/LinkRepository.hpp"
-#include "account/calendar/domain/Access.hpp"
+#include "account/integrations/calendar/data/LinkRepository.hpp"
+#include "account/integrations/calendar/domain/Access.hpp"
 #include "platform/database/Database.hpp"
 #include "platform/net/Http.hpp"
 #include "platform/utils/Seal.hpp"

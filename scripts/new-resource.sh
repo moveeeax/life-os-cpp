@@ -466,12 +466,12 @@ if [[ ! -f "$LINKER" ]]; then
     cat >"$MODULE_DIR/module.hpp" <<EOF
 /**
  * @file module.hpp
- * @brief The ${MODULE} module as the base template sees it (account/module/Module.hpp).
+ * @brief The ${MODULE} module as the base template sees it (core/module/Module.hpp).
  */
 
 #pragma once
 
-#include "account/module/Module.hpp"
+#include "core/module/Module.hpp"
 
 namespace Modules {
 
@@ -674,7 +674,7 @@ REPO_ROOT="$ROOT" "$ROOT/scripts/assemble-openapi.sh"
 M="modules/${MODULE}"
 for edge in "$M/api -> $M/data" "$M/api -> $M/model" "$M/api -> http" "$M/api -> platform/utils" \
     "$M/data -> $M/model" "$M/data -> platform/database" \
-    "app -> $M" "$M -> account/module" "$M -> $M/api"; do
+    "app -> $M" "$M -> core/module" "$M -> $M/api"; do
     if ! grep -qxF "$edge" "$DEPS"; then
         printf '%s\n' "$edge" >>"$DEPS"
         echo "==> docs/module-deps.txt: added '$edge'"

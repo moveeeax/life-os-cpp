@@ -1,0 +1,296 @@
+# The system section's part of docs/openapi.yaml (scripts/assemble-openapi.sh).
+components:
+  schemas:
+    PrivateFile:
+      type: object
+      required: [id, parent_kind, parent_id, name, content_type, bytes, status, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        parent_kind: { type: string, enum: [medical_record, travel_document] }
+        parent_id: { type: string, format: uuid }
+        name: { type: string }
+        content_type: { type: string }
+        bytes: { type: integer }
+        status: { type: string, enum: [pending, ready] }
+        created_at: { type: string, format: date-time }
+    PrivateFileInput:
+      type: object
+      required: [parent_kind, parent_id, name, content_type, bytes]
+      properties:
+        parent_kind: { type: string, enum: [medical_record, travel_document] }
+        parent_id: { type: string, format: uuid }
+        name: { type: string, minLength: 1, maxLength: 200, description: 'The file name as shown and downloaded; a path keeps its last segment' }
+        content_type: { type: string, enum: [application/pdf, image/jpeg, image/png, image/webp, image/heic] }
+        bytes: { type: integer, minimum: 1, maximum: 26214400 }
+    PrivateFileUpload:
+      type: object
+      required: [url, headers]
+      properties:
+        url: { type: string, description: Presigned PUT valid 15 minutes }
+        headers:
+          type: object
+          description: Send exactly these headers with the PUT; they are signed
+          required: [Content-Type, Cache-Control]
+          properties:
+            Content-Type: { type: string }
+            Cache-Control: { type: string }
+    PrivateFileDownload:
+      type: object
+      required: [url, expires_in]
+      properties:
+        url: { type: string, description: Presigned GET; do not store it }
+        expires_in: { type: integer, description: Seconds the link stays valid }
+paths:
+  /api/v1/idempotency/seen:
+    get:
+      summary: Which of the caller's Idempotency-Keys the server already applied
+      description: >-
+        A mutating request carrying an Idempotency-Key that was answered 2xx
+        leaves a marker for its key and caller, kept idempotency.ttl_sec (24 h
+        by default). An offline queue asks with its pending keys before it lays
+        them over a screen's answer, so a write in flight is not counted twice.
+        Only the caller's own keys are seen; none while the middleware is off.
+      tags: [account]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: keys, in: query, required: true, schema: { type: string }, description: 'Comma-separated keys, 1 to 100, each up to 200 characters' }
+      responses:
+        '200':
+          description: The keys already applied, in the order asked
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { type: string } }
+        '400': { description: 'No keys, more than 100, or a key over 200 characters (invalid_query)' }
+        '401': { description: Not authenticated }
+  /api/v1/files:
+    get:
+      summary: The ready files of a medical record or a travel document, oldest first
+      tags: [files]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: parent_kind, in: query, required: true, schema: { type: string, enum: [medical_record, travel_document] } }
+        - { name: parent_id, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/PrivateFile' } }
+        '400':
+          description: Validation failed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Not found (another owner's file or parent reads the same), or the module of the parent is off
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    post:
+      summary: Start a private upload
+      description: >-
+        Creates a pending row and answers a presigned PUT valid 15 minutes under the private prefix. The
+        browser sends the bytes with exactly the answered headers, then calls /ready. PDF, JPEG, PNG, WebP or
+        HEIC, up to 25 MB, at most 20 files per parent.
+      tags: [files]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PrivateFileInput' }
+      responses:
+        '201':
+          description: The pending file and its upload
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [file, upload]
+                    properties:
+                      file: { $ref: '#/components/schemas/PrivateFile' }
+                      upload: { $ref: '#/components/schemas/PrivateFileUpload' }
+        '400':
+          description: Validation failed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Not found (another owner's file or parent reads the same), or the module of the parent is off
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: The parent holds the most files it can (too_many_files)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503':
+          description: Storage not configured (storage_not_configured)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/v1/files/{id}/ready:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: Mark a file ready once it is in the storage at the declared size
+      description: >-
+        Fails closed: the file turns ready only after an unsigned HEAD at its public URL is refused. If the
+        storage lets anyone read it, the file is deleted and the call answers 503 storage_public.
+      tags: [files]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Ready
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/PrivateFile' }
+        '400':
+          description: Validation failed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Not found (another owner's file or parent reads the same), or the module of the parent is off
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: The object is missing or has another size (upload_incomplete)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503':
+          description: Storage not configured, refusing, or readable without a key (storage_not_configured, storage_unavailable, storage_public)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/v1/files/{id}/download:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: A presigned GET link to the file, valid two minutes
+      description: >-
+        Signed for the owner on every call; the answer carries Cache-Control no-store. The link opens the file
+        inline under its name.
+      tags: [files]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: The link
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/PrivateFileDownload' }
+        '400':
+          description: Validation failed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Not found (another owner's file or parent reads the same), or the module of the parent is off
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: The upload has not finished (not_ready)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503':
+          description: Storage not configured or refusing (storage_not_configured, storage_unavailable)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/v1/files/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    delete:
+      summary: Delete a file
+      description: >-
+        The row goes first and its object key is kept for the files_sweep job in the same transaction; the
+        object is removed right after, or by the sweep when the storage does not answer.
+      tags: [files]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '204': { description: Deleted }
+        '400':
+          description: Validation failed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The principal is not a user account (no_user_account)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Not found (another owner's file or parent reads the same), or the module of the parent is off
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }

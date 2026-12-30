@@ -17,7 +17,7 @@
  *
  * Use the outbox when losing the event corrupts truth someone relies on:
  *   - money paths: a receipt/refund notice for a ledger write that DID happen
- *     (src/account/email/BillingEmails.hpp discipline — the wallet write is durable,
+ *     (src/core/billing/emails/BillingEmails.hpp discipline — the wallet write is durable,
  *     so the notice about it must eventually go out too);
  *   - webhooks that downstream systems reconcile against ("payment captured");
  *   - any event where "DB committed but nobody was told" needs a human to

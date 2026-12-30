@@ -1,0 +1,1 @@
+The base template is split into `src/core/` (shared entities) and the sections `src/auth/`, `src/account/`, `src/admin/` and `src/system/`, each with its own `openapi.yaml`; `check-module-deps.sh` enforces the direction. Routes are unchanged.

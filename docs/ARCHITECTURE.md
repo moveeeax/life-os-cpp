@@ -42,8 +42,13 @@ registration are in `src/app/`.
 
 Infrastructure (database, cache, jobs, security, storage, net, llm, email,
 webhooks, observability, utils) lives in `src/platform/` and includes nothing
-of the application; `check-module-deps.sh` enforces that. Sign-in, users and
-billing are in `src/account/`.
+of the application; `check-module-deps.sh` enforces that.
+
+The base template is layered (`docs/BASE-TEMPLATE.md`). `src/core/` holds what
+its sections share (users, billing, the media library, audit, the module
+registry) and serves no HTTP. `src/auth/`, `src/account/`, `src/admin/` and
+`src/system/` are the sections; they include `core/` and never each other.
+`src/api/` is the route registry and the health and discovery controller.
 
 Allowed include edges between `src/` directories are declared in
 `docs/module-deps.txt` and enforced by `scripts/check-module-deps.sh`. Three
@@ -55,8 +60,8 @@ composition root and may name every module, a module never names `core/`.
 
 ### Integrations of the base template
 
-`src/account/calendar/` is the Google Calendar link, with the refresh tokens
-sealed in `calendar_links`. `src/account/telegram/` is the client of the
+`src/account/integrations/calendar/` is the Google Calendar link, with the refresh tokens
+sealed in `calendar_links`. `src/account/integrations/telegram/` is the client of the
 owner's Telegram gateway behind the Telegram routes. The agent that used both
 was removed; `docs/REFACTORING.md` describes the direction.
 
@@ -103,10 +108,10 @@ A feature module lives in `src/modules/<name>/` and does not know the others:
 on SQL that names another module's schema: a module's tables live in the
 Postgres schema named after it, and its migrations in
 `src/modules/<name>/migrations/`, tracked in `module_migrations`. `fitness`, `workout`, `food` and `medical`
-are the four parts of one module, `health`. The base template (`src/account`),
+are the four parts of one module, `health`. The base template,
 `platform/` and `http/` include no module; in `src/app` only `Modules.cpp`
 does, one line per module. A module describes itself in its `module.cpp`
-(`src/account/module/Module.hpp`): its switch, job handlers, schedules, owned
+(`src/core/module/Module.hpp`): its switch, job handlers, schedules, owned
 tables and account-delete hook, and the controller headers that link its
 routes. Config keys and switches stay in `platform/utils`. No foreign key
 crosses a module boundary, so a link column may point at a row that is gone.

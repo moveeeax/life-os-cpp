@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Assemble docs/openapi.yaml from docs/openapi/base.yaml (the base template)
-# and src/modules/<name>/openapi.yaml (each module's paths and the schemas only
-# it uses). The assembled file is committed; the drift, breaking and
+# Assemble docs/openapi.yaml from docs/openapi/base.yaml (what is shared),
+# src/{auth,account,admin,system}/openapi.yaml and src/modules/<name>/openapi.yaml
+# (the paths of a section or module and the schemas only it uses). The assembled file is committed; the drift, breaking and
 # generated-file gates read it. Edit the sources, never the result.
 #
 # The merge is textual (no YAML library): base blocks first, then the modules
@@ -51,7 +51,10 @@ def split(rel):
 
 
 base = "docs/openapi/base.yaml"
-modules = sorted(glob.glob("src/modules/*/openapi.yaml", root_dir=repo))
+# The sections of the base template, then the modules.
+modules = [f"src/{s}/openapi.yaml" for s in ("auth", "account", "admin", "system")
+           if os.path.isfile(os.path.join(repo, "src", s, "openapi.yaml"))]
+modules += sorted(glob.glob("src/modules/*/openapi.yaml", root_dir=repo))
 preamble, schemas, paths = split(base)
 if not preamble.endswith(SCHEMAS):
     sys.exit("assemble-openapi: %s has no components.schemas" % base)

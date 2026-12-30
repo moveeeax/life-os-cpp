@@ -297,6 +297,11 @@ with open(path, "a", encoding="utf-8") as fh:
 PY
 }
 
+# A section of the base template reaching into another one.
+break_section_cross_include() {
+    printf '#include "account/appearance/data/PreferencesRepository.hpp"\n' >>"$1/src/admin/audit/api/AuditController.cpp"
+}
+
 # 4. An unversioned /api route re-entering the registry — the docs/ARCHITECTURE.md §7
 #    violation the versioning lint exists to stop.
 break_unversioned_registry_row() {
@@ -897,8 +902,12 @@ else
 fi
 
 run_case openapi-unassembled "assemble-openapi.sh --check" break_openapi_unassembled \
-    "docs/openapi.yaml docs/openapi/base.yaml src/modules" \
+    "docs/openapi.yaml docs/openapi/base.yaml src" \
     'differs from its sources'
+
+run_case section-cross-include check-module-deps.sh break_section_cross_include \
+    "src docs/module-deps.txt docs/module-cycles-allowlist.txt" \
+    'forbidden edge admin/audit/api -> account/appearance/data'
 
 run_case rogue-controller-route check-routes-registered.sh break_rogue_controller_route \
     "src" \

@@ -1,0 +1,356 @@
+/**
+ * @file AuthController.cpp
+ * @brief Bodies for src/auth/api/AuthController.hpp — compiled once into
+ *        app_core. Contract notes are documented on
+ *        the declarations in the header.
+ */
+
+#include "auth/api/AuthController.hpp"
+
+#include <cstdint>
+
+#include <spdlog/spdlog.h>
+
+#include <nlohmann/json.hpp>
+
+#include "core/module/Registry.hpp"
+#include "core/users/data/RoleRepository.hpp"
+#include "core/users/data/UserRepository.hpp"
+#include "core/users/emails/AccountEmails.hpp"
+#include "http/HandlerSupport.hpp"
+#include "http/Validation.hpp"
+#include "platform/cache/Cache.hpp"
+#include "platform/security/Audit.hpp"
+#include "platform/security/Jwt.hpp"
+#include "platform/security/Password.hpp"
+#include "platform/security/RateLimit.hpp"
+#include "platform/security/SessionStore.hpp"
+#include "platform/utils/Config.hpp"
+#include "platform/utils/Crypto.hpp"
+#include "platform/utils/ErrorResponse.hpp"
+#include "platform/utils/Modules.hpp"
+#include "platform/utils/Time.hpp"
+
+namespace Api {
+
+void AuthController::registerUser(const HttpRequestPtr& req, std::function<void(const HttpResponsePtr&)>&& callback) {
+    // Invite-only mode: self sign-up is closed. Invited users never come
+    // through here (they redeem their link at /account/join-from-invite).
+    if (!registration_open()) {
+        callback(ErrorResponse::forbidden("registration_closed", "Sign-up is by invitation only"));
+        return;
+    }
+    json body;
+    if (!Validation::parse_body(req, body, callback))
+        return;
+    Validation::Errors errs;
+    Validation::require(errs, body, "email");
+    Validation::require(errs, body, "password");
+    Validation::email(errs, body, "email");
+    Validation::string_length(errs, body, "password", Validation::kPasswordMinLen, Validation::kPasswordMaxLen);
+    if (errs.any()) {
+        callback(Validation::response_400(errs));
+        return;
+    }
+
+    const std::string email = body["email"].get<std::string>();
+    const std::string password = body["password"].get<std::string>();
+    const auto first_name = Validation::opt_string(body, "first_name");
+    const auto last_name = Validation::opt_string(body, "last_name");
+
+    Repositories::RoleRepository roles;
+    auto default_role = roles.find_default();
+    if (!default_role) {
+        spdlog::error("No default role in DB — run migrations / setup-dev");
+        callback(ErrorResponse::service_unavailable("misconfigured", "default role missing"));
+        return;
+    }
+
+    // with_repo_errors centralizes the DuplicateEmail->409 / *->500 mapping
+    // (was hand-rolled here, the exact drift the helper exists to prevent).
+    with_repo_errors(callback, "register", [&] {
+        const std::string hash = Security::Password::hash(password);
+        Repositories::UserRepository users;
+        auto created = users.create(email, hash, first_name, last_name, default_role->id, /*confirmed=*/false);
+
+        // Attach the role we already loaded so to_json embeds it — no
+        // need to re-query the row we just inserted.
+        created.role = *default_role;
+        // Fire the confirmation email. AccountEmails handles token
+        // issuing + render + send; failures log but don't break
+        // registration (the user still has an account, they can hit
+        // /confirm-resend to retry).
+        Email::AccountEmails::send_confirm(created);
+        callback(Response::created(
+            {{"user", json(created)}, {"message", "Account created. Check your email for the confirmation link."}}));
+    });
+}
+
+void AuthController::registration(const HttpRequestPtr& /*req*/,
+                                  std::function<void(const HttpResponsePtr&)>&& callback) {
+    callback(Response::ok({{"data", {{"open", registration_open()}}}}));
+}
+
+void AuthController::login(const HttpRequestPtr& req, std::function<void(const HttpResponsePtr&)>&& callback) {
+    json body;
+    if (!Validation::parse_body(req, body, callback))
+        return;
+    Validation::Errors errs;
+    // require_string, not require: a wrong-typed field ({"password": 123})
+    // would otherwise reach get<std::string>() and throw type_error.302 —
+    // a bare 500 on an unauthenticated endpoint instead of a 400.
+    Validation::require_string(errs, body, "email");
+    Validation::require_string(errs, body, "password");
+    if (errs.any()) {
+        callback(Validation::response_400(errs));
+        return;
+    }
+
+    const std::string email = body["email"].get<std::string>();
+    const std::string password = body["password"].get<std::string>();
+
+    // Per-email window on failed logins, on top of the per-IP protected tier
+    // the middleware applies: a guessing run spread over many addresses still
+    // hits one account's budget. Checked before the lookup and the argon2
+    // verify, so a refused attempt costs neither; it refuses the right
+    // password too, or the window would tell the guesser when it hit.
+    const Security::RateLimit::Limiter* limiter = nullptr;
+    if (Security::RateLimit::is_initialized() && Security::RateLimit::get().config().enabled)
+        limiter = &Security::RateLimit::get();
+    const std::string email_id = Security::RateLimit::email_identity(email);
+    if (limiter) {
+        const auto d = limiter->check_failures(Security::RateLimit::FailureTier::LoginEmail, email_id);
+        if (!d.allowed) {
+            auto resp = ErrorResponse::too_many_requests(d.retry_after_sec);
+            resp->addHeader("Retry-After", std::to_string(d.retry_after_sec));
+            callback(resp);
+            return;
+        }
+    }
+
+    Repositories::UserRepository users;
+    auto user = users.find_by_email(email);
+
+    // Equalize timing across user-exists vs not. A missing user (or one with
+    // no password hash) is verified against a fixed dummy hash so the ~90ms
+    // argon2 cost is always paid — otherwise the short-circuit was a timing
+    // oracle for user enumeration (argon2 is large enough to measure; DB
+    // latency does not mask it). The dummy hash is computed once.
+    static const std::string kDummyHash = Security::Password::hash("timing-equalizer-not-a-real-password");
+    const std::string& hash_to_check = (user && user->password_hash) ? *user->password_hash : kDummyHash;
+    const bool password_ok = Security::Password::verify(password, hash_to_check);
+
+    if (!user || !user->password_hash || !password_ok) {
+        // Audit the failed attempt so brute-force / credential-stuffing is
+        // visible in the trail (it wasn't before — only successful admin
+        // actions were recorded). No actor (unauthenticated); the attempted
+        // email + source IP are the investigation handles. Use the shared
+        // trusted-IP resolver (honors rate_limit.trust_proxy) — NOT a raw
+        // X-Real-IP read, which is client-spoofable when not behind a proxy.
+        const std::string ip = Security::RateLimit::client_ip(req);
+        if (limiter)
+            limiter->record_failure(Security::RateLimit::FailureTier::LoginEmail, email_id);
+        Security::Audit::record(
+            /*actor_id=*/"", "auth.login_failed", "user", user ? user->id : "", {{"email", email}, {"ip", ip}});
+        // Single message for missing-user + bad-password to defeat enumeration.
+        callback(ErrorResponse::unauthorized("invalid_credentials", "Invalid email or password"));
+        return;
+    }
+
+    // Issue access + refresh, write refresh JTI to Redis for revocation.
+    auto session = mint_session(*user);
+    if (!session) {
+        callback(ErrorResponse::service_unavailable("session_unavailable", "Could not mint session"));
+        return;
+    }
+
+    auto http = Response::ok({{"user", json(*user)}});
+    Security::Auth::set_session_cookies(
+        http, Security::Auth::get().config().cookies, session->access, session->refresh);
+    callback(http);
+}
+
+void AuthController::logout(const HttpRequestPtr& req, std::function<void(const HttpResponsePtr&)>&& callback) {
+    const auto& cfg = Security::Auth::get().config();
+    const std::string refresh = Security::Auth::extract_refresh_token(req, cfg.cookies);
+    if (!refresh.empty()) {
+        revoke_refresh(cfg, refresh);
+    }
+
+    auto http = Response::ok({{"message", "logged out"}});
+    Security::Auth::set_session_cookies(http, cfg.cookies, "", "");
+    callback(http);
+}
+
+void AuthController::refresh(const HttpRequestPtr& req, std::function<void(const HttpResponsePtr&)>&& callback) {
+    const auto& cfg = Security::Auth::get().config();
+    const std::string refresh = Security::Auth::extract_refresh_token(req, cfg.cookies);
+    if (refresh.empty()) {
+        callback(ErrorResponse::unauthorized("missing_refresh"));
+        return;
+    }
+
+    std::string err;
+    auto claims_opt = Security::Auth::verify_hs256_jwt(refresh, cfg.jwt_secret, err);
+    if (!claims_opt) {
+        callback(ErrorResponse::unauthorized(err));
+        return;
+    }
+    const auto& claims = *claims_opt;
+    if (claims.value("typ", "") != "refresh") {
+        callback(ErrorResponse::unauthorized("not_a_refresh"));
+        return;
+    }
+    const std::string sub = claims.value("sub", "");
+    const std::string jti = claims.value("jti", "");
+    if (sub.empty() || jti.empty()) {
+        callback(ErrorResponse::unauthorized("malformed_claims"));
+        return;
+    }
+    // verify_hs256_jwt checks only shape and signature. The JTI marker in
+    // Redis carries the same TTL, but a marker that outlives its token (a
+    // TTL change, a restored snapshot) must not extend the session.
+    if (!refresh_unexpired(claims, cfg.jwt_leeway_sec)) {
+        callback(ErrorResponse::unauthorized("token_expired"));
+        return;
+    }
+
+    // Revocation check and rotation in one step: the delete is atomic, so of
+    // two refreshes racing with the same token only one gets past here.
+    if (!consume_refresh(cfg, jti)) {
+        callback(ErrorResponse::unauthorized("revoked"));
+        return;
+    }
+
+    Repositories::UserRepository users;
+    auto user = users.find(sub);
+    if (!user) {
+        // User deleted while session was active; the token is spent already.
+        callback(ErrorResponse::unauthorized("user_gone"));
+        return;
+    }
+
+    auto session = mint_session(*user);
+    if (!session) {
+        callback(ErrorResponse::service_unavailable("session_unavailable"));
+        return;
+    }
+    auto http = Response::ok({{"user", *user}});
+    Security::Auth::set_session_cookies(http, cfg.cookies, session->access, session->refresh);
+    callback(http);
+}
+
+void AuthController::me(const HttpRequestPtr& req, std::function<void(const HttpResponsePtr&)>&& callback) {
+    auto principal = Security::Auth::principal_of(req);
+    if (!principal) {
+        callback(ErrorResponse::unauthorized("missing_principal"));
+        return;
+    }
+    Repositories::UserRepository users;
+    auto user = users.find(principal->subject);
+    if (!user) {
+        callback(ErrorResponse::not_found("user"));
+        return;
+    }
+    callback(Response::ok({{"user", *user}}));
+}
+
+void AuthController::modules(const HttpRequestPtr& req, std::function<void(const HttpResponsePtr&)>&& callback) {
+    if (!Security::Auth::principal_of(req)) {
+        callback(ErrorResponse::unauthorized("missing_principal"));
+        return;
+    }
+    // The same switches API_REQUIRE_MODULE reads, so an answer here matches a 404 there.
+    json data{{"billing", Core::billing_enabled()}};
+    for (const auto* m : Account::registered_modules()) {
+        if (m->enabled) {
+            data[m->name] = m->enabled();
+        }
+    }
+    callback(Response::ok({{"data", data}}));
+}
+
+bool AuthController::registration_open() {
+    if (!Config::is_initialized())
+        return true;
+    return Config::get().get<bool>("auth.registration_open", "REGISTRATION_OPEN", true);
+}
+
+std::string AuthController::make_jti() {
+    return Utils::Crypto::random_hex(16);
+}
+
+std::optional<AuthController::Session> AuthController::mint_session(const Domain::User& user) {
+    const auto& cfg = Security::Auth::get().config();
+    if (cfg.jwt_secret.empty()) {
+        spdlog::error("mint_session: JWT_SECRET unset");
+        return std::nullopt;
+    }
+    const std::int64_t now_ms = Utils::Time::now_epoch_millis();
+    const long now = static_cast<long>(now_ms / 1000);
+
+    // The permissions bitmask in the JWT lets the request layer answer
+    // require_permission(...) without re-loading the user from DB; it matches
+    // the Domain::Permission constants.
+    Security::Auth::AccessSubject who;
+    who.id = user.id;
+    who.confirmed = user.confirmed;
+    who.permissions = user.role ? user.role->permissions : 0u;
+    if (user.role)
+        who.roles.push_back(user.role->name);
+    const json access_claims = Security::Auth::access_claims(
+        who, now_ms, cfg.cookies.access_ttl_sec, cfg.jwt_roles_claim, cfg.jwt_issuer, cfg.jwt_audience);
+
+    const std::string jti = make_jti();
+    json refresh_claims = {
+        {"sub", user.id},
+        {"iat", now},
+        {"exp", now + cfg.cookies.refresh_ttl_sec},
+        {"typ", "refresh"},
+        {"jti", jti},
+    };
+
+    Session s;
+    s.access = Security::Auth::issue_hs256_jwt(access_claims, cfg.jwt_secret);
+    s.refresh = Security::Auth::issue_hs256_jwt(refresh_claims, cfg.jwt_secret);
+
+    // Track the JTI (live-marker + per-user index for revoke-all). Redis
+    // down → fail closed: a refresh we can't revoke is worse than a failed
+    // login. record() returns false on the live-marker write failure.
+    if (!Cache::is_initialized()) {
+        spdlog::warn("Cache not initialized — refresh revocation will not work");
+        return s;
+    }
+    if (!Security::Sessions::record(cfg.cookies, user.id, jti, cfg.cookies.refresh_ttl_sec)) {
+        spdlog::error("mint_session: failed to record refresh JTI — refusing to mint session");
+        return std::nullopt;
+    }
+    return s;
+}
+
+bool AuthController::refresh_unexpired(const json& claims, int leeway_sec) {
+    const auto it = claims.find("exp");
+    if (it == claims.end() || !it->is_number_integer())
+        return false;
+    return Utils::Time::now_epoch_seconds() <= it->get<std::int64_t>() + leeway_sec;
+}
+
+bool AuthController::consume_refresh(const Security::Auth::AuthConfig& cfg, const std::string& jti) {
+    return Security::Sessions::consume(cfg.cookies, jti);
+}
+
+void AuthController::revoke_jti(const Security::Auth::AuthConfig& cfg, const std::string& jti) {
+    Security::Sessions::revoke_jti(cfg.cookies, jti);
+}
+
+void AuthController::revoke_refresh(const Security::Auth::AuthConfig& cfg, const std::string& refresh_token) {
+    std::string err;
+    auto claims_opt = Security::Auth::verify_hs256_jwt(refresh_token, cfg.jwt_secret, err);
+    if (!claims_opt)
+        return;  // already invalid; nothing to revoke
+    const std::string jti = claims_opt->value("jti", "");
+    if (!jti.empty())
+        revoke_jti(cfg, jti);
+}
+
+}  // namespace Api

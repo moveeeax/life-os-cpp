@@ -16,7 +16,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "account/model/Role.hpp"
+#include "core/users/model/Role.hpp"
 #include "modules/travel/api/TravelController.hpp"
 #include "platform/database/Database.hpp"
 #include "test_helpers.hpp"

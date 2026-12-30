@@ -922,6 +922,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/account/change-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change password while logged in (verifies old password) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        old_password: string;
+                        new_password: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Password updated. Every session of the account ends, access tokens included; the caller gets a fresh session in Set-Cookie. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Wrong current password or not authenticated */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/account/preferences": {
         parameters: {
             query?: never;
@@ -1011,54 +1059,6 @@ export interface paths {
             };
         };
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/account/change-password": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Change password while logged in (verifies old password) */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        old_password: string;
-                        new_password: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Password updated. Every session of the account ends, access tokens included; the caller gets a fresh session in Set-Cookie. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Wrong current password or not authenticated */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
         delete?: never;
         options?: never;
         head?: never;
@@ -1201,908 +1201,6 @@ export interface paths {
                 };
             };
         };
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/idempotency/seen": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Which of the caller's Idempotency-Keys the server already applied
-         * @description A mutating request carrying an Idempotency-Key that was answered 2xx leaves a marker for its key and caller, kept idempotency.ttl_sec (24 h by default). An offline queue asks with its pending keys before it lays them over a screen's answer, so a write in flight is not counted twice. Only the caller's own keys are seen; none while the middleware is off.
-         */
-        get: {
-            parameters: {
-                query: {
-                    /** @description Comma-separated keys, 1 to 100, each up to 200 characters */
-                    keys: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description The keys already applied, in the order asked */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: string[];
-                        };
-                    };
-                };
-                /** @description No keys, more than 100, or a key over 200 characters (invalid_query) */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not authenticated */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/users": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List users (admin) */
-        get: {
-            parameters: {
-                query?: {
-                    limit?: number;
-                    offset?: number;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description User page */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["UserListResponse"];
-                    };
-                };
-                /** @description Not an admin */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        /** Create a confirmed user (admin) */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** Format: email */
-                        email: string;
-                        password: string;
-                        first_name?: string;
-                        last_name?: string;
-                        role_id?: number;
-                    };
-                };
-            };
-            responses: {
-                /** @description Created */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["UserDetailResponse"];
-                    };
-                };
-                /** @description Validation failed */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not an admin */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Email already registered */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/invite": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Invite a user via email (admin) */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** Format: email */
-                        email: string;
-                        first_name?: string;
-                        last_name?: string;
-                        role_id?: number;
-                    };
-                };
-            };
-            responses: {
-                /** @description Invited */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["InviteResponse"];
-                    };
-                };
-                /** @description Not an admin */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Email already registered */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/users/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        /** User detail (admin) */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description User row with role */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["UserDetailResponse"];
-                    };
-                };
-                /** @description Not an admin */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description User not found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        /** Delete user (admin) */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Deleted */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["MessageResponse"];
-                    };
-                };
-                /** @description Self-delete refused */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not an admin */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description User not found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        options?: never;
-        head?: never;
-        /** Update user — email / role_id / first_name / last_name (admin) */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** Format: email */
-                        email?: string;
-                        role_id?: number;
-                        first_name?: string;
-                        last_name?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Updated */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["UserDetailResponse"];
-                    };
-                };
-                /** @description Self role-change refused or validation failed */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not an admin */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description User not found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Email already taken */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        trace?: never;
-    };
-    "/api/v1/admin/roles": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List roles (admin) */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Roles */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["RolesResponse"];
-                    };
-                };
-                /** @description Not an admin */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        put?: never;
-        /** Create a role (admin) */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        name: string;
-                        /** @description Bitmask — see Domain::Permission::k* in src/account/model/Role.hpp */
-                        permissions: number;
-                        /** @default false */
-                        is_default?: boolean;
-                    };
-                };
-            };
-            responses: {
-                /** @description Created */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["RoleDetailResponse"];
-                    };
-                };
-                /** @description Validation failed */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not an admin */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Role name already exists */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/roles/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Delete role (admin) */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: number;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Deleted */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["MessageResponse"];
-                    };
-                };
-                /** @description Default role cannot be deleted */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not an admin */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Role not found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Role is referenced by users — reassign first */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        options?: never;
-        head?: never;
-        /** Update role (admin) — partial; pass any of name / permissions / is_default */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: number;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        name?: string;
-                        permissions?: number;
-                        is_default?: boolean;
-                    };
-                };
-            };
-            responses: {
-                /** @description Updated */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["RoleDetailResponse"];
-                    };
-                };
-                /** @description Empty patch or invalid id */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not an admin */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Role not found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Role name already exists */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        trace?: never;
-    };
-    "/api/v1/admin/audit": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List the audit trail (admin)
-         * @description Requires the audit-read permission bit (Domain::Permission::kAuditRead); full admins hold it.
-         */
-        get: {
-            parameters: {
-                query?: {
-                    limit?: number;
-                    offset?: number;
-                    /** @description Exact action filter, e.g. user.create */
-                    action?: string;
-                    /** @description Filter by acting principal subject */
-                    actor_id?: string;
-                    /** @description Filter by target kind, e.g. user / role */
-                    target_type?: string;
-                    /** @description created_at lower bound */
-                    from?: string;
-                    /** @description created_at upper bound */
-                    to?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Audit page (newest first) */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AuditListResponse"];
-                    };
-                };
-                /** @description Missing the audit-read permission */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/jobs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List jobs (admin; newest first, offset-paginated) */
-        get: {
-            parameters: {
-                query?: {
-                    type?: string;
-                    limit?: number;
-                    offset?: number;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Job page: { data, total, limit, offset } */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["JobListResponse"];
-                    };
-                };
-                /** @description Not authenticated (auth middleware — the route is not in api.public_paths) */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-                /** @description Not an admin */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        put?: never;
-        /** Submit a background job */
-        post: {
-            parameters: {
-                query?: never;
-                header?: {
-                    /**
-                     * @description Opaque client-generated key. First request with this key + body hash
-                     *     is executed and its response cached; subsequent requests replay it.
-                     *     Conflicting body with the same key returns 422.
-                     */
-                    "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-                };
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["JobCreate"];
-                };
-            };
-            responses: {
-                /** @description Submitted */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Validation failed */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/jobs/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        /** Get job status */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        /** Cancel a pending/processing job */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Cancelled */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not found or already finished */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/jobs/dlq": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List dead-letter queue jobs */
-        get: {
-            parameters: {
-                query?: {
-                    type?: string;
-                    limit?: number;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["DlqListResponse"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/jobs/dlq/{id}/requeue": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Requeue a DLQ job (resets retry_count, pushes to live queue) */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Requeued */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not found or not in DLQ */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2444,854 +1542,6 @@ export interface paths {
             };
         };
         delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/billing/payments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List payments (admin)
-         * @description Paged, newest first. Optional ?status= and ?user_id= filters (AND'd together when both are given).
-         */
-        get: {
-            parameters: {
-                query?: {
-                    status?: "created" | "approved" | "captured" | "failed" | "refunded";
-                    user_id?: string;
-                    limit?: number;
-                    offset?: number;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Payment page */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AdminPaymentListResponse"];
-                    };
-                };
-                /** @description user_id filter is not a valid UUID */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not an admin */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Billing module disabled */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/billing/packages": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List every top-up package, active and inactive (admin) */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Full package catalogue */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AdminPackageListResponse"];
-                    };
-                };
-                /** @description Not an admin */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Billing module disabled */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        put?: never;
-        /** Create a top-up package (admin) */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        title: string;
-                        /** Format: int64 */
-                        amount_cents: number;
-                        /** Format: int64 */
-                        credits: number;
-                        /** @default true */
-                        active?: boolean;
-                        /** @default 0 */
-                        sort?: number;
-                    };
-                };
-            };
-            responses: {
-                /** @description Created */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AdminPackageResponse"];
-                    };
-                };
-                /** @description Validation failed */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not an admin */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Billing module disabled */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/billing/packages/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Delete a top-up package (admin) */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Deleted */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["MessageResponse"];
-                    };
-                };
-                /** @description Invalid id */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not an admin */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Billing module disabled, or no such package */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        options?: never;
-        head?: never;
-        /** Update a top-up package — partial; any of title/amount_cents/credits/active/sort (admin) */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        title?: string;
-                        /** Format: int64 */
-                        amount_cents?: number;
-                        /** Format: int64 */
-                        credits?: number;
-                        active?: boolean;
-                        sort?: number;
-                    };
-                };
-            };
-            responses: {
-                /** @description Updated */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AdminPackageResponse"];
-                    };
-                };
-                /** @description Empty patch, invalid id, or validation failed */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not an admin */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Billing module disabled, or no such package */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        trace?: never;
-    };
-    "/api/v1/admin/billing/settings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Read the billing rate/bounds settings (admin) */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Current settings */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["BillingSettingsResponse"];
-                    };
-                };
-                /** @description Not an admin */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Billing module disabled */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        /**
-         * Replace the billing rate/bounds settings (admin)
-         * @description A full replace — all three fields are required. Takes effect for the NEXT top-up computed after this call; an in-flight or already-created payment keeps the rate_snapshot/credits_expected it was created with (see Billing::credit_capture — unaffected by this endpoint).
-         */
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** Format: int64 */
-                        credits_per_unit: number;
-                        /** Format: int64 */
-                        min_amount_cents: number;
-                        /** Format: int64 */
-                        max_amount_cents: number;
-                    };
-                };
-            };
-            responses: {
-                /** @description Updated */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["BillingSettingsResponse"];
-                    };
-                };
-                /** @description Missing/invalid field, or max_amount_cents < min_amount_cents */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not an admin */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Billing module disabled */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/billing/users/{id}/adjust": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Manually adjust a user's wallet balance (admin)
-         * @description Routes through Billing::adjust — the only code allowed to write wallet_entries/wallet_balances. note is mandatory (non-empty); created_by on the resulting ledger row is always the authenticated admin's own id, never a client-supplied value. Writes an audit_log row. With notify=true, the target user receives a best-effort wallet-adjustment email (note is reused verbatim as the reason) after the adjustment and its audit row have both committed — email delivery never affects the money path or the response.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Target user id */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /**
-                         * Format: int64
-                         * @description Signed; positive credits, negative debits. Zero is refused (400).
-                         */
-                        delta_credits: number;
-                        note: string;
-                        /**
-                         * @description When true, sends the target user a best-effort wallet-adjustment email after the adjustment succeeds. Non-boolean values are silently ignored.
-                         * @default false
-                         */
-                        notify?: boolean;
-                    };
-                };
-            };
-            responses: {
-                /** @description Adjusted */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AdjustResponse"];
-                    };
-                };
-                /** @description Empty/missing note, zero delta_credits, malformed user/admin id, or invalid id path param */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not an admin */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Billing module disabled, or no such user */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description A negative delta_credits would drive the balance below zero */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/billing/metrics": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Business metrics — revenue, conversion, refunds, outstanding liability, top lists (admin)
-         * @description revenue/count/avg and conversion are computed over a rolling window (now() - interval); refunds counts only billing_refunds rows with outcome='applied'; outstanding_credits/outstanding_value_cents are an all-time snapshot of wallet_balances, NOT windowed; series is calendar-bucketed (hourly for period=day, daily for week/month) with every bucket present (zero-filled, no gaps).
-         */
-        get: {
-            parameters: {
-                query?: {
-                    /** @description day = last 24h (hourly buckets), week = last 7d (daily buckets), month = last 30d (daily buckets) */
-                    period?: "day" | "week" | "month";
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Metrics snapshot */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["BillingMetricsResponse"];
-                    };
-                };
-                /** @description period is not one of day, week, month */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not an admin */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Billing module disabled */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/wallpapers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The ready wallpapers of a device, with their public URLs */
-        get: {
-            parameters: {
-                query: {
-                    device: "desktop" | "phone";
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description The ready wallpapers, oldest first */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: components["schemas"]["Wallpaper"][];
-                        };
-                    };
-                };
-                /** @description device is not desktop or phone */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not authenticated */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Storage not configured (storage_not_configured) */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/wallpapers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Every wallpaper, pending ones included, newest first (admin) */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description The library */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: components["schemas"]["AdminWallpaper"][];
-                        };
-                    };
-                };
-                /** @description Not an admin */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Storage not configured (storage_not_configured) */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        put?: never;
-        /** Start a wallpaper upload; answers presigned PUT URLs for the file and the poster (admin) */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["WallpaperCreate"];
-                };
-            };
-            responses: {
-                /** @description A pending row and where to upload */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** Format: uuid */
-                                id: string;
-                                upload: components["schemas"]["WallpaperUpload"];
-                                poster_upload: components["schemas"]["WallpaperUpload"] | null;
-                            };
-                        };
-                    };
-                };
-                /** @description Validation failed */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not an admin */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Storage not configured (storage_not_configured) */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/wallpapers/{id}/ready": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Mark a wallpaper ready once the file and the poster are in the bucket at the declared sizes (admin) */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Ready */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: components["schemas"]["Wallpaper"];
-                        };
-                    };
-                };
-                /** @description The id is not a UUID */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not an admin */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description No such wallpaper */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description An object is missing or has another size (upload_incomplete) */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Storage not configured or not answering (storage_not_configured, storage_error) */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/wallpapers/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Delete a wallpaper and its objects (admin) */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Deleted */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description The id is not a UUID */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not an admin */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description No such wallpaper */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Storage not configured or not answering (storage_not_configured, storage_error) */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
         options?: never;
         head?: never;
         patch?: never;
@@ -5045,6 +3295,1698 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List users (admin) */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: number;
+                    offset?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description User page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UserListResponse"];
+                    };
+                };
+                /** @description Not an admin */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Create a confirmed user (admin) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: email */
+                        email: string;
+                        password: string;
+                        first_name?: string;
+                        last_name?: string;
+                        role_id?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UserDetailResponse"];
+                    };
+                };
+                /** @description Validation failed */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not an admin */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Email already registered */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Invite a user via email (admin) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: email */
+                        email: string;
+                        first_name?: string;
+                        last_name?: string;
+                        role_id?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Invited */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InviteResponse"];
+                    };
+                };
+                /** @description Not an admin */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Email already registered */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** User detail (admin) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description User row with role */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UserDetailResponse"];
+                    };
+                };
+                /** @description Not an admin */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description User not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        /** Delete user (admin) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MessageResponse"];
+                    };
+                };
+                /** @description Self-delete refused */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not an admin */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description User not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Update user — email / role_id / first_name / last_name (admin) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: email */
+                        email?: string;
+                        role_id?: number;
+                        first_name?: string;
+                        last_name?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Updated */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UserDetailResponse"];
+                    };
+                };
+                /** @description Self role-change refused or validation failed */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not an admin */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description User not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Email already taken */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/admin/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List roles (admin) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Roles */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RolesResponse"];
+                    };
+                };
+                /** @description Not an admin */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        /** Create a role (admin) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        /** @description Bitmask — see Domain::Permission::k* in src/core/users/model/Role.hpp */
+                        permissions: number;
+                        /** @default false */
+                        is_default?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RoleDetailResponse"];
+                    };
+                };
+                /** @description Validation failed */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not an admin */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Role name already exists */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/roles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete role (admin) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MessageResponse"];
+                    };
+                };
+                /** @description Default role cannot be deleted */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not an admin */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Role not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Role is referenced by users — reassign first */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Update role (admin) — partial; pass any of name / permissions / is_default */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name?: string;
+                        permissions?: number;
+                        is_default?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Updated */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RoleDetailResponse"];
+                    };
+                };
+                /** @description Empty patch or invalid id */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not an admin */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Role not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Role name already exists */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/admin/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the audit trail (admin)
+         * @description Requires the audit-read permission bit (Domain::Permission::kAuditRead); full admins hold it.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: number;
+                    offset?: number;
+                    /** @description Exact action filter, e.g. user.create */
+                    action?: string;
+                    /** @description Filter by acting principal subject */
+                    actor_id?: string;
+                    /** @description Filter by target kind, e.g. user / role */
+                    target_type?: string;
+                    /** @description created_at lower bound */
+                    from?: string;
+                    /** @description created_at upper bound */
+                    to?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Audit page (newest first) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AuditListResponse"];
+                    };
+                };
+                /** @description Missing the audit-read permission */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List jobs (admin; newest first, offset-paginated) */
+        get: {
+            parameters: {
+                query?: {
+                    type?: string;
+                    limit?: number;
+                    offset?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Job page: { data, total, limit, offset } */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["JobListResponse"];
+                    };
+                };
+                /** @description Not authenticated (auth middleware — the route is not in api.public_paths) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Not an admin */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        /** Submit a background job */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /**
+                     * @description Opaque client-generated key. First request with this key + body hash
+                     *     is executed and its response cached; subsequent requests replay it.
+                     *     Conflicting body with the same key returns 422.
+                     */
+                    "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["JobCreate"];
+                };
+            };
+            responses: {
+                /** @description Submitted */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Validation failed */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jobs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** Get job status */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        /** Cancel a pending/processing job */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Cancelled */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not found or already finished */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jobs/dlq": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List dead-letter queue jobs */
+        get: {
+            parameters: {
+                query?: {
+                    type?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DlqListResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jobs/dlq/{id}/requeue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Requeue a DLQ job (resets retry_count, pushes to live queue) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Requeued */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not found or not in DLQ */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/billing/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List payments (admin)
+         * @description Paged, newest first. Optional ?status= and ?user_id= filters (AND'd together when both are given).
+         */
+        get: {
+            parameters: {
+                query?: {
+                    status?: "created" | "approved" | "captured" | "failed" | "refunded";
+                    user_id?: string;
+                    limit?: number;
+                    offset?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Payment page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminPaymentListResponse"];
+                    };
+                };
+                /** @description user_id filter is not a valid UUID */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not an admin */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Billing module disabled */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/billing/packages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List every top-up package, active and inactive (admin) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Full package catalogue */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminPackageListResponse"];
+                    };
+                };
+                /** @description Not an admin */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Billing module disabled */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        /** Create a top-up package (admin) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        title: string;
+                        /** Format: int64 */
+                        amount_cents: number;
+                        /** Format: int64 */
+                        credits: number;
+                        /** @default true */
+                        active?: boolean;
+                        /** @default 0 */
+                        sort?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminPackageResponse"];
+                    };
+                };
+                /** @description Validation failed */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not an admin */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Billing module disabled */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/billing/packages/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a top-up package (admin) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MessageResponse"];
+                    };
+                };
+                /** @description Invalid id */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not an admin */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Billing module disabled, or no such package */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Update a top-up package — partial; any of title/amount_cents/credits/active/sort (admin) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        title?: string;
+                        /** Format: int64 */
+                        amount_cents?: number;
+                        /** Format: int64 */
+                        credits?: number;
+                        active?: boolean;
+                        sort?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Updated */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminPackageResponse"];
+                    };
+                };
+                /** @description Empty patch, invalid id, or validation failed */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not an admin */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Billing module disabled, or no such package */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/admin/billing/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the billing rate/bounds settings (admin) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Current settings */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BillingSettingsResponse"];
+                    };
+                };
+                /** @description Not an admin */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Billing module disabled */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /**
+         * Replace the billing rate/bounds settings (admin)
+         * @description A full replace — all three fields are required. Takes effect for the NEXT top-up computed after this call; an in-flight or already-created payment keeps the rate_snapshot/credits_expected it was created with (see Billing::credit_capture — unaffected by this endpoint).
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        credits_per_unit: number;
+                        /** Format: int64 */
+                        min_amount_cents: number;
+                        /** Format: int64 */
+                        max_amount_cents: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Updated */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BillingSettingsResponse"];
+                    };
+                };
+                /** @description Missing/invalid field, or max_amount_cents < min_amount_cents */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not an admin */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Billing module disabled */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/billing/users/{id}/adjust": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Manually adjust a user's wallet balance (admin)
+         * @description Routes through Billing::adjust — the only code allowed to write wallet_entries/wallet_balances. note is mandatory (non-empty); created_by on the resulting ledger row is always the authenticated admin's own id, never a client-supplied value. Writes an audit_log row. With notify=true, the target user receives a best-effort wallet-adjustment email (note is reused verbatim as the reason) after the adjustment and its audit row have both committed — email delivery never affects the money path or the response.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Target user id */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: int64
+                         * @description Signed; positive credits, negative debits. Zero is refused (400).
+                         */
+                        delta_credits: number;
+                        note: string;
+                        /**
+                         * @description When true, sends the target user a best-effort wallet-adjustment email after the adjustment succeeds. Non-boolean values are silently ignored.
+                         * @default false
+                         */
+                        notify?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Adjusted */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdjustResponse"];
+                    };
+                };
+                /** @description Empty/missing note, zero delta_credits, malformed user/admin id, or invalid id path param */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not an admin */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Billing module disabled, or no such user */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description A negative delta_credits would drive the balance below zero */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/billing/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Business metrics — revenue, conversion, refunds, outstanding liability, top lists (admin)
+         * @description revenue/count/avg and conversion are computed over a rolling window (now() - interval); refunds counts only billing_refunds rows with outcome='applied'; outstanding_credits/outstanding_value_cents are an all-time snapshot of wallet_balances, NOT windowed; series is calendar-bucketed (hourly for period=day, daily for week/month) with every bucket present (zero-filled, no gaps).
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description day = last 24h (hourly buckets), week = last 7d (daily buckets), month = last 30d (daily buckets) */
+                    period?: "day" | "week" | "month";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Metrics snapshot */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BillingMetricsResponse"];
+                    };
+                };
+                /** @description period is not one of day, week, month */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not an admin */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Billing module disabled */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wallpapers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The ready wallpapers of a device, with their public URLs */
+        get: {
+            parameters: {
+                query: {
+                    device: "desktop" | "phone";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The ready wallpapers, oldest first */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["Wallpaper"][];
+                        };
+                    };
+                };
+                /** @description device is not desktop or phone */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not authenticated */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Storage not configured (storage_not_configured) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/wallpapers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every wallpaper, pending ones included, newest first (admin) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The library */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["AdminWallpaper"][];
+                        };
+                    };
+                };
+                /** @description Not an admin */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Storage not configured (storage_not_configured) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        /** Start a wallpaper upload; answers presigned PUT URLs for the file and the poster (admin) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["WallpaperCreate"];
+                };
+            };
+            responses: {
+                /** @description A pending row and where to upload */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                upload: components["schemas"]["WallpaperUpload"];
+                                poster_upload: components["schemas"]["WallpaperUpload"] | null;
+                            };
+                        };
+                    };
+                };
+                /** @description Validation failed */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not an admin */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Storage not configured (storage_not_configured) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/wallpapers/{id}/ready": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark a wallpaper ready once the file and the poster are in the bucket at the declared sizes (admin) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Ready */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["Wallpaper"];
+                        };
+                    };
+                };
+                /** @description The id is not a UUID */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not an admin */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such wallpaper */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description An object is missing or has another size (upload_incomplete) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Storage not configured or not answering (storage_not_configured, storage_error) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/wallpapers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a wallpaper and its objects (admin) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The id is not a UUID */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not an admin */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such wallpaper */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Storage not configured or not answering (storage_not_configured, storage_error) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sounds": {
         parameters: {
             query?: never;
@@ -5338,6 +5280,64 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/idempotency/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Which of the caller's Idempotency-Keys the server already applied
+         * @description A mutating request carrying an Idempotency-Key that was answered 2xx leaves a marker for its key and caller, kept idempotency.ttl_sec (24 h by default). An offline queue asks with its pending keys before it lays them over a screen's answer, so a write in flight is not counted twice. Only the caller's own keys are seen; none while the middleware is off.
+         */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Comma-separated keys, 1 to 100, each up to 200 characters */
+                    keys: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The keys already applied, in the order asked */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: string[];
+                        };
+                    };
+                };
+                /** @description No keys, more than 100, or a key over 200 characters (invalid_query) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not authenticated */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -22802,6 +22802,179 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {string} */
+        TaskArea: "finance" | "health" | "travel" | "growth" | "relationships" | "projects";
+        /** @enum {string|null} */
+        TaskEffort: "5min" | "30min" | "deep" | null;
+        /** @description The repeat rule of a task. Closing the task creates the next occurrence (a copy, open, due on the first day of the rule after the later of its due date and the day it was closed); the agenda shows that one occurrence, never the ones after it. */
+        TaskRepeat: {
+            /** @enum {string} */
+            kind: "daily" | "weekly" | "monthly" | "every_n_days";
+            /** @description weekly: ISO weekdays, 1 is Monday */
+            weekdays?: number[];
+            /** @description monthly: the day of the month; a shorter month uses its last day */
+            day?: number;
+            /** @description every_n_days: the gap in days */
+            every?: number;
+        };
+        Task: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            area: components["schemas"]["TaskArea"];
+            effort: components["schemas"]["TaskEffort"];
+            /** Format: date */
+            due: string | null;
+            /** @description HH:MM in the person's zone, with a due day only */
+            due_time?: string | null;
+            next_step: string;
+            note: string;
+            /** @enum {string} */
+            status: "open" | "in_progress" | "done";
+            /** Format: date-time */
+            completed_at: string | null;
+            /** @enum {string|null} */
+            source_kind: "url" | "money_transaction" | null;
+            /** @description The link */
+            source_ref: string | null;
+            external_id: string | null;
+            /** Format: uuid */
+            goal_id: string | null;
+            /** Format: uuid */
+            goal_section_id: string | null;
+            /**
+             * Format: uuid
+             * @description The trip this task is packing for
+             */
+            trip_id: string | null;
+            /**
+             * Format: uuid
+             * @description The project or course the task belongs to
+             */
+            project_id: string | null;
+            repeat: components["schemas"]["TaskRepeat"] | null;
+            /**
+             * Format: uuid
+             * @description The occurrence created when this repeating task was closed
+             */
+            next_id: string | null;
+            /** @description The name of that project or course */
+            project_title: string | null;
+            /** @enum {string|null} */
+            project_kind: "project" | "course" | null;
+            /**
+             * Format: uuid
+             * @description The deal of the freelance this task is a next step of
+             */
+            deal_id?: string | null;
+            /** @description Null until an interface between modules exists */
+            deal_title?: string | null;
+            /** @description Null until an interface between modules exists */
+            goal_title: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /** @description What the worker created for a job asked to apply its rows, null for any other job. The job reads as accepted. `error: apply_failed` means applying failed and nothing was created: the lines wait for the accept route. A key appears for the kinds the parse covers. */
+        ParseApplied: {
+            /** @description The ledger rows; posted on the request's account, the account the parse named, or the one open account of the line's currency, else pending (in the inbox, under a guessed category when the parse named none) */
+            money?: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "posted" | "pending";
+            }[];
+            /** @description The open tasks created */
+            tasks?: {
+                /** Format: uuid */
+                id: string;
+            }[];
+            /** @description The diary entries created, on the job's date and meal */
+            food?: {
+                /** Format: uuid */
+                id: string;
+            }[];
+            /** @description The water added to the job's day */
+            water?: {
+                ml?: number;
+            } | null;
+            /** @description Lines that could not become a row (a spend with no open account at all, reason no_account, or no category of its kind, reason no_category); they stay in the job's lines */
+            skipped?: {
+                kind: string;
+                /** @description Index in the kind's lines */
+                line: number;
+                reason: string;
+            }[];
+            /** @enum {string} */
+            error?: "apply_failed";
+        } | null;
+        Error: {
+            error: string;
+            /** @description HTTP status code, duplicated into the body */
+            status: number;
+            message?: string;
+            code?: string;
+        };
+        Role: {
+            id: number;
+            name: string;
+            /** @description Bitmask — Domain::Permission::k* */
+            permissions: number;
+            is_default: boolean;
+        };
+        User: {
+            /** Format: uuid */
+            id: string;
+            /** Format: email */
+            email: string;
+            first_name?: string | null;
+            last_name?: string | null;
+            full_name: string;
+            confirmed: boolean;
+            role_id: number;
+            role?: components["schemas"]["Role"];
+            created_at: string;
+            updated_at: string;
+        };
+        MessageResponse: {
+            message?: string;
+        };
+        BillingPackage: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /** Format: int64 */
+            amount_cents: number;
+            /** Format: int64 */
+            credits: number;
+            active: boolean;
+            sort: number;
+            created_at: string;
+            updated_at: string;
+        };
+        WalletEntry: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            user_id: string;
+            /** Format: int64 */
+            delta_credits: number;
+            /** @enum {string} */
+            kind: "topup" | "spend" | "adjustment" | "refund";
+            reference: string;
+            note: string;
+            /** Format: uuid */
+            created_by?: string | null;
+            created_at: string;
+        };
+        MeResponse: {
+            user: components["schemas"]["User"];
+        };
+        RegisterResponse: {
+            user: components["schemas"]["User"];
+            message: string;
+        };
         Preferences: {
             /** Format: uuid */
             wallpaper_desktop_id: string | null;
@@ -22809,6 +22982,169 @@ export interface components {
             wallpaper_phone_id: string | null;
             /** Format: uuid */
             sound_id: string | null;
+        };
+        CalendarStatus: {
+            /** @description The server has a Google OAuth client and a seal key */
+            configured: boolean;
+            link: {
+                /** @description The Google account linked */
+                email?: string;
+                /** @description Google refused the token: connect again */
+                broken?: boolean;
+                /** Format: date-time */
+                created_at?: string;
+            } | null;
+        };
+        CalendarEvent: {
+            id: string;
+            title: string;
+            /** @description RFC 3339 in UTC, or YYYY-MM-DD for an all-day event */
+            start: string;
+            end: string;
+            all_day: boolean;
+            location: string;
+        };
+        CalendarSlot: {
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+            minutes: number;
+        };
+        TelegramStatus: {
+            /** @description The server has a gateway token */
+            configured: boolean;
+            /** @description The account serves the caller */
+            linked: boolean;
+            /** @description The account serves another user */
+            elsewhere: boolean;
+            link: {
+                /** @description The account's Telegram user id */
+                me_id?: string;
+                /** @description Its @username without the @, empty when it has none */
+                username?: string;
+                /** Format: date-time */
+                polled_at?: string | null;
+                last_error?: string | null;
+                /** Format: date-time */
+                created_at?: string;
+                /** @description The weekly review also goes to Saved Messages */
+                review_to_self?: boolean;
+                /** @description The morning and evening line goes to Saved Messages as a voice message */
+                voice_to_self?: boolean;
+            } | null;
+        };
+        TelegramChat: {
+            id: string;
+            title: string;
+            /** @enum {string} */
+            type: "private" | "group" | "supergroup" | "channel" | "secret" | "other";
+            unread_count: number;
+        };
+        TelegramMessage: {
+            id: string;
+            /** Format: date-time */
+            at: string;
+            /** @description The owner's own message */
+            outgoing: boolean;
+            /** @description text, photo, voice, document and the like */
+            kind: string;
+            /** @description The text or caption; "[voice]" and such for media without words */
+            text: string;
+            /** @description The chat id (search results only) */
+            chat?: string;
+        };
+        ApiKey: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description The first characters of the key */
+            prefix: string;
+            /** @enum {string} */
+            scope: "full" | "read" | "ani";
+            last_used_at: string | null;
+            revoked_at: string | null;
+            created_at: string;
+        };
+        ApiKeyListResponse: {
+            data: components["schemas"]["ApiKey"][];
+            total: number;
+        };
+        ApiKeyCreated: components["schemas"]["ApiKey"] & {
+            /** @description The plaintext key (cpk_...); shown only in this response */
+            key: string;
+        };
+        BillingPackageListResponse: {
+            data: components["schemas"]["BillingPackage"][];
+            /**
+             * Format: int64
+             * @description billing.credits_per_unit — credits per 100 cents
+             */
+            credits_per_unit: number;
+            /**
+             * Format: int64
+             * @description Minimum accepted amount_cents for a custom top-up
+             */
+            min_amount_cents: number;
+            /**
+             * Format: int64
+             * @description Maximum accepted amount_cents for a custom top-up
+             */
+            max_amount_cents: number;
+        };
+        PublicWalletEntry: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            user_id: string;
+            /** Format: int64 */
+            delta_credits: number;
+            /** @enum {string} */
+            kind: "topup" | "spend" | "adjustment" | "refund";
+            reference: string;
+            note: string;
+            created_at: string;
+        };
+        WalletResponse: {
+            data: {
+                /** Format: int64 */
+                balance: number;
+                history: components["schemas"]["PublicWalletEntry"][];
+            };
+            limit: number;
+            offset: number;
+        };
+        TopupResponse: {
+            data: {
+                /** @description PayPal order id — pass back to POST .../capture */
+                order_id: string;
+                /**
+                 * Format: uri
+                 * @description Redirect the buyer here to approve the order on PayPal
+                 */
+                approve_url: string;
+            };
+        };
+        CaptureResponse: {
+            data: {
+                /** @description false on an idempotent replay, or when PayPal has not yet COMPLETED the capture */
+                credited: boolean;
+                /**
+                 * Format: int64
+                 * @description Wallet balance AFTER this call (unchanged if not credited)
+                 */
+                balance: number;
+                /** @description "captured" once this or an earlier call credited the wallet; otherwise PayPal's own capture status verbatim (e.g. "PENDING", "DECLINED") — PayPal answers 2xx for both, so this is how a caller tells a settled capture from one still in flight. */
+                status: string;
+                /** @description Present (true) only when PayPal's capture has not reached COMPLETED yet — the payment is left uncaptured for the webhook to resolve. */
+                pending?: boolean;
+            };
+        };
+        WebhookAckResponse: {
+            data: {
+                /** @description true if this event type drives real crediting/refund logic (whether or not it was a no-op replay); false for an ignored/unrecognized event type */
+                handled: boolean;
+            };
         };
         Wallpaper: {
             /** Format: uuid */
@@ -22911,232 +23247,6 @@ export interface components {
             bytes: number;
             duration_seconds?: number;
         };
-        /** @enum {string} */
-        TaskArea: "finance" | "health" | "travel" | "growth" | "relationships" | "projects";
-        /** @enum {string|null} */
-        TaskEffort: "5min" | "30min" | "deep" | null;
-        /** @description The repeat rule of a task. Closing the task creates the next occurrence (a copy, open, due on the first day of the rule after the later of its due date and the day it was closed); the agenda shows that one occurrence, never the ones after it. */
-        TaskRepeat: {
-            /** @enum {string} */
-            kind: "daily" | "weekly" | "monthly" | "every_n_days";
-            /** @description weekly: ISO weekdays, 1 is Monday */
-            weekdays?: number[];
-            /** @description monthly: the day of the month; a shorter month uses its last day */
-            day?: number;
-            /** @description every_n_days: the gap in days */
-            every?: number;
-        };
-        Task: {
-            /** Format: uuid */
-            id: string;
-            title: string;
-            area: components["schemas"]["TaskArea"];
-            effort: components["schemas"]["TaskEffort"];
-            /** Format: date */
-            due: string | null;
-            /** @description HH:MM in the person's zone, with a due day only */
-            due_time?: string | null;
-            next_step: string;
-            note: string;
-            /** @enum {string} */
-            status: "open" | "in_progress" | "done";
-            /** Format: date-time */
-            completed_at: string | null;
-            /** @enum {string|null} */
-            source_kind: "url" | "money_transaction" | null;
-            /** @description The link */
-            source_ref: string | null;
-            external_id: string | null;
-            /** Format: uuid */
-            goal_id: string | null;
-            /** Format: uuid */
-            goal_section_id: string | null;
-            /**
-             * Format: uuid
-             * @description The trip this task is packing for
-             */
-            trip_id: string | null;
-            /**
-             * Format: uuid
-             * @description The project or course the task belongs to
-             */
-            project_id: string | null;
-            repeat: components["schemas"]["TaskRepeat"] | null;
-            /**
-             * Format: uuid
-             * @description The occurrence created when this repeating task was closed
-             */
-            next_id: string | null;
-            /** @description The name of that project or course */
-            project_title: string | null;
-            /** @enum {string|null} */
-            project_kind: "project" | "course" | null;
-            /**
-             * Format: uuid
-             * @description The deal of the freelance this task is a next step of
-             */
-            deal_id?: string | null;
-            /** @description Null until an interface between modules exists */
-            deal_title?: string | null;
-            /** @description Null until an interface between modules exists */
-            goal_title: string | null;
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            updated_at: string;
-        };
-        CalendarStatus: {
-            /** @description The server has a Google OAuth client and a seal key */
-            configured: boolean;
-            link: {
-                /** @description The Google account linked */
-                email?: string;
-                /** @description Google refused the token: connect again */
-                broken?: boolean;
-                /** Format: date-time */
-                created_at?: string;
-            } | null;
-        };
-        CalendarEvent: {
-            id: string;
-            title: string;
-            /** @description RFC 3339 in UTC, or YYYY-MM-DD for an all-day event */
-            start: string;
-            end: string;
-            all_day: boolean;
-            location: string;
-        };
-        CalendarSlot: {
-            /** Format: date-time */
-            start: string;
-            /** Format: date-time */
-            end: string;
-            minutes: number;
-        };
-        TelegramStatus: {
-            /** @description The server has a gateway token */
-            configured: boolean;
-            /** @description The account serves the caller */
-            linked: boolean;
-            /** @description The account serves another user */
-            elsewhere: boolean;
-            link: {
-                /** @description The account's Telegram user id */
-                me_id?: string;
-                /** @description Its @username without the @, empty when it has none */
-                username?: string;
-                /** Format: date-time */
-                polled_at?: string | null;
-                last_error?: string | null;
-                /** Format: date-time */
-                created_at?: string;
-                /** @description The weekly review also goes to Saved Messages */
-                review_to_self?: boolean;
-                /** @description The morning and evening line goes to Saved Messages as a voice message */
-                voice_to_self?: boolean;
-            } | null;
-        };
-        TelegramChat: {
-            id: string;
-            title: string;
-            /** @enum {string} */
-            type: "private" | "group" | "supergroup" | "channel" | "secret" | "other";
-            unread_count: number;
-        };
-        TelegramMessage: {
-            id: string;
-            /** Format: date-time */
-            at: string;
-            /** @description The owner's own message */
-            outgoing: boolean;
-            /** @description text, photo, voice, document and the like */
-            kind: string;
-            /** @description The text or caption; "[voice]" and such for media without words */
-            text: string;
-            /** @description The chat id (search results only) */
-            chat?: string;
-        };
-        PrivateFile: {
-            /** Format: uuid */
-            id: string;
-            /** @enum {string} */
-            parent_kind: "medical_record" | "travel_document";
-            /** Format: uuid */
-            parent_id: string;
-            name: string;
-            content_type: string;
-            bytes: number;
-            /** @enum {string} */
-            status: "pending" | "ready";
-            /** Format: date-time */
-            created_at: string;
-        };
-        PrivateFileInput: {
-            /** @enum {string} */
-            parent_kind: "medical_record" | "travel_document";
-            /** Format: uuid */
-            parent_id: string;
-            /** @description The file name as shown and downloaded; a path keeps its last segment */
-            name: string;
-            /** @enum {string} */
-            content_type: "application/pdf" | "image/jpeg" | "image/png" | "image/webp" | "image/heic";
-            bytes: number;
-        };
-        PrivateFileUpload: {
-            /** @description Presigned PUT valid 15 minutes */
-            url: string;
-            /** @description Send exactly these headers with the PUT; they are signed */
-            headers: {
-                "Content-Type": string;
-                "Cache-Control": string;
-            };
-        };
-        PrivateFileDownload: {
-            /** @description Presigned GET; do not store it */
-            url: string;
-            /** @description Seconds the link stays valid */
-            expires_in: number;
-        };
-        /** @description What the worker created for a job asked to apply its rows, null for any other job. The job reads as accepted. `error: apply_failed` means applying failed and nothing was created: the lines wait for the accept route. A key appears for the kinds the parse covers. */
-        ParseApplied: {
-            /** @description The ledger rows; posted on the request's account, the account the parse named, or the one open account of the line's currency, else pending (in the inbox, under a guessed category when the parse named none) */
-            money?: {
-                /** Format: uuid */
-                id: string;
-                /** @enum {string} */
-                status: "posted" | "pending";
-            }[];
-            /** @description The open tasks created */
-            tasks?: {
-                /** Format: uuid */
-                id: string;
-            }[];
-            /** @description The diary entries created, on the job's date and meal */
-            food?: {
-                /** Format: uuid */
-                id: string;
-            }[];
-            /** @description The water added to the job's day */
-            water?: {
-                ml?: number;
-            } | null;
-            /** @description Lines that could not become a row (a spend with no open account at all, reason no_account, or no category of its kind, reason no_category); they stay in the job's lines */
-            skipped?: {
-                kind: string;
-                /** @description Index in the kind's lines */
-                line: number;
-                reason: string;
-            }[];
-            /** @enum {string} */
-            error?: "apply_failed";
-        } | null;
-        Error: {
-            error: string;
-            /** @description HTTP status code, duplicated into the body */
-            status: number;
-            message?: string;
-            code?: string;
-        };
         Job: {
             /** Format: uuid */
             id: string;
@@ -23165,47 +23275,6 @@ export interface components {
              * @description Epoch seconds
              */
             updated_at?: number;
-        };
-        ApiKey: {
-            /** Format: uuid */
-            id: string;
-            name: string;
-            /** @description The first characters of the key */
-            prefix: string;
-            /** @enum {string} */
-            scope: "full" | "read" | "ani";
-            last_used_at: string | null;
-            revoked_at: string | null;
-            created_at: string;
-        };
-        ApiKeyListResponse: {
-            data: components["schemas"]["ApiKey"][];
-            total: number;
-        };
-        ApiKeyCreated: components["schemas"]["ApiKey"] & {
-            /** @description The plaintext key (cpk_...); shown only in this response */
-            key: string;
-        };
-        Role: {
-            id: number;
-            name: string;
-            /** @description Bitmask — Domain::Permission::k* */
-            permissions: number;
-            is_default: boolean;
-        };
-        User: {
-            /** Format: uuid */
-            id: string;
-            /** Format: email */
-            email: string;
-            first_name?: string | null;
-            last_name?: string | null;
-            full_name: string;
-            confirmed: boolean;
-            role_id: number;
-            role?: components["schemas"]["Role"];
-            created_at: string;
-            updated_at: string;
         };
         UserListResponse: {
             data: components["schemas"]["User"][];
@@ -23257,9 +23326,6 @@ export interface components {
             };
             max_retries?: number;
         };
-        MeResponse: {
-            user: components["schemas"]["User"];
-        };
         UserDetailResponse: {
             data: components["schemas"]["User"];
         };
@@ -23272,113 +23338,6 @@ export interface components {
         };
         RoleDetailResponse: {
             data: components["schemas"]["Role"];
-        };
-        MessageResponse: {
-            message?: string;
-        };
-        RegisterResponse: {
-            user: components["schemas"]["User"];
-            message: string;
-        };
-        BillingPackage: {
-            /** Format: uuid */
-            id: string;
-            title: string;
-            /** Format: int64 */
-            amount_cents: number;
-            /** Format: int64 */
-            credits: number;
-            active: boolean;
-            sort: number;
-            created_at: string;
-            updated_at: string;
-        };
-        BillingPackageListResponse: {
-            data: components["schemas"]["BillingPackage"][];
-            /**
-             * Format: int64
-             * @description billing.credits_per_unit — credits per 100 cents
-             */
-            credits_per_unit: number;
-            /**
-             * Format: int64
-             * @description Minimum accepted amount_cents for a custom top-up
-             */
-            min_amount_cents: number;
-            /**
-             * Format: int64
-             * @description Maximum accepted amount_cents for a custom top-up
-             */
-            max_amount_cents: number;
-        };
-        WalletEntry: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            user_id: string;
-            /** Format: int64 */
-            delta_credits: number;
-            /** @enum {string} */
-            kind: "topup" | "spend" | "adjustment" | "refund";
-            reference: string;
-            note: string;
-            /** Format: uuid */
-            created_by?: string | null;
-            created_at: string;
-        };
-        PublicWalletEntry: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            user_id: string;
-            /** Format: int64 */
-            delta_credits: number;
-            /** @enum {string} */
-            kind: "topup" | "spend" | "adjustment" | "refund";
-            reference: string;
-            note: string;
-            created_at: string;
-        };
-        WalletResponse: {
-            data: {
-                /** Format: int64 */
-                balance: number;
-                history: components["schemas"]["PublicWalletEntry"][];
-            };
-            limit: number;
-            offset: number;
-        };
-        TopupResponse: {
-            data: {
-                /** @description PayPal order id — pass back to POST .../capture */
-                order_id: string;
-                /**
-                 * Format: uri
-                 * @description Redirect the buyer here to approve the order on PayPal
-                 */
-                approve_url: string;
-            };
-        };
-        CaptureResponse: {
-            data: {
-                /** @description false on an idempotent replay, or when PayPal has not yet COMPLETED the capture */
-                credited: boolean;
-                /**
-                 * Format: int64
-                 * @description Wallet balance AFTER this call (unchanged if not credited)
-                 */
-                balance: number;
-                /** @description "captured" once this or an earlier call credited the wallet; otherwise PayPal's own capture status verbatim (e.g. "PENDING", "DECLINED") — PayPal answers 2xx for both, so this is how a caller tells a settled capture from one still in flight. */
-                status: string;
-                /** @description Present (true) only when PayPal's capture has not reached COMPLETED yet — the payment is left uncaptured for the webhook to resolve. */
-                pending?: boolean;
-            };
-        };
-        WebhookAckResponse: {
-            data: {
-                /** @description true if this event type drives real crediting/refund logic (whether or not it was a no-op replay); false for an ignored/unrecognized event type */
-                handled: boolean;
-            };
         };
         AdminPackageResponse: {
             data: components["schemas"]["BillingPackage"];
@@ -23553,6 +23512,47 @@ export interface components {
                     revenue_cents: number;
                 }[];
             };
+        };
+        PrivateFile: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            parent_kind: "medical_record" | "travel_document";
+            /** Format: uuid */
+            parent_id: string;
+            name: string;
+            content_type: string;
+            bytes: number;
+            /** @enum {string} */
+            status: "pending" | "ready";
+            /** Format: date-time */
+            created_at: string;
+        };
+        PrivateFileInput: {
+            /** @enum {string} */
+            parent_kind: "medical_record" | "travel_document";
+            /** Format: uuid */
+            parent_id: string;
+            /** @description The file name as shown and downloaded; a path keeps its last segment */
+            name: string;
+            /** @enum {string} */
+            content_type: "application/pdf" | "image/jpeg" | "image/png" | "image/webp" | "image/heic";
+            bytes: number;
+        };
+        PrivateFileUpload: {
+            /** @description Presigned PUT valid 15 minutes */
+            url: string;
+            /** @description Send exactly these headers with the PUT; they are signed */
+            headers: {
+                "Content-Type": string;
+                "Cache-Control": string;
+            };
+        };
+        PrivateFileDownload: {
+            /** @description Presigned GET; do not store it */
+            url: string;
+            /** @description Seconds the link stays valid */
+            expires_in: number;
         };
         /** @description A sum in one currency; amounts of two currencies are never added together */
         FreelanceAmount: {

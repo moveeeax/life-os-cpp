@@ -6,9 +6,9 @@
 
 #include "app/JobHandlers.hpp"
 
-#include "account/email/jobs/Register.hpp"
-#include "account/media/jobs/Register.hpp"
 #include "app/Modules.hpp"
+#include "core/library/jobs/Register.hpp"
+#include "core/users/emails/jobs/Register.hpp"
 #include "platform/files/jobs/Register.hpp"
 #include "platform/jobs/BuiltinHandlers.hpp"
 #include "platform/jobs/Dispatcher.hpp"
