@@ -185,7 +185,7 @@ PY
 cat <<EOF
 
 ==> Module '${NAME}' switched in (off everywhere). Next steps:
-  1. Endpoints: ./scripts/new-endpoint.sh ${PASCAL}Controller Get /api/v1/${NAME} --with-test
+  1. Endpoints: ./scripts/new-resource.sh <Entity> (controller, repository, routes)
   2. First line of every handler of the module (platform/http/Guards.hpp):
          API_MODULE_USER_GUARD(Core::${NAME}_enabled(), "${NAME}", req, callback, owner);
      Request bodies: parse_object(req, body, callback); deletes: no_content(callback)

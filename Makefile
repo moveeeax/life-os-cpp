@@ -35,8 +35,8 @@ ENV     := --env-file docker/.env
         watch coverage \
         logs logs-pretty logs-worker tail-trace ps health routes doctor env-check prod-check \
         psql redis-cli redis-flush migrate migrate-local migrate-status migrate-reset seed \
-        new-endpoint new-migration ci-local helm-lint \
-        bench bench-all image push \
+        new-migration ci-local helm-lint \
+        image push \
         fmt lint-format lint-format-fix lint tidy lint-openapi \
         smoke jwt dev-token clean clean-logs clean-docs clean-build dist-clean \
         help
@@ -429,7 +429,6 @@ doctor:            ## Sanity-check the local toolchain
 	@printf 'clang-tidy:  ' ; command -v clang-tidy >/dev/null && clang-tidy --version | head -1 || echo "(optional, Docker fallback)"
 	@printf 'jq:          ' ; command -v jq         >/dev/null && jq --version            || echo "(optional, used by logs-pretty)"
 	@printf 'gcovr:       ' ; command -v gcovr      >/dev/null && gcovr --version | head -1 || echo '(optional, used by make coverage)'
-	@printf 'wrk:         ' ; command -v wrk        >/dev/null && wrk --version 2>&1 | head -1 || echo '(optional, used by make bench)'
 	@printf 'watchexec:   ' ; command -v watchexec  >/dev/null && watchexec --version | head -1 || echo '(optional, used by make watch)'
 	@printf 'VCPKG_ROOT:  ' ; if [ -n "$${VCPKG_ROOT:-}" ]; then echo "$$VCPKG_ROOT"; else echo "(optional, required only for build-local)"; fi
 
@@ -470,17 +469,6 @@ prod-check:        ## Render helm/life-os-cpp with deploy/values-prod.yaml and a
 env-check:         ## Verify required env vars referenced in config/config.json are set
 	@./scripts/env-check.sh $(or $(CONFIG),config/config.json)
 
-new-endpoint:      ## Scaffold a controller: make new-endpoint NAME=Orders METHOD=Get PATH=/api/orders [WITH_TEST=1] [PATCH_OPENAPI=1]
-	@if [ -z "$(NAME)" ] || [ -z "$(METHOD)" ] || [ -z "$(PATH_)" ]; then \
-		echo "Usage: make new-endpoint NAME=OrdersController METHOD=Get PATH_=/api/orders [WITH_TEST=1] [PATCH_OPENAPI=1]"; \
-		echo "(uses PATH_ instead of PATH because Make's PATH is the shell PATH)"; \
-		exit 1; \
-	fi
-	./scripts/new-endpoint.sh \
-		$(if $(WITH_TEST),--with-test) \
-		$(if $(PATCH_OPENAPI),--patch-openapi) \
-		$(NAME) $(METHOD) $(PATH_)
-
 new-migration:     ## Generate the next migrations/NNN_<slug>.sql: make new-migration SLUG=add_users
 	@if [ -z "$(SLUG)" ]; then echo "Usage: make new-migration SLUG=<short_description>"; exit 1; fi
 	./scripts/new-migration.sh $(SLUG)
@@ -501,14 +489,6 @@ seed:              ## Apply optional seed fixtures from migrations/seeds/*.sql (
 		echo "==> applying $$f" ; \
 		$(COMPOSE) exec -T postgres psql -U postgres -d appdb < "$$f" ; \
 	done
-
-# ── Benchmark targets ────────────────────────────────────────────
-
-bench:             ## Run benchmark with a preset: make bench P=baseline E=/api/v1/admin/jobs
-	./scripts/bench.sh $(or $(P),baseline) $(or $(E),/api/v1/admin/jobs)
-
-bench-all:         ## Run all benchmark presets against an endpoint: make bench-all E=/api/v1/admin/jobs
-	./scripts/bench.sh all $(or $(E),/api/v1/admin/jobs)
 
 # ── Image targets ───────────────────────────────────────────────
 

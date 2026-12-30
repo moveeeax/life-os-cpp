@@ -174,7 +174,7 @@ Keep handlers readable and the flow visible in one file.
 
 These don't fall out of reading the code; they were learned the hard way.
 
-1. **Header-only for leaves/templates; heavy module bodies in `app_core` `.cpp` (`docs/ARCHITECTURE.md` §4).** Leaf utilities, domain structs and ALL template code stay in `.hpp`. Modules past the `scripts/bench-incremental.sh` threshold get their non-template bodies de-inlined into a paired `src/<dir>/Foo.cpp` compiled ONCE into the `app_core` STATIC library — CMake GLOBs `src/**/*.cpp` (everything except `main.cpp` / `worker_main.cpp`, which stay per-binary), so a new module `.cpp` links with no CMake edit. Every controller, the core, the middleware, the utils hubs and most module bodies are de-inlined by now (`ls src/*/*.cpp` is the inventory; template accessors like `Config::get<T>` stay in the header); Drogon route macros (`ADD_METHOD_TO` / `METHOD_LIST_*`) always stay in the controller `.hpp` — the route gates grep only headers.
+1. **Header-only for leaves/templates; heavy module bodies in `app_core` `.cpp` (`docs/ARCHITECTURE.md` §4).** Leaf utilities, domain structs and ALL template code stay in `.hpp`. Heavy modules get their non-template bodies de-inlined into a paired `src/<dir>/Foo.cpp` compiled ONCE into the `app_core` STATIC library — CMake GLOBs `src/**/*.cpp` (everything except `main.cpp` / `worker_main.cpp`, which stay per-binary), so a new module `.cpp` links with no CMake edit. Every controller, the core, the middleware, the utils hubs and most module bodies are de-inlined by now (`ls src/*/*.cpp` is the inventory; template accessors like `Config::get<T>` stay in the header); Drogon route macros (`ADD_METHOD_TO` / `METHOD_LIST_*`) always stay in the controller `.hpp` — the route gates grep only headers.
 2. **`Api::get_endpoints()` (`src/app/Endpoints.hpp`) is the single source of truth for routes.** After an `ADD_METHOD_TO(...)`, add the matching line there, or `scripts/check-openapi-drift.sh` fails CI and `--print-routes` won't show it. Controllers include `platform/http/Guards.hpp` + `platform/http/RequestUtils.hpp` but NOT `app/Api.hpp` (cycle).
 3. **JSON: nlohmann::json only, never jsoncpp.** Drogon uses jsoncpp internally, but project code is all nlohmann. Parse with `json::parse(req->body())`, respond with `data.dump()` + `CT_APPLICATION_JSON`. **Never call `req->getJsonObject()`.**
 4. **`AUTH_MODE=none` by default** — every endpoint public. On any mutating endpoint add a guard from `platform/http/Guards.hpp` (`API_REQUIRE_ADMIN` / `API_REQUIRE_PRINCIPAL`) or `Security::Auth::require_role(...)`, or document why it's public.
@@ -218,7 +218,6 @@ The scaffolding scripts are the entry points:
 | Want to… | Look at / run |
 |---|---|
 | Add a full CRUD resource | `./scripts/new-resource.sh` |
-| Add a backend endpoint | `./scripts/new-endpoint.sh` |
 | Add a feature-module flag | `./scripts/new-module.sh` |
 | Add a migration | `./scripts/new-migration.sh` |
 | Add a frontend page | `./scripts/new-react-page.sh` |

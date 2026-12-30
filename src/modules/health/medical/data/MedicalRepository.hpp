@@ -5,7 +5,7 @@
  *        owner, and a reference to a person, a doctor or a visit must be the
  *        owner's too: a foreign id reads as unknown, never as a link.
  *        follow_up_task_id and end_task_id keep the stored ids of tasks once
- *        opened from a date (docs/REFACTORING.md §5).
+ *        opened from a date.
  */
 
 #pragma once

@@ -97,7 +97,7 @@ while IFS='|' read -r file edge inc; do
         continue
     fi
 
-    # Rule 5: the base template is layered (docs/BASE-TEMPLATE.md §3). core/shared/
+    # Rule 5: the base template is layered (docs/ARCHITECTURE.md). core/shared/
     # holds what the sections share and knows none of them; a section (core/auth,
     # account, admin, system) knows no other section; a module knows core/shared/.
     section=""
@@ -114,7 +114,7 @@ while IFS='|' read -r file edge inc; do
     fi
     if [ "$broken" -eq 1 ]; then
         echo "ERROR: forbidden edge $from -> $to" >&2
-        echo "  $file includes \"$inc\" — put what both need in core/shared/ (docs/BASE-TEMPLATE.md §3)." >&2
+        echo "  $file includes \"$inc\" — put what both need in core/shared/ (docs/ARCHITECTURE.md)." >&2
         fail=1
         continue
     fi

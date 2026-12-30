@@ -2,8 +2,7 @@
 
 Life OS shows a wallpaper behind every screen: a video on a desktop, an image on
 a phone. Each user picks one per device in the settings on `/account`
-(`GET`/`PUT /api/v1/account/preferences`); without a choice it is a random one. The admin uploads them on `/admin/library` (the old
-`/admin/wallpapers` address redirects there); the files
+(`GET`/`PUT /api/v1/account/preferences`); without a choice it is a random one. The admin uploads them on `/admin/library`; the files
 live in an S3-compatible bucket, the rows in the `wallpapers` table
 (migration 031). The browser uploads straight to the bucket through a
 presigned PUT, so the API never carries the bytes, and reads the files from a

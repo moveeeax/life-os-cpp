@@ -3,7 +3,7 @@
  * @brief practice_deals: a piece of work for a client, moving through the
  *        stages lead, negotiation, active, done or lost. A deal answers with
  *        what it has brought in, per currency; open_tasks stays in the answer
- *        as 0 (docs/REFACTORING.md §5).
+ *        as 0.
  */
 
 #pragma once

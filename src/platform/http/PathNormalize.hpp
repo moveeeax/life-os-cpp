@@ -99,16 +99,11 @@ inline std::string normalize_path_for_metrics(const std::string& path) {
     const bool account_token_route =
         token_verb("auth", {"confirm", "password-reset", "email-change", "invite"}) ||
         token_verb("account", {"confirm", "reset-password", "change-email", "join-from-invite"});
-    // The removed webhook /api[/vN]/ani/hook/<token>: outside systems may still call it,
-    // and the token in the path must not reach logs.
-    const bool hook_token_route =
-        segs.size() == base + 3 && segs[0] == "api" && segs[base] == "ani" && segs[base + 1] == "hook";
-
     std::string out;
     out.reserve(path.size());
     for (size_t k = 0; k < segs.size(); ++k) {
         out += '/';
-        if ((account_token_route || hook_token_route) && k == token_idx) {
+        if (account_token_route && k == token_idx) {
             out += ":token";
             continue;
         }

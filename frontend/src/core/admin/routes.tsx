@@ -1,6 +1,5 @@
 // Managing others and the system.
 import { lazy } from 'react';
-import { Navigate } from 'react-router';
 import { Shield, ScrollText } from 'lucide-react';
 
 import { Permission } from '@/lib/auth/permissions';
@@ -42,8 +41,6 @@ export const adminRoutes = (pages: AdminPage[]): RouteEntry[] => [
   { path: '/admin/roles', element: <AdminRolesPage />, guard: 'admin' },
   { path: '/admin/jobs', element: <AdminJobsPage />, guard: 'admin' },
   { path: '/admin/library', element: <AdminLibraryPage />, guard: 'admin' },
-  // The library had only wallpapers before; old links land on it.
-  { path: '/admin/wallpapers', element: <Navigate to="/admin/library" replace />, guard: 'admin' },
 
   // ── Audit — read-only, gated on kAuditRead (0x02) rather than full ──────
   // Administer. A 'confirmed' guard + requirePermission means App.tsx wraps

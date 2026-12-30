@@ -94,8 +94,7 @@ make test-local NAME='Jobs*'     # --gtest_filter against the running stack
 ```
 
 `.devcontainer/` boots from `ghcr.io/moveeeax/life-os-cpp/builder:cache` with
-the vcpkg world prebuilt; `docs/TESTING.md` covers that loop. To build and
-debug inside the cluster instead, see `docs/DEVPOD.md` (DevPod on Kubernetes).
+the vcpkg world prebuilt; `docs/TESTING.md` covers that loop.
 
 ## Authentication
 
@@ -169,9 +168,7 @@ data: an agent needs a key of the user whose data it reads, from
 (`src/modules/health/metrics/jobs/SyncJob.hpp`, registered in
 `src/modules/health/metrics/jobs/Register.hpp`) on the worker; an optional timer in the
 API pod enqueues one for every linked account every
-`MI_FITNESS_SYNC_SCHEDULE_HOURS`. The historical design note of the port
-(2026-09-29, before the per-user accounts and the MIT license) is in
-`docs/fitness/`; this section describes what runs.
+`MI_FITNESS_SYNC_SCHEDULE_HOURS`.
 
 ## Repo layout
 
@@ -190,7 +187,7 @@ helm/           life-os-cpp, life-os-cpp-worker, cpp-frontend, cpp-env umbrella
 deploy/         values for the owner's cluster: values-prod.yaml, values-worker-prod.yaml,
                 values-frontend-prod.yaml, module ConfigMaps, db/
 frontend/       React SPA (Vite, TypeScript, Tailwind, TanStack Query), Dockerfile, nginx.conf
-scripts/        make-jwt.sh, smoke.sh, bench.sh, scaffolds (new-*.sh), CI gates (check-*.sh)
+scripts/        make-jwt.sh, smoke.sh, scaffolds (new-*.sh), CI gates (check-*.sh)
 docs/           openapi.yaml, CONFIG.md, TESTING.md, RUNBOOK.md, CONVENTIONS.md, SLO.md, ARCHITECTURE.md, fitness/
 tools/, third_party/, templates/, changelog.d/
 ```
@@ -211,9 +208,8 @@ tools/, third_party/, templates/, changelog.d/
 | `make routes` | Print the endpoint table, no DB needed |
 | `make migrate` / `make migrate-status` / `make migrate-reset` | Apply / list pending / drop and re-apply |
 | `make psql` / `make redis-cli` | Shells against the running stack |
-| `make new-endpoint`, `make new-resource`, `make new-job`, `make new-migration` | Scaffolds, see `make help` for arguments |
+| `make new-resource`, `make new-job`, `make new-migration` | Scaffolds, see `make help` for arguments |
 | `make frontend-dev` / `make frontend-test` / `make frontend-gen-api` | Vite dev server on `:5173` / vitest / regenerate types from the OpenAPI spec |
-| `make bench P=baseline E=/api/v1/admin/jobs` | Benchmark preset, methodology in `docs/BENCHMARKS.md` |
 
 Pre-commit hooks (`pre-commit install`) run clang-format, shellcheck, gitleaks,
 the OpenAPI drift check and spectral. `CONTRIBUTING.md` has the commit

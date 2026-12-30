@@ -355,7 +355,7 @@ std::optional<std::string> target_currency(const HttpRequestPtr& req, const Trav
 }
 
 /// The trip row as the API answers it. Packing and spends stay in the answer, empty: they
-/// came from the tasks and money modules (docs/REFACTORING.md §5).
+/// came from the tasks and money modules.
 json trip_view(TripRepository& repo, const std::string& owner, json row, const std::string& currency, bool full) {
     const std::string id = row["id"].get<std::string>();
     row["packing"] = {{"done", 0}, {"total", 0}};

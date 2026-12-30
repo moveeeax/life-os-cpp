@@ -44,7 +44,7 @@ Infrastructure (database, cache, jobs, security, storage, net, llm, email,
 webhooks, observability, utils) lives in `src/platform/` and includes nothing
 of the application; `check-module-deps.sh` enforces that.
 
-The base template is `src/core/` and is layered (`docs/BASE-TEMPLATE.md`):
+The base template is `src/core/` and is layered:
 `core/shared/` holds users, billing, the media library, audit and the module
 registry and serves no HTTP; `core/auth`, `account`, `admin` and `system` are
 the sections, which include `core/shared/` and never each other. `src/app/`
@@ -63,8 +63,7 @@ composition root and may name every module, a module never names `core/`.
 
 `src/core/account/integrations/calendar/` is the Google Calendar link, with the refresh tokens
 sealed in `calendar_links`. `src/core/account/integrations/telegram/` is the client of the
-owner's Telegram gateway behind the Telegram routes. The agent that used both
-was removed; `docs/REFACTORING.md` describes the direction.
+owner's Telegram gateway behind the Telegram routes.
 
 ## 2. HTTP layer
 
@@ -175,10 +174,8 @@ Every `src/**/*.cpp` except the two entry points is globbed into the
 `app_core` STATIC library in `CMakeLists.txt`, so a new module `.cpp` needs no
 build-file edit and compiles once for the server, the worker and the tests.
 
-When to move a body out of a header: `scripts/bench-incremental.sh` touches
-each hot header and times the warm rebuild. A header whose rebuild takes more
-than 30 seconds gets its non-template bodies moved to a `.cpp`. Below that
-threshold a module stays header-only, which keeps it to one file.
+When a header's edits rebuild too much, its non-template bodies move to a
+`.cpp`.
 
 Rules that follow from headers being included everywhere: helpers go in
 anonymous namespaces or are marked `inline`, and a non-`inline` global in a
@@ -291,7 +288,7 @@ A route lives in three places, kept in sync by machine:
 
 `check-routes-registered.sh` also fails on any `/api/` route without a version
 segment. `scripts/new-resource.sh` derives paths from one `API_VERSION`
-variable, and `scripts/new-endpoint.sh` rejects an unversioned `/api/` path.
+variable.
 
 The auth and rate-limit allowlists (`public_paths`, `protected_paths` in
 `config/config*.json`, defaults in `src/platform/utils/Strings.hpp`) also contain route
