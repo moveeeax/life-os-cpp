@@ -10,7 +10,7 @@ import {
   useRevokeApiKey,
   type ApiKey,
   type ApiKeyScope,
-} from '@/hooks/useApiKeys';
+} from '@/account/hooks/useApiKeys';
 
 const day = (iso: string) => new Date(iso).toLocaleDateString();
 

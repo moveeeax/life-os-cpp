@@ -19,13 +19,13 @@ import {
   useSaveBillingSettings,
   useUpdatePackage,
   type PackageBody,
-} from '@/hooks/useAdminBilling';
+} from '@/admin/hooks/useAdminBilling';
 import { useErrorToast } from '@/hooks/useErrorToast';
 import type { BillingPackage, BillingSettings, Payment } from '@/lib/api/types';
 import { formatDateTime } from '@/lib/dates';
 import { dollarsToCents, formatCents } from '@/lib/money';
-import { AdjustDialog } from '@/pages/admin/billing/AdjustDialog';
-import { SkippedRefundsTab } from '@/pages/admin/billing/SkippedRefunds';
+import { AdjustDialog } from '@/admin/pages/billing/AdjustDialog';
+import { SkippedRefundsTab } from '@/admin/pages/billing/SkippedRefunds';
 import { Num } from '@/shell/kit/Num';
 
 const PER_PAGE = 20;

@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useErrorToast } from '@/hooks/useErrorToast';
-import { useBillingPackages, useTopup, useWalletPage } from '@/hooks/useBilling';
+import { useBillingPackages, useTopup, useWalletPage } from '@/account/hooks/useBilling';
 import type { BillingPackage, PublicWalletEntry } from '@/lib/api/types';
 import { formatDateTime } from '@/lib/dates';
 import { creditsForAmount, dollarsToCents, formatCents } from '@/lib/money';

@@ -1,6 +1,6 @@
 # Spec: reorganising the base template (3.0.0)
 
-Status: stages 1 and 2 done. `docs/REFACTORING.md` split the sections into
+Status: done. `docs/REFACTORING.md` split the sections into
 modules; this spec does the same for what is left, the base template.
 
 ## 1. Problem
@@ -185,9 +185,13 @@ A module declares what it adds to the shared pages:
 export const module = { routes, accountCards: [GithubCard], adminPages: [] };
 ```
 
-`/account` and `/admin` render what the registry holds, so no page of the base
-template imports a module by name. SPA page addresses do not change.
-`modules/isolation.test.ts` gets the same direction rules as §3.
+`src/routes/modules.ts` is the registry, one line per module; the export is
+`appModule`. `/account` and `/admin` render what it holds, so no page of the
+base template imports a module by name (the search palette in `shell/` composes
+the app and still does). The cards of the base template come first on
+`/account`, then the modules'. What the shell, the sections and the modules
+share stays in `components/`, `hooks/` and `lib/`. SPA page addresses do not
+change. `modules/isolation.test.ts` checks the same direction rules as §3.
 
 ## 8. Stages
 

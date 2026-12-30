@@ -12,8 +12,9 @@ import {
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useMe } from '@/hooks/useMe';
 import { Permission, userCan } from '@/lib/auth/permissions';
+import type { AdminPage } from '@/lib/routes';
 
-export function AdminDashboardPage() {
+export function AdminDashboardPage({ pages }: { pages: AdminPage[] }) {
   const me = useMe();
   const canAudit = userCan(me.data, Permission.AuditRead);
   return (
@@ -79,6 +80,17 @@ export function AdminDashboardPage() {
             </CardHeader>
           </Card>
         </Link>
+        {pages.map(({ path, title, description, icon: Icon }) => (
+          <Link key={path} to={path}>
+            <Card className="hover:bg-accent transition-colors h-full">
+              <CardHeader>
+                <Icon className="h-6 w-6 mb-2 text-muted-foreground" />
+                <CardTitle>{title}</CardTitle>
+                <CardDescription>{description}</CardDescription>
+              </CardHeader>
+            </Card>
+          </Link>
+        ))}
         {canAudit && (
           <Link to="/admin/audit">
             <Card className="hover:bg-accent transition-colors h-full">

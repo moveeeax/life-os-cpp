@@ -1,18 +1,17 @@
+import { Suspense } from 'react';
 import { Link } from 'react-router';
 
-import { ApiKeysCard } from '@/components/ApiKeysCard';
-import { AppearanceCard } from '@/components/AppearanceCard';
-import { CalendarCard } from '@/components/CalendarCard';
-import { GithubCard } from '@/modules/github/components/GithubCard';
-import { LeetCodeCard } from '@/modules/leetcode/components/LeetCodeCard';
-import { MiAccountCard } from '@/modules/health/components/MiAccountCard';
-import { TelegramCard } from '@/components/TelegramCard';
+import { ApiKeysCard } from '@/account/components/ApiKeysCard';
+import { AppearanceCard } from '@/account/components/AppearanceCard';
+import { CalendarCard } from '@/account/components/CalendarCard';
+import { TelegramCard } from '@/account/components/TelegramCard';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useMe } from '@/hooks/useMe';
-import { Permission, userCan, userIsAdmin } from '@/lib/auth/permissions';
+import { userCan, userIsAdmin } from '@/lib/auth/permissions';
+import type { AccountCard } from '@/lib/routes';
 
-export function ProfilePage() {
+export function ProfilePage({ cards }: { cards: AccountCard[] }) {
   const user = useMe().data ?? null;
   if (!user) return null;
   return (
@@ -38,11 +37,15 @@ export function ProfilePage() {
         </CardContent>
       </Card>
       <AppearanceCard />
-      {userCan(user, Permission.FitnessSync) && <MiAccountCard />}
       <CalendarCard />
-      <GithubCard />
-      <LeetCodeCard />
       {userIsAdmin(user) && <TelegramCard />}
+      {cards
+        .filter((c) => c.permission === undefined || userCan(user, c.permission))
+        .map(({ id, Card: ModuleCard }) => (
+          <Suspense key={id} fallback={null}>
+            <ModuleCard />
+          </Suspense>
+        ))}
       <ApiKeysCard />
       <div className="grid gap-3 sm:grid-cols-3">
         <Button variant="outline" asChild>

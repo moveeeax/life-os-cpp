@@ -15,7 +15,7 @@ import { ToastProvider } from '@/components/ui/toaster';
 const { remove, save } = vi.hoisted(() => ({ remove: vi.fn(), save: vi.fn() }));
 const idle = (mutate = vi.fn()) => ({ mutate, isPending: false, error: null });
 
-vi.mock('@/hooks/useAdminBilling', () => ({
+vi.mock('@/admin/hooks/useAdminBilling', () => ({
   useAdminPackages: () => ({
     data: {
       data: [

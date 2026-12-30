@@ -3,7 +3,11 @@ import { useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { useCalendarStatus, useConnectCalendar, useDisconnectCalendar } from '@/hooks/useCalendar';
+import {
+  useCalendarStatus,
+  useConnectCalendar,
+  useDisconnectCalendar,
+} from '@/account/hooks/useCalendar';
 
 /** What the consent's return (`/account?calendar=…`) says. */
 const OUTCOMES: Record<string, { ok: boolean; text: string }> = {

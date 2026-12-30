@@ -1,6 +1,6 @@
 import { forwardRef, type SelectHTMLAttributes } from 'react';
 
-import { useAdminRoles } from '@/hooks/useAdminRoles';
+import { useAdminRoles } from '@/admin/hooks/useAdminRoles';
 
 /**
  * Roles dropdown shared by InviteUser and UserDetail. Pulls the role

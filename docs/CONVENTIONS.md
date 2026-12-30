@@ -141,11 +141,11 @@ Per handler:
 - Types come from `docs/openapi.yaml` via `npm run gen:api`
   (openapi-typescript → `src/lib/api/schema.gen.ts`); import the flat aliases
   from `@/lib/api/types`.
-- Hook: `src/hooks/useAdmin<Entity>.ts` (model `useAdminRoles`); query keys
+- Hook: `src/admin/hooks/useAdmin<Entity>.ts` (model `useAdminRoles`); query keys
   from `src/lib/api/queryKeys.ts` (never inline string tuples).
-- Page: `src/pages/admin/<Entity>.tsx` — `usePagedQuery` + `PaginationFooter`
+- Page: `src/admin/pages/<Entity>.tsx` — `usePagedQuery` + `PaginationFooter`
   + `<DataTable>` for the list, `useApiMutation` for create/update/delete.
-- Route: add an entry with `guard: 'admin'` to `src/routes/manifest.tsx`.
+- Route: add an entry with `guard: 'admin'` to `src/admin/routes.tsx`.
   `src/App.tsx` renders every route from that manifest, grouped by guard, so
   it needs no edit.
 

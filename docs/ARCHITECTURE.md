@@ -230,6 +230,11 @@ the default instance of a regular class and `get()` returns it.
 
 ## 6. Frontend boundary
 
+The sections of the base template live in `frontend/src/{auth,account,admin}/`
+and import only the shared kit and their own folder. A module declares its
+routes, account cards and admin pages in `modules/<name>/index.ts`;
+`routes/modules.ts` lists the modules.
+
 A module's pages, hooks, logic and routes live in `frontend/src/modules/<name>/`.
 It imports the shared kit (`components/`, `hooks/`, `lib/`, `shell/kit`), its own
 folder and `bridges/`, the list of links between modules. `pages/`, `routes/`

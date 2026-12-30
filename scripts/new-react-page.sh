@@ -15,7 +15,8 @@
 # Arguments:
 #   PageName      PascalCase component stem; the component is <PageName>Page.
 #   route-path    The URL path. Its first segment names the section folder:
-#                 /reading/:id -> src/pages/reading/<PageName>.tsx. When
+#                 /reading/:id -> src/pages/reading/<PageName>.tsx. auth, account
+#                 and admin use src/<segment>/pages/. When
 #                 src/modules/<segment>/routes.tsx exists, the page and the
 #                 route go into that module instead.
 #
@@ -112,6 +113,13 @@ COMPONENT="${PAGE_NAME}Page"
 PAGE_DIR="$FRONTEND/src/pages/${AREA}"
 PAGE_FILE="$PAGE_DIR/${PAGE_NAME}.tsx"
 IMPORT_PATH="@/pages/${AREA}/${PAGE_NAME}"
+# A section of the base template keeps its pages and routes in its own folder.
+if [[ "$AREA" =~ ^(auth|account|admin)$ ]]; then
+    MANIFEST="$FRONTEND/src/${AREA}/routes.tsx"
+    PAGE_DIR="$FRONTEND/src/${AREA}/pages"
+    PAGE_FILE="$PAGE_DIR/${PAGE_NAME}.tsx"
+    IMPORT_PATH="@/${AREA}/pages/${PAGE_NAME}"
+fi
 # A section that is a module keeps its pages and routes in its own folder.
 if [[ -f "$FRONTEND/src/modules/${AREA}/routes.tsx" ]]; then
     MANIFEST="$FRONTEND/src/modules/${AREA}/routes.tsx"
@@ -170,7 +178,8 @@ if guard == "confirmed":
     row = f"  shell('{route}', <{component} />),\n"
 else:
     row = f"  {{ path: '{route}', element: <{component} />, guard: '{guard}', layout: 'shell' }},\n"
-start = text.find("export const routes")
+found = re.search(r"^export const (routes|adminRoutes|accountRoutes)\b", text, re.M)
+start = found.start() if found else -1
 end = text.find("\n];", start)
 if start < 0 or end < 0:
     sys.exit(f"ERROR: `export const routes` not found in {path}; add the route by hand")

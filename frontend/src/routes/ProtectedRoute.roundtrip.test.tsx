@@ -6,9 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ToastProvider } from '@/components/ui/toaster';
 import { LoginRedirect } from '@/pages/Root';
-import { SignInPage } from '@/pages/SignIn';
+import { SignInPage } from '@/auth/pages/SignIn';
 
-import { ProtectedRoute } from './ProtectedRoute';
+import { ProtectedRoute } from '@/components/ProtectedRoute';
 
 /**
  * The redirect-after-login round trip, through the real router: a guest on

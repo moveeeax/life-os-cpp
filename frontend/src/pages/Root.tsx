@@ -5,7 +5,9 @@ import { useMe } from '@/hooks/useMe';
 import { DASHBOARD_HOME, rootTarget } from '@/shell/sections';
 
 // The sign-in form carries zod and react-hook-form: only a guest loads it.
-const SignInPage = lazy(() => import('./SignIn').then((m) => ({ default: m.SignInPage })));
+const SignInPage = lazy(() =>
+  import('@/auth/pages/SignIn').then((m) => ({ default: m.SignInPage })),
+);
 const loading = <div className="container mx-auto py-8 text-muted-foreground">Loading…</div>;
 
 /** `/`: the sign-in form for a guest, the dashboard for a signed-in user. */

@@ -44,8 +44,8 @@ fragments and docs in this repository are in English.
   `docker/docker-compose.yml`, both app charts (values + deployment env),
   `docs/CONFIG.md`, `deploy/values-prod.yaml` and `deploy/values-worker-prod.yaml`.
 - A route change goes into `src/api/Endpoints.hpp` and the spec source
-  (`src/modules/<name>/openapi.yaml`, or `docs/openapi/base.yaml` for the base
-  template); then `scripts/assemble-openapi.sh`, `scripts/gen-openapi-json.sh` and, in `frontend/`, `npm run -s gen:api`
+  (`src/{auth,account,admin,system}/openapi.yaml`, `src/modules/<name>/openapi.yaml`,
+  or `docs/openapi/base.yaml` for what is shared); then `scripts/assemble-openapi.sh`, `scripts/gen-openapi-json.sh` and, in `frontend/`, `npm run -s gen:api`
   (never run prettier on `src/lib/api/schema.gen.ts`).
 - Migrations are idempotent (`IF NOT EXISTS`), without `BEGIN`/`COMMIT`; a new
   owner table goes into `kOwnedTables` in `src/core/users/data/UserRepository.hpp`,

@@ -801,7 +801,7 @@ Done. Next steps (manual):
      ./scripts/check-test-buckets.sh just verifies the suite sits in the
      right bucket (no name clash with a unit suite).
   3. clang-format -i the generated C++ files; ./scripts/check-module-deps.sh.
-  4. Frontend: types via 'make frontend-gen-api', page under src/pages/admin/.
+  4. Frontend: types via 'make frontend-gen-api', page under src/admin/pages/.
   5. Verify:  ./scripts/check-openapi-drift.sh  &&  make test
 EOF
 

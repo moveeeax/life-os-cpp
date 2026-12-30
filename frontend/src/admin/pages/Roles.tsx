@@ -14,7 +14,7 @@ import {
   useDeleteRole,
   useUpdateRole,
   type RoleFormState,
-} from '@/hooks/useAdminRoles';
+} from '@/admin/hooks/useAdminRoles';
 import { useErrorToast } from '@/hooks/useErrorToast';
 import type { Role } from '@/lib/api/types';
 import { PERMISSION_BITS, Permission } from '@/lib/auth/permissions';

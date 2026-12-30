@@ -7,7 +7,7 @@ import { PaginationFooter } from '@/components/PaginationFooter';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { useAdminJobs, useJobsDlq, useRequeueJob } from '@/hooks/useAdminJobs';
+import { useAdminJobs, useJobsDlq, useRequeueJob } from '@/admin/hooks/useAdminJobs';
 import { useErrorToast } from '@/hooks/useErrorToast';
 import { onActivateKey } from '@/lib/a11y';
 import type { Job } from '@/lib/api/types';

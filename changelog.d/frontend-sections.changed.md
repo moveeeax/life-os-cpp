@@ -1,0 +1,1 @@
+The SPA is laid out like the API: `src/auth/`, `src/account/`, `src/admin/` and `src/modules/`. A module declares its routes, its cards on `/account` and its pages under `/admin` in `modules/<name>/index.ts`. The module cards on `/account` now come after the calendar and Telegram cards.
