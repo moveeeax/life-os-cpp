@@ -22,9 +22,9 @@ using namespace drogon;
 class TelegramController : public HttpController<TelegramController> {
 public:
     METHOD_LIST_BEGIN
-    ADD_METHOD_TO(TelegramController::status, "/api/v1/telegram", Get);
-    ADD_METHOD_TO(TelegramController::link, "/api/v1/telegram", Put);
-    ADD_METHOD_TO(TelegramController::unlink, "/api/v1/telegram", Delete);
+    ADD_METHOD_TO(TelegramController::status, "/api/v1/account/integrations/telegram", Get);
+    ADD_METHOD_TO(TelegramController::link, "/api/v1/account/integrations/telegram", Put);
+    ADD_METHOD_TO(TelegramController::unlink, "/api/v1/account/integrations/telegram", Delete);
     ADD_METHOD_TO(TelegramController::chats, "/api/v1/telegram/chats", Get);
     ADD_METHOD_TO(TelegramController::chat, "/api/v1/telegram/chats/{id}", Get);
     ADD_METHOD_TO(TelegramController::messages, "/api/v1/telegram/chats/{id}/messages", Get);
@@ -34,10 +34,10 @@ public:
     ADD_METHOD_TO(TelegramController::read, "/api/v1/telegram/chats/{id}/read", Post);
     ADD_METHOD_TO(TelegramController::search, "/api/v1/telegram/search", Get);
     ADD_METHOD_TO(TelegramController::waiting, "/api/v1/telegram/waiting", Get);
-    ADD_METHOD_TO(TelegramController::quietList, "/api/v1/telegram/quiet", Get);
-    ADD_METHOD_TO(TelegramController::quietOn, "/api/v1/telegram/quiet/{id}", Put);
-    ADD_METHOD_TO(TelegramController::quietOff, "/api/v1/telegram/quiet/{id}", Delete);
-    ADD_METHOD_TO(TelegramController::settings, "/api/v1/telegram/settings", Put);
+    ADD_METHOD_TO(TelegramController::quietList, "/api/v1/account/integrations/telegram/quiet", Get);
+    ADD_METHOD_TO(TelegramController::quietOn, "/api/v1/account/integrations/telegram/quiet/{id}", Put);
+    ADD_METHOD_TO(TelegramController::quietOff, "/api/v1/account/integrations/telegram/quiet/{id}", Delete);
+    ADD_METHOD_TO(TelegramController::settings, "/api/v1/account/integrations/telegram/settings", Put);
     ADD_METHOD_TO(TelegramController::toSelf, "/api/v1/telegram/self", Post);
     METHOD_LIST_END
 

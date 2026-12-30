@@ -504,11 +504,11 @@ seed:              ## Apply optional seed fixtures from migrations/seeds/*.sql (
 
 # ── Benchmark targets ────────────────────────────────────────────
 
-bench:             ## Run benchmark with a preset: make bench P=baseline E=/api/v1/jobs
-	./scripts/bench.sh $(or $(P),baseline) $(or $(E),/api/v1/jobs)
+bench:             ## Run benchmark with a preset: make bench P=baseline E=/api/v1/admin/jobs
+	./scripts/bench.sh $(or $(P),baseline) $(or $(E),/api/v1/admin/jobs)
 
-bench-all:         ## Run all benchmark presets against an endpoint: make bench-all E=/api/v1/jobs
-	./scripts/bench.sh all $(or $(E),/api/v1/jobs)
+bench-all:         ## Run all benchmark presets against an endpoint: make bench-all E=/api/v1/admin/jobs
+	./scripts/bench.sh all $(or $(E),/api/v1/admin/jobs)
 
 # ── Image targets ───────────────────────────────────────────────
 

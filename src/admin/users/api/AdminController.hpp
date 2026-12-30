@@ -42,7 +42,7 @@ public:
     METHOD_LIST_BEGIN
     ADD_METHOD_TO(AdminController::listUsers, "/api/v1/admin/users", Get);
     ADD_METHOD_TO(AdminController::createUser, "/api/v1/admin/users", Post);
-    ADD_METHOD_TO(AdminController::inviteUser, "/api/v1/admin/invite", Post);
+    ADD_METHOD_TO(AdminController::inviteUser, "/api/v1/admin/invites", Post);
     ADD_METHOD_TO(AdminController::getUser, "/api/v1/admin/users/{1}", Get);
     ADD_METHOD_TO(AdminController::updateUser, "/api/v1/admin/users/{1}", Patch);
     ADD_METHOD_TO(AdminController::deleteUser, "/api/v1/admin/users/{1}", Delete);

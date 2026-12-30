@@ -5,7 +5,7 @@ info:
     The REST API of Life OS, a C++20 service on Drogon with Postgres and
     Redis. Four families of routes: the probes and infrastructure (`/healthz`,
     `/ready`, `/health`, `/metrics`, the background-job queue and its DLQ under
-    `/api/v1/jobs`); accounts and administration (`/api/v1/auth`,
+    `/api/v1/admin/jobs`); accounts and administration (`/api/v1/auth`,
     `/api/v1/account`, `/api/v1/admin`, API keys, the audit log); billing
     (PayPal top-ups into a credit wallet, `/api/v1/billing` and
     `/api/v1/admin/billing`); and the life modules, each behind its own
@@ -73,6 +73,31 @@ components:
         pattern: '^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$'
 
   schemas:
+    # GET /api/auth/me, POST /api/auth/login, POST /api/auth/refresh.
+    # Mirrors AuthController::me/login/refresh — Response::ok({{"user", user}}).
+    MeResponse:
+      type: object
+      required: [user]
+      properties:
+        user: { $ref: '#/components/schemas/User' }
+    Wallpaper:
+      type: object
+      required: [id, kind, url, poster_url, width, height]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [video, image] }
+        url: { type: string, description: Public URL of the file (bucket or CDN) }
+        poster_url: { type: [string, 'null'], description: JPEG frame of a video; null for an image }
+        width: { type: [integer, 'null'] }
+        height: { type: [integer, 'null'] }
+    Sound:
+      type: object
+      required: [id, title, url, duration_seconds]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        url: { type: string, description: Public URL of the file (bucket or CDN) }
+        duration_seconds: { type: [integer, 'null'] }
     TaskArea:
       type: string
       enum: [finance, health, travel, growth, relationships, projects]
@@ -164,7 +189,6 @@ components:
         status: { type: integer, description: "HTTP status code, duplicated into the body" }
         message: { type: string }
         code: { type: string }
-
     # Mirrors Domain::to_json(Role) in src/core/users/model/Role.hpp.
     Role:
       type: object
@@ -174,7 +198,6 @@ components:
         name:        { type: string }
         permissions: { type: integer, description: Bitmask — Domain::Permission::k* }
         is_default:  { type: boolean }
-
     # Mirrors Domain::to_json(User) in src/core/users/model/User.hpp.
     # `role` is only present when the row was loaded with its role joined.
     User:
@@ -191,13 +214,11 @@ components:
         role:       { $ref: '#/components/schemas/Role' }
         created_at: { type: string }
         updated_at: { type: string }
-
     # Generic "{message: ...}" envelope: logout, delete user/role, etc.
     MessageResponse:
       type: object
       properties:
         message: { type: string }
-
     # Mirrors Domain::to_json(Package) in src/core/billing/model/Billing.hpp.
     BillingPackage:
       type: object
@@ -211,10 +232,9 @@ components:
         sort:         { type: integer }
         created_at:   { type: string }
         updated_at:   { type: string }
-
     # Mirrors Domain::to_json(WalletEntry) in src/core/billing/model/Billing.hpp — the
     # full internal/admin shape, INCLUDING created_by. Not used by the
-    # user-facing GET /api/v1/billing/wallet response — see PublicWalletEntry.
+    # user-facing GET /api/v1/account/billing/wallet response — see PublicWalletEntry.
     WalletEntry:
       type: object
       required: [id, user_id, delta_credits, kind, reference, note, created_at]

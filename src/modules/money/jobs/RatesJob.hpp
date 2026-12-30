@@ -9,7 +9,7 @@
  *        A source outage throws (the queue retries); a dated day the source
  *        never published finishes with `no_snapshot`, nothing to retry; a
  *        date that is neither finishes with `invalid_date` before any request
- *        (POST /jobs takes the payload from an admin as is).
+ *        (POST /admin/jobs takes the payload from an admin as is).
  */
 
 #pragma once

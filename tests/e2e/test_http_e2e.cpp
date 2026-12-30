@@ -301,10 +301,10 @@ TEST(HttpE2E, ContentTypeComparisonIsCaseInsensitive) {
 TEST(HttpE2E, AuthMiddlewareGuardsNonPublicPaths) {
     REQUIRE_E2E_ENV();
     auto req = HttpRequest::newHttpRequest();
-    req->setPath("/api/v1/jobs");  // not in api.public_paths
+    req->setPath("/api/v1/admin/jobs");  // not in api.public_paths
     auto resp = send(req);
     EXPECT_EQ(resp->statusCode(), k401Unauthorized);
-    expect_matches_schema(resp, "GET", "/api/v1/jobs");
+    expect_matches_schema(resp, "GET", "/api/v1/admin/jobs");
     EXPECT_FALSE(resp->getHeader("www-authenticate").empty());
     // The auth advice short-circuits before any pre/post advice — the reply
     // must still be observable and hardened (see middleware::short_circuit).
@@ -319,11 +319,11 @@ TEST(HttpE2E, MalformedBearerTokenIs401NotAnException) {
     REQUIRE_E2E_ENV();
     for (const char* token : {"MQ.MQ.MQ", "eyJhbGciOjF9.MQ.MQ"}) {  // {"alg":1}
         auto req = HttpRequest::newHttpRequest();
-        req->setPath("/api/v1/jobs");
+        req->setPath("/api/v1/admin/jobs");
         req->addHeader("Authorization", std::string("Bearer ") + token);
         auto resp = send(req);
         EXPECT_EQ(resp->statusCode(), k401Unauthorized) << token << " " << resp->getBody();
-        expect_matches_schema(resp, "GET", "/api/v1/jobs");
+        expect_matches_schema(resp, "GET", "/api/v1/admin/jobs");
         EXPECT_FALSE(resp->getHeader("x-request-id").empty());
     }
 }
@@ -337,13 +337,13 @@ TEST(HttpE2E, AccountTokenRoutesArePublic) {
     REQUIRE_E2E_ENV();
     auto req = HttpRequest::newHttpRequest();
     req->setMethod(Post);
-    req->setPath("/api/v1/account/reset-password/not-a-real-token");
+    req->setPath("/api/v1/auth/password-reset/not-a-real-token");
     req->setBody(R"({"new_password":"whatever-123"})");
     req->setContentTypeCode(CT_APPLICATION_JSON);  // pass the content-type gate
     auto resp = send(req);
     EXPECT_EQ(resp->statusCode(), k400BadRequest) << resp->getBody();
     EXPECT_EQ(body_of(resp)["error"], "invalid_token");
-    expect_matches_schema(resp, "POST", "/api/v1/account/reset-password/{token}");
+    expect_matches_schema(resp, "POST", "/api/v1/auth/password-reset/{token}");
 }
 
 TEST(HttpE2E, RegisterLoginMeRoundtripOverWire) {
@@ -353,12 +353,12 @@ TEST(HttpE2E, RegisterLoginMeRoundtripOverWire) {
     ASSERT_FALSE(sc.refresh.empty()) << "no refresh cookie on the wire";
 
     auto me = HttpRequest::newHttpRequest();
-    me->setPath("/api/v1/auth/me");
+    me->setPath("/api/v1/account/me");
     attach_session(me, sc);
     auto resp = send(me);
     ASSERT_EQ(resp->statusCode(), k200OK) << resp->getBody();
     EXPECT_EQ(body_of(resp)["user"]["email"], "e2e-alice@example.com");
-    expect_matches_schema(resp, "GET", "/api/v1/auth/me");
+    expect_matches_schema(resp, "GET", "/api/v1/account/me");
 }
 
 TEST(HttpE2E, RefreshRotatesSession) {
@@ -490,7 +490,7 @@ TEST(HttpE2E, ApiKeyIsRefusedOnTheAccountSurface) {
 
     // The same key still works where keys belong.
     auto me = HttpRequest::newHttpRequest();
-    me->setPath("/api/v1/auth/me");
+    me->setPath("/api/v1/account/me");
     me->addHeader("X-API-Key", key);
     auto me_resp = send(me);
     EXPECT_EQ(me_resp->statusCode(), k200OK) << me_resp->getBody();
@@ -509,7 +509,7 @@ TEST(HttpE2E, ReadKeyReadsButNeverWrites) {
     const std::string key = body_of(created)["key"];
 
     auto me = HttpRequest::newHttpRequest();
-    me->setPath("/api/v1/auth/me");
+    me->setPath("/api/v1/account/me");
     me->addHeader("X-API-Key", key);
     auto me_resp = send(me);
     EXPECT_EQ(me_resp->statusCode(), k200OK) << me_resp->getBody();
@@ -522,7 +522,7 @@ TEST(HttpE2E, ReadKeyReadsButNeverWrites) {
 
     auto head = HttpRequest::newHttpRequest();
     head->setMethod(Head);
-    head->setPath("/api/v1/auth/me");
+    head->setPath("/api/v1/account/me");
     head->addHeader("X-API-Key", key);
     EXPECT_NE(send(head)->statusCode(), k403Forbidden);
 }
@@ -544,7 +544,7 @@ TEST(HttpE2E, AKeyOfTheRetiredAniScopeOpensNothing) {
     });
 
     auto me = HttpRequest::newHttpRequest();
-    me->setPath("/api/v1/auth/me");
+    me->setPath("/api/v1/account/me");
     me->addHeader("Authorization", "Bearer " + key);
     auto refused = send(me);
     EXPECT_EQ(refused->statusCode(), k403Forbidden) << refused->getBody();
@@ -641,14 +641,14 @@ TEST(HttpE2E, RejectedCredentialsAreThrottledPerIpBeforeTheLookup) {
     };
     for (int i = 0; i < 5; ++i) {
         auto req = HttpRequest::newHttpRequest();
-        req->setPath("/api/v1/auth/me");
+        req->setPath("/api/v1/account/me");
         req->addHeader("X-API-Key", "cpk_e2e_unknown_key_" + std::to_string(i));
         auto resp = send(from("198.51.100.7", req));
         EXPECT_EQ(resp->statusCode(), k401Unauthorized) << i << " " << resp->getBody();
         EXPECT_EQ(body_of(resp)["error"], "invalid_api_key");
     }
     auto bogus = HttpRequest::newHttpRequest();
-    bogus->setPath("/api/v1/auth/me");
+    bogus->setPath("/api/v1/account/me");
     bogus->addHeader("X-API-Key", "cpk_e2e_unknown_key_6");
     auto refused = send(from("198.51.100.7", bogus));
     EXPECT_EQ(refused->statusCode(), k429TooManyRequests) << refused->getBody();
@@ -656,18 +656,18 @@ TEST(HttpE2E, RejectedCredentialsAreThrottledPerIpBeforeTheLookup) {
 
     // The budget is the IP's: a good session from that address waits too...
     auto good_there = HttpRequest::newHttpRequest();
-    good_there->setPath("/api/v1/auth/me");
+    good_there->setPath("/api/v1/account/me");
     attach_session(good_there, sc);
     EXPECT_EQ(send(from("198.51.100.7", good_there))->statusCode(), k429TooManyRequests);
     // ...and from any other address it works.
     auto good_elsewhere = HttpRequest::newHttpRequest();
-    good_elsewhere->setPath("/api/v1/auth/me");
+    good_elsewhere->setPath("/api/v1/account/me");
     attach_session(good_elsewhere, sc);
     EXPECT_EQ(send(from("198.51.100.8", good_elsewhere))->statusCode(), k200OK);
 
     // A request without credentials is never counted or refused by this tier.
     auto bare = HttpRequest::newHttpRequest();
-    bare->setPath("/api/v1/auth/me");
+    bare->setPath("/api/v1/account/me");
     auto bare_resp = send(from("198.51.100.7", bare));
     EXPECT_EQ(bare_resp->statusCode(), k401Unauthorized);
     EXPECT_EQ(body_of(bare_resp)["error"], "missing_token");
@@ -709,8 +709,8 @@ TEST(HttpE2E, PasswordChangeEndsOtherSessionsAtOnce) {
     ASSERT_EQ(login2->statusCode(), k200OK);
     auto elsewhere = cookies_of(login2);
 
-    auto change = json_post("/api/v1/account/change-password",
-                            {{"old_password", "password-e2e-1"}, {"new_password", "password-e2e-2"}});
+    auto change =
+        json_post("/api/v1/account/password", {{"old_password", "password-e2e-1"}, {"new_password", "password-e2e-2"}});
     attach_session(change, here);
     auto changed = send(change);
     ASSERT_EQ(changed->statusCode(), k200OK) << changed->getBody();
@@ -719,7 +719,7 @@ TEST(HttpE2E, PasswordChangeEndsOtherSessionsAtOnce) {
 
     auto me = [](const SessionCookies& sc) {
         auto req = HttpRequest::newHttpRequest();
-        req->setPath("/api/v1/auth/me");
+        req->setPath("/api/v1/account/me");
         SessionCookies access_only;
         access_only.access = sc.access;
         attach_session(req, access_only);

@@ -18,7 +18,7 @@ const HISTORY_PER_PAGE = 20;
 /**
  * User wallet / top-up page: current balance, package cards, a
  * custom-amount input, and paged ledger history. "Pay with PayPal" starts a
- * top-up (POST /billing/topup) and redirects the browser to PayPal's own
+ * top-up (POST /account/billing/topup) and redirects the browser to PayPal's own
  * approve_url; PayPal redirects back to /billing/return, which captures the
  * order (see BillingReturn.tsx).
  *

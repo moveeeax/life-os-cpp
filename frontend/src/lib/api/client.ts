@@ -29,7 +29,7 @@
  *
  * The refresh is suppressed only for the four credential endpoints
  * (login / register / refresh / logout) where a 401 is a real answer,
- * not an expired access cookie. /api/auth/me is explicitly NOT in that
+ * not an expired access cookie. /api/v1/account/me is explicitly NOT in that
  * set: an idle tab's access cookie expires, /me 401s, and we must
  * refresh+replay it — otherwise useMe() resolves to null and the guard
  * bounces a still-valid session to /login.
@@ -187,7 +187,7 @@ let refreshInFlight: Promise<boolean> | null = null;
 /**
  * Credential endpoints whose 401 is a genuine answer, not an expired
  * access cookie — refreshing + replaying them makes no sense (and would
- * loop on /refresh itself). Everything else, including /api/auth/me, is
+ * loop on /refresh itself). Everything else, including /api/v1/account/me, is
  * refreshable. Matched as path prefixes so query strings don't matter.
  */
 const NO_REFRESH_PREFIXES = [

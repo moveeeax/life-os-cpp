@@ -1,6 +1,6 @@
 # Spec: reorganising the base template (3.0.0)
 
-Status: stage 1 done. `docs/REFACTORING.md` split the sections into
+Status: stages 1 and 2 done. `docs/REFACTORING.md` split the sections into
 modules; this spec does the same for what is left, the base template.
 
 ## 1. Problem

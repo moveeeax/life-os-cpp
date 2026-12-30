@@ -7,3 +7,44 @@ GET /api/v1/modules removed the required property `data/fitness` from the respon
 GET /api/v1/modules removed the required property `data/food` from the response with the `200` status
 GET /api/v1/modules removed the required property `data/medical` from the response with the `200` status
 GET /api/v1/modules removed the required property `data/workout` from the response with the `200` status
+# 3.0.0: the base template moved under auth, account and admin (docs/BASE-TEMPLATE.md).
+POST /api/v1/account/change-email-request api path removed without deprecation
+POST /api/v1/account/change-email/{token} api path removed without deprecation
+POST /api/v1/account/change-password api path removed without deprecation
+POST /api/v1/account/confirm-resend api path removed without deprecation
+POST /api/v1/account/confirm/{token} api path removed without deprecation
+POST /api/v1/account/join-from-invite/{token} api path removed without deprecation
+POST /api/v1/account/reset-password-request api path removed without deprecation
+POST /api/v1/account/reset-password/{token} api path removed without deprecation
+POST /api/v1/admin/invite api path removed without deprecation
+POST /api/v1/admin/sounds api path removed without deprecation
+GET /api/v1/admin/sounds api path removed without deprecation
+DELETE /api/v1/admin/sounds/{id} api path removed without deprecation
+POST /api/v1/admin/sounds/{id}/ready api path removed without deprecation
+GET /api/v1/admin/wallpapers api path removed without deprecation
+POST /api/v1/admin/wallpapers api path removed without deprecation
+DELETE /api/v1/admin/wallpapers/{id} api path removed without deprecation
+POST /api/v1/admin/wallpapers/{id}/ready api path removed without deprecation
+GET /api/v1/auth/me api path removed without deprecation
+POST /api/v1/billing/capture api path removed without deprecation
+GET /api/v1/billing/packages api path removed without deprecation
+POST /api/v1/billing/topup api path removed without deprecation
+GET /api/v1/billing/wallet api path removed without deprecation
+DELETE /api/v1/calendar api path removed without deprecation
+GET /api/v1/calendar api path removed without deprecation
+POST /api/v1/calendar/connect api path removed without deprecation
+POST /api/v1/jobs api path removed without deprecation
+GET /api/v1/jobs api path removed without deprecation
+GET /api/v1/jobs/dlq api path removed without deprecation
+POST /api/v1/jobs/dlq/{id}/requeue api path removed without deprecation
+GET /api/v1/jobs/{id} api path removed without deprecation
+DELETE /api/v1/jobs/{id} api path removed without deprecation
+GET /api/v1/sounds api path removed without deprecation
+GET /api/v1/telegram api path removed without deprecation
+PUT /api/v1/telegram api path removed without deprecation
+DELETE /api/v1/telegram api path removed without deprecation
+GET /api/v1/telegram/quiet api path removed without deprecation
+DELETE /api/v1/telegram/quiet/{id} api path removed without deprecation
+PUT /api/v1/telegram/quiet/{id} api path removed without deprecation
+PUT /api/v1/telegram/settings api path removed without deprecation
+GET /api/v1/wallpapers api path removed without deprecation

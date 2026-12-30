@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # CI benchmark orchestrator: fixed `baseline` preset against the middleware
-# path (/healthz) and the DB path (/api/v1/jobs), plus three low-noise
+# path (/healthz) and the DB path (/api/v1/admin/jobs), plus three low-noise
 # footprint metrics. Emits the two JSON files github-action-benchmark reads.
 # Local dry run (needs wrk + jq + a built runtime image):
 #   docker build --target runtime -f docker/Dockerfile -t life-os-cpp:bench .
@@ -49,12 +49,12 @@ mkdir -p logs && chmod a+w logs
 check_wrk_errors "$OUT_DIR/wrk-healthz.txt" /healthz
 
 # The trend must measure the 200 path, not a 401/404 fast-path.
-if ! curl -sf "$APP_URL/api/v1/jobs" >/dev/null; then
-    echo "ERROR: GET /api/v1/jobs is not returning 200 — check JOBS_ENABLED propagation" >&2
+if ! curl -sf "$APP_URL/api/v1/admin/jobs" >/dev/null; then
+    echo "ERROR: GET /api/v1/admin/jobs is not returning 200 — check JOBS_ENABLED propagation" >&2
     exit 1
 fi
-./scripts/bench.sh baseline /api/v1/jobs | tee "$OUT_DIR/wrk-jobs.txt"
-check_wrk_errors "$OUT_DIR/wrk-jobs.txt" /api/v1/jobs
+./scripts/bench.sh baseline /api/v1/admin/jobs | tee "$OUT_DIR/wrk-jobs.txt"
+check_wrk_errors "$OUT_DIR/wrk-jobs.txt" /api/v1/admin/jobs
 
 # 2) Runtime image size (bytes → MB).
 image_mb=$(docker image inspect "$BENCH_IMAGE" --format '{{.Size}}' \

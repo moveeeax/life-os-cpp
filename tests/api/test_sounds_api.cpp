@@ -18,6 +18,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include "account/library/api/LibraryController.hpp"
 #include "admin/library/api/SoundsController.hpp"
 #include "core/users/model/Role.hpp"
 #include "platform/database/Database.hpp"
@@ -94,6 +95,7 @@ std::string key_of(const std::string& url) {
 class SoundsApiTest : public TestHelpers::CoreBackedTest {
 protected:
     Api::SoundsController c;
+    Api::LibraryController library;
     FakeStore store;
 
     std::string config_file_name() const override { return "sounds_api_test_config.json"; }
@@ -123,9 +125,8 @@ protected:
     // in call* (tests/test_helpers.hpp expect_2xx_matches_schema).
     static const char* spec_path_of(Handler h) {
         static const std::pair<Handler, const char*> kPaths[] = {
-            {&Api::SoundsController::listSounds, "/api/v1/sounds"},
-            {&Api::SoundsController::listAdmin, "/api/v1/admin/sounds"},
-            {&Api::SoundsController::createSound, "/api/v1/admin/sounds"},
+            {&Api::SoundsController::listAdmin, "/api/v1/admin/library/sounds"},
+            {&Api::SoundsController::createSound, "/api/v1/admin/library/sounds"},
         };
         for (const auto& [handler, path] : kPaths)
             if (handler == h)
@@ -134,8 +135,8 @@ protected:
     }
     static const char* spec_path_of(IdHandler h) {
         static const std::pair<IdHandler, const char*> kPaths[] = {
-            {&Api::SoundsController::markReady, "/api/v1/admin/sounds/{id}/ready"},
-            {&Api::SoundsController::deleteSound, "/api/v1/admin/sounds/{id}"},
+            {&Api::SoundsController::markReady, "/api/v1/admin/library/sounds/{id}/ready"},
+            {&Api::SoundsController::deleteSound, "/api/v1/admin/library/sounds/{id}"},
         };
         for (const auto& [handler, path] : kPaths)
             if (handler == h)
@@ -153,6 +154,15 @@ protected:
         EXPECT_TRUE(captured);
         if (const char* path = spec_path_of(h))
             TestHelpers::expect_2xx_matches_schema(captured, m, path);
+        return captured;
+    }
+    HttpResponsePtr call_list(const Security::Auth::AuthPrincipal* who) {
+        auto req =
+            who ? TestHelpers::authed_json(*who, json::object(), Get) : TestHelpers::make_request(Get, json::object());
+        HttpResponsePtr captured;
+        library.listSounds(req, [&](const HttpResponsePtr& r) { captured = r; });
+        EXPECT_TRUE(captured);
+        TestHelpers::expect_2xx_matches_schema(captured, Get, "/api/v1/account/library/sounds");
         return captured;
     }
     HttpResponsePtr call_id(IdHandler h,
@@ -182,7 +192,7 @@ protected:
     }
     json listed() {
         const auto u = user();
-        auto r = call(&Api::SoundsController::listSounds, &u, Get);
+        auto r = call_list(&u);
         EXPECT_EQ(r->statusCode(), k200OK) << std::string(r->body());
         return body_of(r)["data"];
     }

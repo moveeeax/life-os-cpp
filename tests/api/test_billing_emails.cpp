@@ -205,7 +205,7 @@ protected:
     json do_topup(const Security::Auth::AuthPrincipal& p, const json& body, int* status = nullptr) {
         HttpResponsePtr resp;
         controller.topup(TestHelpers::authed_json(p, body), [&](const HttpResponsePtr& r) { resp = r; });
-        TestHelpers::expect_2xx_matches_schema(resp, "POST", "/api/v1/billing/topup");
+        TestHelpers::expect_2xx_matches_schema(resp, "POST", "/api/v1/account/billing/topup");
         if (status)
             *status = resp->statusCode();
         return json::parse(std::string(resp->body()));
@@ -215,7 +215,7 @@ protected:
         HttpResponsePtr resp;
         controller.capture(TestHelpers::authed_json(p, json{{"order_id", order_id}}),
                            [&](const HttpResponsePtr& r) { resp = r; });
-        TestHelpers::expect_2xx_matches_schema(resp, "POST", "/api/v1/billing/capture");
+        TestHelpers::expect_2xx_matches_schema(resp, "POST", "/api/v1/account/billing/capture");
         if (status)
             *status = resp->statusCode();
         return json::parse(std::string(resp->body()));

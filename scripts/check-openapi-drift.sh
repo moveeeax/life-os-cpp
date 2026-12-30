@@ -30,7 +30,8 @@ normalize() {
 
 # CODE: each registry row is `{"GET", "/api/foo", "..."},` — emit "get /api/foo".
 CODE_TUPLES=$(
-    grep -oE '"[A-Z]+",[[:space:]]*"/[^"]*"' "$CODE" \
+    tr '\n' ' ' <"$CODE" \
+        | grep -oE '"[A-Z]+",[[:space:]]*"/[^"]*"' \
         | sed -E 's/"([A-Z]+)",[[:space:]]*"(\/[^"]*)"/\1 \2/' \
         | normalize
 )

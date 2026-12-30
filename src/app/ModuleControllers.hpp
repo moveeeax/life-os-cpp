@@ -15,6 +15,8 @@
 #include "account/billing/api/BillingController.hpp"
 #include "account/integrations/calendar/api/CalendarController.hpp"
 #include "account/integrations/telegram/api/TelegramController.hpp"
+#include "account/library/api/LibraryController.hpp"
+#include "account/profile/api/ProfileController.hpp"
 #include "account/security/api/ApiKeyController.hpp"
 #include "admin/audit/api/AuditController.hpp"
 #include "admin/billing/api/AdminBillingController.hpp"

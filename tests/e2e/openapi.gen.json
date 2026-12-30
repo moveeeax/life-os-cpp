@@ -2,7 +2,7 @@
  "openapi": "3.1.0",
  "info": {
   "title": "life-os-cpp API",
-  "description": "The REST API of Life OS, a C++20 service on Drogon with Postgres and\nRedis. Four families of routes: the probes and infrastructure (`/healthz`,\n`/ready`, `/health`, `/metrics`, the background-job queue and its DLQ under\n`/api/v1/jobs`); accounts and administration (`/api/v1/auth`,\n`/api/v1/account`, `/api/v1/admin`, API keys, the audit log); billing\n(PayPal top-ups into a credit wallet, `/api/v1/billing` and\n`/api/v1/admin/billing`); and the life modules, each behind its own\nswitch and answering 404 while off: fitness (Mi Fitness sync), workout,\nfood, money, tasks with projects, goals, travel, habits, notes, freelance\nand medical (with the private files of its\nrecords and of travel documents under `/api/v1/files`) and github (the\nrepositories of a linked GitHub account, under `/api/v1/github`). Every route except the probes is under\n`/api/v1`. Authentication is a JWT bearer, an API key (`X-API-Key`) or the\nHttpOnly session cookie the SPA uses; rate limiting and idempotency are\ndriven by headers (`Idempotency-Key` on writes). Maintained by one owner,\nsee the repository.\n",
+  "description": "The REST API of Life OS, a C++20 service on Drogon with Postgres and\nRedis. Four families of routes: the probes and infrastructure (`/healthz`,\n`/ready`, `/health`, `/metrics`, the background-job queue and its DLQ under\n`/api/v1/admin/jobs`); accounts and administration (`/api/v1/auth`,\n`/api/v1/account`, `/api/v1/admin`, API keys, the audit log); billing\n(PayPal top-ups into a credit wallet, `/api/v1/billing` and\n`/api/v1/admin/billing`); and the life modules, each behind its own\nswitch and answering 404 while off: fitness (Mi Fitness sync), workout,\nfood, money, tasks with projects, goals, travel, habits, notes, freelance\nand medical (with the private files of its\nrecords and of travel documents under `/api/v1/files`) and github (the\nrepositories of a linked GitHub account, under `/api/v1/github`). Every route except the probes is under\n`/api/v1`. Authentication is a JWT bearer, an API key (`X-API-Key`) or the\nHttpOnly session cookie the SPA uses; rate limiting and idempotency are\ndriven by headers (`Idempotency-Key` on writes). Maintained by one owner,\nsee the repository.\n",
   "version": "2.0.0",
   "contact": {
    "name": "life-os-cpp repository",
@@ -55,6 +55,92 @@
    }
   },
   "schemas": {
+   "MeResponse": {
+    "type": "object",
+    "required": [
+     "user"
+    ],
+    "properties": {
+     "user": {
+      "$ref": "#/components/schemas/User"
+     }
+    }
+   },
+   "Wallpaper": {
+    "type": "object",
+    "required": [
+     "id",
+     "kind",
+     "url",
+     "poster_url",
+     "width",
+     "height"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "video",
+       "image"
+      ]
+     },
+     "url": {
+      "type": "string",
+      "description": "Public URL of the file (bucket or CDN)"
+     },
+     "poster_url": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "JPEG frame of a video; null for an image"
+     },
+     "width": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "height": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     }
+    }
+   },
+   "Sound": {
+    "type": "object",
+    "required": [
+     "id",
+     "title",
+     "url",
+     "duration_seconds"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "title": {
+      "type": "string"
+     },
+     "url": {
+      "type": "string",
+      "description": "Public URL of the file (bucket or CDN)"
+     },
+     "duration_seconds": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     }
+    }
+   },
    "TaskArea": {
     "type": "string",
     "enum": [
@@ -623,17 +709,6 @@
      }
     }
    },
-   "MeResponse": {
-    "type": "object",
-    "required": [
-     "user"
-    ],
-    "properties": {
-     "user": {
-      "$ref": "#/components/schemas/User"
-     }
-    }
-   },
    "RegisterResponse": {
     "type": "object",
     "required": [
@@ -1174,53 +1249,6 @@
      }
     }
    },
-   "Wallpaper": {
-    "type": "object",
-    "required": [
-     "id",
-     "kind",
-     "url",
-     "poster_url",
-     "width",
-     "height"
-    ],
-    "properties": {
-     "id": {
-      "type": "string",
-      "format": "uuid"
-     },
-     "kind": {
-      "type": "string",
-      "enum": [
-       "video",
-       "image"
-      ]
-     },
-     "url": {
-      "type": "string",
-      "description": "Public URL of the file (bucket or CDN)"
-     },
-     "poster_url": {
-      "type": [
-       "string",
-       "null"
-      ],
-      "description": "JPEG frame of a video; null for an image"
-     },
-     "width": {
-      "type": [
-       "integer",
-       "null"
-      ]
-     },
-     "height": {
-      "type": [
-       "integer",
-       "null"
-      ]
-     }
-    }
-   },
    "AdminWallpaper": {
     "type": "object",
     "required": [
@@ -1395,34 +1423,6 @@
       "additionalProperties": {
        "type": "string"
       }
-     }
-    }
-   },
-   "Sound": {
-    "type": "object",
-    "required": [
-     "id",
-     "title",
-     "url",
-     "duration_seconds"
-    ],
-    "properties": {
-     "id": {
-      "type": "string",
-      "format": "uuid"
-     },
-     "title": {
-      "type": "string"
-     },
-     "url": {
-      "type": "string",
-      "description": "Public URL of the file (bucket or CDN)"
-     },
-     "duration_seconds": {
-      "type": [
-       "integer",
-       "null"
-      ]
      }
     }
    },
@@ -11943,7 +11943,7 @@
       "description": "Validation failed"
      },
      "403": {
-      "description": "Self sign-up is closed (auth.registration_open = false): error registration_closed. Invited users redeem their link at /api/v1/account/join-from-invite/{token} instead.",
+      "description": "Self sign-up is closed (auth.registration_open = false): error registration_closed. Invited users redeem their link at /api/v1/auth/invite/{token} instead.",
       "content": {
        "application/json": {
         "schema": {
@@ -12173,44 +12173,6 @@
     }
    }
   },
-  "/api/v1/auth/me": {
-   "get": {
-    "summary": "Get the authenticated user",
-    "tags": [
-     "auth"
-    ],
-    "security": [
-     {
-      "BearerAuth": []
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "Current user",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/MeResponse"
-        }
-       }
-      }
-     },
-     "401": {
-      "description": "Not authenticated"
-     },
-     "404": {
-      "description": "The token's user no longer exists (user)",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
   "/api/v1/modules": {
    "get": {
     "summary": "The module switches",
@@ -12295,11 +12257,11 @@
     }
    }
   },
-  "/api/v1/account/confirm-resend": {
+  "/api/v1/auth/confirm-resend": {
    "post": {
     "summary": "Resend the email-confirmation link to the current user",
     "tags": [
-     "account"
+     "auth"
     ],
     "security": [
      {
@@ -12316,11 +12278,11 @@
     }
    }
   },
-  "/api/v1/account/confirm/{token}": {
+  "/api/v1/auth/confirm/{token}": {
    "post": {
     "summary": "Confirm an account from an email link",
     "tags": [
-     "account"
+     "auth"
     ],
     "parameters": [
      {
@@ -12345,11 +12307,11 @@
     }
    }
   },
-  "/api/v1/account/reset-password-request": {
+  "/api/v1/auth/password-reset": {
    "post": {
     "summary": "Start a password reset (email-based)",
     "tags": [
-     "account"
+     "auth"
     ],
     "requestBody": {
      "required": true,
@@ -12377,11 +12339,11 @@
     }
    }
   },
-  "/api/v1/account/reset-password/{token}": {
+  "/api/v1/auth/password-reset/{token}": {
    "post": {
     "summary": "Apply a password reset using an email-link token",
     "tags": [
-     "account"
+     "auth"
     ],
     "parameters": [
      {
@@ -12430,7 +12392,120 @@
     }
    }
   },
-  "/api/v1/account/change-email-request": {
+  "/api/v1/auth/email-change/{token}": {
+   "post": {
+    "summary": "Apply a pending email change from token",
+    "tags": [
+     "auth"
+    ],
+    "parameters": [
+     {
+      "name": "token",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Email updated"
+     },
+     "400": {
+      "description": "Invalid or expired token"
+     },
+     "409": {
+      "description": "Email already in use"
+     }
+    }
+   }
+  },
+  "/api/v1/auth/invite/{token}": {
+   "post": {
+    "summary": "Set password and confirm account from an invite token",
+    "tags": [
+     "auth"
+    ],
+    "parameters": [
+     {
+      "name": "token",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "new_password"
+        ],
+        "properties": {
+         "new_password": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 128
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Account ready — the invitee can now sign in"
+     },
+     "400": {
+      "description": "Invalid or expired invitation token"
+     }
+    }
+   }
+  },
+  "/api/v1/account/me": {
+   "get": {
+    "summary": "Get the authenticated user",
+    "tags": [
+     "account"
+    ],
+    "security": [
+     {
+      "BearerAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Current user",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MeResponse"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Not authenticated"
+     },
+     "404": {
+      "description": "The token's user no longer exists (user)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/account/email": {
    "post": {
     "summary": "Start an email-change flow (verifies password, mails a link to new address)",
     "tags": [
@@ -12474,82 +12549,7 @@
     }
    }
   },
-  "/api/v1/account/change-email/{token}": {
-   "post": {
-    "summary": "Apply a pending email change from token",
-    "tags": [
-     "account"
-    ],
-    "parameters": [
-     {
-      "name": "token",
-      "in": "path",
-      "required": true,
-      "schema": {
-       "type": "string"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "Email updated"
-     },
-     "400": {
-      "description": "Invalid or expired token"
-     },
-     "409": {
-      "description": "Email already in use"
-     }
-    }
-   }
-  },
-  "/api/v1/account/join-from-invite/{token}": {
-   "post": {
-    "summary": "Set password and confirm account from an invite token",
-    "tags": [
-     "account"
-    ],
-    "parameters": [
-     {
-      "name": "token",
-      "in": "path",
-      "required": true,
-      "schema": {
-       "type": "string"
-      }
-     }
-    ],
-    "requestBody": {
-     "required": true,
-     "content": {
-      "application/json": {
-       "schema": {
-        "type": "object",
-        "required": [
-         "new_password"
-        ],
-        "properties": {
-         "new_password": {
-          "type": "string",
-          "minLength": 8,
-          "maxLength": 128
-         }
-        }
-       }
-      }
-     }
-    },
-    "responses": {
-     "200": {
-      "description": "Account ready — the invitee can now sign in"
-     },
-     "400": {
-      "description": "Invalid or expired invitation token"
-     }
-    }
-   }
-  },
-  "/api/v1/account/change-password": {
+  "/api/v1/account/password": {
    "post": {
     "summary": "Change password while logged in (verifies old password)",
     "tags": [
@@ -12820,7 +12820,7 @@
     }
    }
   },
-  "/api/v1/billing/packages": {
+  "/api/v1/account/billing/packages": {
    "get": {
     "summary": "List active top-up packages",
     "description": "Also returns the current per-unit rate (credits_per_unit) and the custom-amount bounds (min_amount_cents/max_amount_cents) alongside the package list — see BillingPackageListResponse.\n",
@@ -12852,7 +12852,7 @@
     }
    }
   },
-  "/api/v1/billing/wallet": {
+  "/api/v1/account/billing/wallet": {
    "get": {
     "summary": "Get your own wallet balance + ledger history",
     "description": "Always the authenticated caller's own wallet — no user-id parameter of any kind is accepted, by design (see BillingController::getWallet).\n",
@@ -12905,7 +12905,7 @@
     }
    }
   },
-  "/api/v1/billing/topup": {
+  "/api/v1/account/billing/topup": {
    "post": {
     "summary": "Start a PayPal top-up (package or custom amount)",
     "description": "Provide exactly one of package_id or amount_cents. Credits are always computed server-side (package.credits, or amount_cents * billing.credits_per_unit / 100) — any \"credits\" field in the body is ignored entirely. The resulting amount_cents (a custom amount, OR a package's own price) is bounded by billing.min_amount_cents / billing.max_amount_cents in both cases.\n",
@@ -12966,7 +12966,7 @@
     }
    }
   },
-  "/api/v1/billing/capture": {
+  "/api/v1/account/billing/capture": {
    "post": {
     "summary": "Capture an approved PayPal order and credit your wallet",
     "description": "order_id must belong to the authenticated caller — verified via PaymentRepository::find_owned before any capture is attempted, so one user can never capture (and collect credits for) another user's order. Idempotent: capturing an already-captured order returns credited=false with the unchanged balance instead of calling PayPal again. PayPal answers 2xx even for a PENDING or DECLINED capture — the wallet is only ever credited when PayPal's own capture status is COMPLETED; otherwise the payment is left uncaptured (for the webhook to resolve later) and the response reports credited=false with the real status.\n",
@@ -13065,7 +13065,7 @@
     }
    }
   },
-  "/api/v1/calendar": {
+  "/api/v1/account/integrations/calendar": {
    "get": {
     "summary": "The caller's Google Calendar link",
     "tags": [
@@ -13124,7 +13124,7 @@
     }
    }
   },
-  "/api/v1/calendar/connect": {
+  "/api/v1/account/integrations/calendar/connect": {
    "post": {
     "summary": "Start linking Google Calendar",
     "description": "The Google consent URL with a one-time state (ten minutes, bound to the caller). The browser goes there; Google comes back to the callback. Refused for API keys.",
@@ -13676,7 +13676,7 @@
     }
    }
   },
-  "/api/v1/telegram": {
+  "/api/v1/account/integrations/telegram": {
    "get": {
     "summary": "The owner's Telegram link",
     "description": "Whether the server has the gateway token of the owner's Telegram account and whom it serves. Admin only.",
@@ -14380,7 +14380,7 @@
     }
    }
   },
-  "/api/v1/telegram/quiet": {
+  "/api/v1/account/integrations/telegram/quiet": {
    "get": {
     "summary": "Chats marked quiet",
     "tags": [
@@ -14430,7 +14430,7 @@
     }
    }
   },
-  "/api/v1/telegram/quiet/{id}": {
+  "/api/v1/account/integrations/telegram/quiet/{id}": {
    "put": {
     "summary": "Mark a chat quiet",
     "description": "A quiet chat is left out of the waiting list.",
@@ -14513,7 +14513,7 @@
     }
    }
   },
-  "/api/v1/telegram/settings": {
+  "/api/v1/account/integrations/telegram/settings": {
    "put": {
     "summary": "The switches of what goes to Saved Messages",
     "description": "Refused for API keys. At least one switch is given.",
@@ -14730,6 +14730,107 @@
     }
    }
   },
+  "/api/v1/account/library/wallpapers": {
+   "get": {
+    "summary": "The ready wallpapers of a device, with their public URLs",
+    "tags": [
+     "now"
+    ],
+    "security": [
+     {
+      "BearerAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "device",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "desktop",
+        "phone"
+       ]
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The ready wallpapers, oldest first",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/Wallpaper"
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "device is not desktop or phone"
+     },
+     "401": {
+      "description": "Not authenticated"
+     },
+     "503": {
+      "description": "Storage not configured (storage_not_configured)"
+     }
+    }
+   }
+  },
+  "/api/v1/account/library/sounds": {
+   "get": {
+    "summary": "The ready focus sounds, by title",
+    "tags": [
+     "now"
+    ],
+    "security": [
+     {
+      "BearerAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The ready sounds",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/Sound"
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Not authenticated"
+     },
+     "503": {
+      "description": "Storage not configured (storage_not_configured)"
+     }
+    }
+   }
+  },
   "/api/v1/admin/users": {
    "get": {
     "summary": "List users (admin)",
@@ -14852,7 +14953,7 @@
     }
    }
   },
-  "/api/v1/admin/invite": {
+  "/api/v1/admin/invites": {
    "post": {
     "summary": "Invite a user via email (admin)",
     "tags": [
@@ -15333,7 +15434,7 @@
     }
    }
   },
-  "/api/v1/jobs": {
+  "/api/v1/admin/jobs": {
    "get": {
     "summary": "List jobs (admin; newest first, offset-paginated)",
     "tags": [
@@ -15433,7 +15534,7 @@
     }
    }
   },
-  "/api/v1/jobs/{id}": {
+  "/api/v1/admin/jobs/{id}": {
    "parameters": [
     {
      "name": "id",
@@ -15484,7 +15585,7 @@
     }
    }
   },
-  "/api/v1/jobs/dlq": {
+  "/api/v1/admin/jobs/dlq": {
    "get": {
     "summary": "List dead-letter queue jobs",
     "tags": [
@@ -15526,7 +15627,7 @@
     }
    }
   },
-  "/api/v1/jobs/dlq/{id}/requeue": {
+  "/api/v1/admin/jobs/dlq/{id}/requeue": {
    "parameters": [
     {
      "name": "id",
@@ -16086,66 +16187,7 @@
     }
    }
   },
-  "/api/v1/wallpapers": {
-   "get": {
-    "summary": "The ready wallpapers of a device, with their public URLs",
-    "tags": [
-     "now"
-    ],
-    "security": [
-     {
-      "BearerAuth": []
-     }
-    ],
-    "parameters": [
-     {
-      "name": "device",
-      "in": "query",
-      "required": true,
-      "schema": {
-       "type": "string",
-       "enum": [
-        "desktop",
-        "phone"
-       ]
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "The ready wallpapers, oldest first",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "required": [
-          "data"
-         ],
-         "properties": {
-          "data": {
-           "type": "array",
-           "items": {
-            "$ref": "#/components/schemas/Wallpaper"
-           }
-          }
-         }
-        }
-       }
-      }
-     },
-     "400": {
-      "description": "device is not desktop or phone"
-     },
-     "401": {
-      "description": "Not authenticated"
-     },
-     "503": {
-      "description": "Storage not configured (storage_not_configured)"
-     }
-    }
-   }
-  },
-  "/api/v1/admin/wallpapers": {
+  "/api/v1/admin/library/wallpapers": {
    "get": {
     "summary": "Every wallpaper, pending ones included, newest first (admin)",
     "tags": [
@@ -16263,7 +16305,7 @@
     }
    }
   },
-  "/api/v1/admin/wallpapers/{id}/ready": {
+  "/api/v1/admin/library/wallpapers/{id}/ready": {
    "parameters": [
     {
      "name": "id",
@@ -16323,7 +16365,7 @@
     }
    }
   },
-  "/api/v1/admin/wallpapers/{id}": {
+  "/api/v1/admin/library/wallpapers/{id}": {
    "parameters": [
     {
      "name": "id",
@@ -16365,49 +16407,7 @@
     }
    }
   },
-  "/api/v1/sounds": {
-   "get": {
-    "summary": "The ready focus sounds, by title",
-    "tags": [
-     "now"
-    ],
-    "security": [
-     {
-      "BearerAuth": []
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "The ready sounds",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "required": [
-          "data"
-         ],
-         "properties": {
-          "data": {
-           "type": "array",
-           "items": {
-            "$ref": "#/components/schemas/Sound"
-           }
-          }
-         }
-        }
-       }
-      }
-     },
-     "401": {
-      "description": "Not authenticated"
-     },
-     "503": {
-      "description": "Storage not configured (storage_not_configured)"
-     }
-    }
-   }
-  },
-  "/api/v1/admin/sounds": {
+  "/api/v1/admin/library/sounds": {
    "get": {
     "summary": "Every focus sound, pending ones included, newest first (admin)",
     "tags": [
@@ -16514,7 +16514,7 @@
     }
    }
   },
-  "/api/v1/admin/sounds/{id}/ready": {
+  "/api/v1/admin/library/sounds/{id}/ready": {
    "parameters": [
     {
      "name": "id",
@@ -16574,7 +16574,7 @@
     }
    }
   },
-  "/api/v1/admin/sounds/{id}": {
+  "/api/v1/admin/library/sounds/{id}": {
    "parameters": [
     {
      "name": "id",
@@ -36826,7 +36826,7 @@
  "x-generated": {
   "by": "scripts/gen-openapi-json.sh",
   "source": "docs/openapi.yaml",
-  "source_bytes": 557124,
-  "source_fnv1a64": "17314944c6d7cc12"
+  "source_bytes": 557313,
+  "source_fnv1a64": "dc33e36f0891b67e"
  }
 }

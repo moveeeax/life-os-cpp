@@ -12,10 +12,9 @@ export async function submitJoinFromInvite(
   token: string,
   newPassword: string,
 ): Promise<JoinResult> {
-  const { error } = await api.POST(
-    '/api/v1/account/join-from-invite/' + encodeURIComponent(token),
-    { body: { new_password: newPassword } },
-  );
+  const { error } = await api.POST('/api/v1/auth/invite/' + encodeURIComponent(token), {
+    body: { new_password: newPassword },
+  });
   if (error) {
     return {
       ok: false,

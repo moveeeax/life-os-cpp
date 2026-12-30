@@ -33,7 +33,7 @@ export type UserDetailResponse = Schemas['UserDetailResponse'];
 export type RolesResponse = Schemas['RolesResponse'];
 /** POST/PATCH /api/admin/roles[/{id}] — { data: Role }. */
 export type RoleDetailResponse = Schemas['RoleDetailResponse'];
-/** POST /api/admin/invite — { data: User, message? }. */
+/** POST /api/admin/invites — { data: User, message? }. */
 export type InviteResponse = Schemas['InviteResponse'];
 /** Generic { message } envelope (logout, delete, …). */
 export type MessageResponse = Schemas['MessageResponse'];
@@ -44,7 +44,7 @@ export type MessageResponse = Schemas['MessageResponse'];
  * `credits` / `delta_credits` / `balance` are the internal wallet unit,
  * NEVER divided by 100 — see frontend/src/lib/money.ts for the
  * render-boundary conversion rules. credits_per_unit and the min/max bounds
- * come back on the SAME GET /billing/packages response as the package list
+ * come back on the SAME GET /account/billing/packages response as the package list
  * (BillingPackageListResponse).
  */
 export type BillingPackage = Schemas['BillingPackage'];

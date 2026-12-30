@@ -527,8 +527,8 @@ inline nlohmann::json body_of(const drogon::HttpResponsePtr& resp) {
  *        the repo root, which is the cwd of every test run); the api bucket
  *        calls controllers directly, so this is the only place the bodies
  *        they return meet the published contract. The spec path is the
- *        template as written in the spec ("/api/v1/jobs/{id}"), not the
- *        Drogon pattern ("/api/v1/jobs/{1}").
+ *        template as written in the spec ("/api/v1/admin/jobs/{id}"), not the
+ *        Drogon pattern ("/api/v1/admin/jobs/{1}").
  */
 inline void expect_matches_schema(const drogon::HttpResponsePtr& resp,
                                   const std::string& method,

@@ -114,7 +114,7 @@ protected:
         p.principal.subject = p.user.id;
         if (p.user.role)
             p.principal.roles.push_back(p.user.role->name);
-        // Mirror what AuthController::mint_session would put in claims.
+        // Mirror what Users::mint_session would put in claims.
         p.principal.raw_claims = json{{"sub", p.user.id}, {"permissions", p.user.role ? p.user.role->permissions : 0u}};
         return p;
     }

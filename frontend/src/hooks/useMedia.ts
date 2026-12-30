@@ -16,7 +16,7 @@ import type {
 } from '@/lib/media/types';
 import type { Device } from '@/lib/media/wallpaper';
 
-const ADMIN = '/api/v1/admin/wallpapers';
+const ADMIN = '/api/v1/admin/library/wallpapers';
 const PREFERENCES = '/api/v1/account/preferences';
 
 /** A DELETE answering 204: no body to parse, only an error to raise. */
@@ -64,7 +64,7 @@ export function useWallpapers(device: Device, enabled = true) {
     retry: false,
     queryFn: async ({ signal }) => {
       const data = (
-        await api.getJson<{ data: Wallpaper[] }>('/api/v1/wallpapers', {
+        await api.getJson<{ data: Wallpaper[] }>('/api/v1/account/library/wallpapers', {
           query: { device },
           signal,
         })
@@ -114,7 +114,7 @@ export function useDeleteWallpaper() {
 
 // ── sounds ──────────────────────────────────────────────────────────────────
 
-const SOUNDS_ADMIN = '/api/v1/admin/sounds';
+const SOUNDS_ADMIN = '/api/v1/admin/library/sounds';
 
 /** The ready sounds; empty while storage is not set up. */
 export function useSounds(enabled = true) {
@@ -124,7 +124,7 @@ export function useSounds(enabled = true) {
     retry: false,
     staleTime: 10 * 60_000,
     queryFn: async ({ signal }) =>
-      (await api.getJson<{ data: Sound[] }>('/api/v1/sounds', { signal })).data,
+      (await api.getJson<{ data: Sound[] }>('/api/v1/account/library/sounds', { signal })).data,
   });
 }
 

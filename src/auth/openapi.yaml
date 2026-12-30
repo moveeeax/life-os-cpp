@@ -1,14 +1,6 @@
 # The auth section's part of docs/openapi.yaml (scripts/assemble-openapi.sh).
 components:
   schemas:
-    # GET /api/auth/me, POST /api/auth/login, POST /api/auth/refresh.
-    # Mirrors AuthController::me/login/refresh — Response::ok({{"user", user}}).
-    MeResponse:
-      type: object
-      required: [user]
-      properties:
-        user: { $ref: '#/components/schemas/User' }
-
     # POST /api/v1/auth/register. Mirrors AuthController::registerUser —
     # Response::created({{"user", user}, {"message", ...}}).
     RegisterResponse:
@@ -43,7 +35,7 @@ paths:
               schema: { $ref: '#/components/schemas/RegisterResponse' }
         '400': { description: Validation failed }
         '403':
-          description: "Self sign-up is closed (auth.registration_open = false): error registration_closed. Invited users redeem their link at /api/v1/account/join-from-invite/{token} instead."
+          description: "Self sign-up is closed (auth.registration_open = false): error registration_closed. Invited users redeem their link at /api/v1/auth/invite/{token} instead."
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -154,24 +146,6 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/auth/me:
-    get:
-      summary: Get the authenticated user
-      tags: [auth]
-      security: [{ BearerAuth: [] }]
-      responses:
-        '200':
-          description: Current user
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/MeResponse' }
-        '401': { description: Not authenticated }
-        '404':
-          description: The token's user no longer exists (user)
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-
   /api/v1/modules:
     get:
       summary: The module switches
@@ -207,20 +181,19 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-
   # ── Account self-service ───────────────────────────────────────────────────
-  /api/v1/account/confirm-resend:
+  /api/v1/auth/confirm-resend:
     post:
       summary: Resend the email-confirmation link to the current user
-      tags: [account]
+      tags: [auth]
       security: [{ BearerAuth: [] }]
       responses:
         '200': { description: Confirmation email queued }
         '401': { description: Not authenticated }
-  /api/v1/account/confirm/{token}:
+  /api/v1/auth/confirm/{token}:
     post:
       summary: Confirm an account from an email link
-      tags: [account]
+      tags: [auth]
       parameters:
         - name: token
           in: path
@@ -230,10 +203,10 @@ paths:
         '200': { description: Account confirmed }
         '400': { description: Invalid or expired token }
         '404': { description: User not found }
-  /api/v1/account/reset-password-request:
+  /api/v1/auth/password-reset:
     post:
       summary: Start a password reset (email-based)
-      tags: [account]
+      tags: [auth]
       requestBody:
         required: true
         content:
@@ -245,10 +218,10 @@ paths:
                 email: { type: string, format: email }
       responses:
         '200': { description: "If the email is registered, a reset link is on its way" }
-  /api/v1/account/reset-password/{token}:
+  /api/v1/auth/password-reset/{token}:
     post:
       summary: Apply a password reset using an email-link token
-      tags: [account]
+      tags: [auth]
       parameters:
         - name: token
           in: path
@@ -270,28 +243,10 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-  /api/v1/account/change-email-request:
-    post:
-      summary: Start an email-change flow (verifies password, mails a link to new address)
-      tags: [account]
-      security: [{ BearerAuth: [] }]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [new_email, password]
-              properties:
-                new_email: { type: string, format: email }
-                password:  { type: string }
-      responses:
-        '200': { description: Confirmation email sent to the new address }
-        '401': { description: Wrong password or not authenticated }
-  /api/v1/account/change-email/{token}:
+  /api/v1/auth/email-change/{token}:
     post:
       summary: Apply a pending email change from token
-      tags: [account]
+      tags: [auth]
       parameters:
         - name: token
           in: path
@@ -301,10 +256,10 @@ paths:
         '200': { description: Email updated }
         '400': { description: Invalid or expired token }
         '409': { description: Email already in use }
-  /api/v1/account/join-from-invite/{token}:
+  /api/v1/auth/invite/{token}:
     post:
       summary: Set password and confirm account from an invite token
-      tags: [account]
+      tags: [auth]
       parameters:
         - name: token
           in: path
@@ -322,21 +277,3 @@ paths:
       responses:
         '200': { description: Account ready — the invitee can now sign in }
         '400': { description: Invalid or expired invitation token }
-  /api/v1/account/change-password:
-    post:
-      summary: Change password while logged in (verifies old password)
-      tags: [account]
-      security: [{ BearerAuth: [] }]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [old_password, new_password]
-              properties:
-                old_password: { type: string }
-                new_password: { type: string, minLength: 8, maxLength: 128 }
-      responses:
-        '200': { description: "Password updated. Every session of the account ends, access tokens included; the caller gets a fresh session in Set-Cookie." }
-        '401': { description: Wrong current password or not authenticated }

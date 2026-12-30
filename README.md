@@ -106,12 +106,12 @@ debug inside the cluster instead, see `docs/DEVPOD.md` (DevPod on Kubernetes).
 # static bearer token (the compose file does not forward AUTH_BEARER_TOKEN, so pass it with -e)
 docker compose -f docker/docker-compose.yml run --rm --service-ports \
     -e AUTH_MODE=bearer -e AUTH_BEARER_TOKEN=dev-secret-123 app
-curl -H 'Authorization: Bearer dev-secret-123' http://localhost:8080/api/v1/jobs
+curl -H 'Authorization: Bearer dev-secret-123' http://localhost:8080/api/v1/admin/jobs
 
 # JWT HS256 (AUTH_MODE, JWT_SECRET, JWT_ISSUER, JWT_AUDIENCE are forwarded by compose)
 AUTH_MODE=jwt JWT_SECRET=change-me JWT_ISSUER=my-issuer JWT_AUDIENCE=my-api make up
 TOKEN=$(make jwt SECRET=change-me ROLES=admin)     # scripts/make-jwt.sh, openssl only
-curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/v1/jobs
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/v1/admin/jobs
 ```
 
 `make dev-token` stores the minted token in `.dev-token` (gitignored) and
@@ -213,7 +213,7 @@ tools/, third_party/, templates/, changelog.d/
 | `make psql` / `make redis-cli` | Shells against the running stack |
 | `make new-endpoint`, `make new-resource`, `make new-job`, `make new-migration` | Scaffolds, see `make help` for arguments |
 | `make frontend-dev` / `make frontend-test` / `make frontend-gen-api` | Vite dev server on `:5173` / vitest / regenerate types from the OpenAPI spec |
-| `make bench P=baseline E=/api/v1/jobs` | Benchmark preset, methodology in `docs/BENCHMARKS.md` |
+| `make bench P=baseline E=/api/v1/admin/jobs` | Benchmark preset, methodology in `docs/BENCHMARKS.md` |
 
 Pre-commit hooks (`pre-commit install`) run clang-format, shellcheck, gitleaks,
 the OpenAPI drift check and spectral. `CONTRIBUTING.md` has the commit

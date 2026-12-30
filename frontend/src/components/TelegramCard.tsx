@@ -10,7 +10,7 @@ import { qk } from '@/lib/api/queryKeys';
 import type { components } from '@/lib/api/schema.gen';
 
 type Status = components['schemas']['TelegramStatus'];
-const PATH = '/api/v1/telegram';
+const PATH = '/api/v1/account/integrations/telegram';
 
 /**
  * The owner's Telegram (admin only): link the gateway account to yourself,

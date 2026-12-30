@@ -38,7 +38,7 @@ void JobsController::listJobs(const HttpRequestPtr& req, std::function<void(cons
         }
         callback(Response::paginated(jobs_json, page.total, pp.limit, pp.offset));
     } catch (const std::exception& e) {
-        spdlog::error("Error in GET /api/v1/jobs: {}", e.what());
+        spdlog::error("Error in GET /api/v1/admin/jobs: {}", e.what());
         callback(ErrorResponse::internal_error());
     }
 }
@@ -75,7 +75,7 @@ void JobsController::submitJob(const HttpRequestPtr& req, std::function<void(con
         auto job = Jobs::get().submit(type, payload, max_retries);
         callback(Response::created({{"data", job.to_json()}, {"message", "Job submitted"}}));
     } catch (const std::exception& e) {
-        spdlog::error("Error in POST /api/v1/jobs: {}", e.what());
+        spdlog::error("Error in POST /api/v1/admin/jobs: {}", e.what());
         callback(ErrorResponse::internal_error());
     }
 }
@@ -102,7 +102,7 @@ void JobsController::getJobStatus(const HttpRequestPtr& req,
         }
         callback(Response::ok({{"data", job->to_json()}}));
     } catch (const std::exception& e) {
-        spdlog::error("Error in GET /api/v1/jobs/{}: {}", id, e.what());
+        spdlog::error("Error in GET /api/v1/admin/jobs/{}: {}", id, e.what());
         callback(ErrorResponse::internal_error());
     }
 }
@@ -120,7 +120,7 @@ void JobsController::listDlq(const HttpRequestPtr& req, std::function<void(const
             jobs_json.push_back(j.to_json());
         callback(Response::ok({{"data", jobs_json}, {"count", jobs_json.size()}, {"depth", Jobs::get().dlq_depth()}}));
     } catch (const std::exception& e) {
-        spdlog::error("Error in GET /api/v1/jobs/dlq: {}", e.what());
+        spdlog::error("Error in GET /api/v1/admin/jobs/dlq: {}", e.what());
         callback(ErrorResponse::internal_error());
     }
 }
@@ -139,7 +139,7 @@ void JobsController::requeueDlq(const HttpRequestPtr& req,
         }
         callback(Response::ok({{"message", "Job requeued from DLQ"}, {"id", id}}));
     } catch (const std::exception& e) {
-        spdlog::error("Error in POST /api/v1/jobs/dlq/{}/requeue: {}", id, e.what());
+        spdlog::error("Error in POST /api/v1/admin/jobs/dlq/{}/requeue: {}", id, e.what());
         callback(ErrorResponse::internal_error());
     }
 }
@@ -158,7 +158,7 @@ void JobsController::cancelJob(const HttpRequestPtr& req,
         }
         callback(Response::ok({{"message", "Job cancelled"}}));
     } catch (const std::exception& e) {
-        spdlog::error("Error in DELETE /api/v1/jobs/{}: {}", id, e.what());
+        spdlog::error("Error in DELETE /api/v1/admin/jobs/{}: {}", id, e.what());
         callback(ErrorResponse::internal_error());
     }
 }

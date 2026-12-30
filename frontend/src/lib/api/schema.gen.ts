@@ -219,7 +219,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Self sign-up is closed (auth.registration_open = false): error registration_closed. Invited users redeem their link at /api/v1/account/join-from-invite/{token} instead. */
+                /** @description Self sign-up is closed (auth.registration_open = false): error registration_closed. Invited users redeem their link at /api/v1/auth/invite/{token} instead. */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -479,58 +479,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/auth/me": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get the authenticated user */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Current user */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["MeResponse"];
-                    };
-                };
-                /** @description Not authenticated */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description The token's user no longer exists (user) */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/modules": {
         parameters: {
             query?: never;
@@ -591,7 +539,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/account/confirm-resend": {
+    "/api/v1/auth/confirm-resend": {
         parameters: {
             query?: never;
             header?: never;
@@ -632,7 +580,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/account/confirm/{token}": {
+    "/api/v1/auth/confirm/{token}": {
         parameters: {
             query?: never;
             header?: never;
@@ -682,7 +630,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/account/reset-password-request": {
+    "/api/v1/auth/password-reset": {
         parameters: {
             query?: never;
             header?: never;
@@ -723,7 +671,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/account/reset-password/{token}": {
+    "/api/v1/auth/password-reset/{token}": {
         parameters: {
             query?: never;
             header?: never;
@@ -774,56 +722,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/account/change-email-request": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Start an email-change flow (verifies password, mails a link to new address) */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** Format: email */
-                        new_email: string;
-                        password: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Confirmation email sent to the new address */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Wrong password or not authenticated */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/account/change-email/{token}": {
+    "/api/v1/auth/email-change/{token}": {
         parameters: {
             query?: never;
             header?: never;
@@ -873,7 +772,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/account/join-from-invite/{token}": {
+    "/api/v1/auth/invite/{token}": {
         parameters: {
             query?: never;
             header?: never;
@@ -922,7 +821,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/account/change-password": {
+    "/api/v1/account/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the authenticated user */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Current user */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MeResponse"];
+                    };
+                };
+                /** @description Not authenticated */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The token's user no longer exists (user) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start an email-change flow (verifies password, mails a link to new address) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: email */
+                        new_email: string;
+                        password: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Confirmation email sent to the new address */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Wrong password or not authenticated */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/password": {
         parameters: {
             query?: never;
             header?: never;
@@ -1206,7 +1206,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/billing/packages": {
+    "/api/v1/account/billing/packages": {
         parameters: {
             query?: never;
             header?: never;
@@ -1259,7 +1259,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/billing/wallet": {
+    "/api/v1/account/billing/wallet": {
         parameters: {
             query?: never;
             header?: never;
@@ -1315,7 +1315,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/billing/topup": {
+    "/api/v1/account/billing/topup": {
         parameters: {
             query?: never;
             header?: never;
@@ -1397,7 +1397,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/billing/capture": {
+    "/api/v1/account/billing/capture": {
         parameters: {
             query?: never;
             header?: never;
@@ -1547,7 +1547,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/calendar": {
+    "/api/v1/account/integrations/calendar": {
         parameters: {
             query?: never;
             header?: never;
@@ -1627,7 +1627,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/calendar/connect": {
+    "/api/v1/account/integrations/calendar/connect": {
         parameters: {
             query?: never;
             header?: never;
@@ -2157,7 +2157,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/telegram": {
+    "/api/v1/account/integrations/telegram": {
         parameters: {
             query?: never;
             header?: never;
@@ -2913,7 +2913,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/telegram/quiet": {
+    "/api/v1/account/integrations/telegram/quiet": {
         parameters: {
             query?: never;
             header?: never;
@@ -2968,7 +2968,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/telegram/quiet/{id}": {
+    "/api/v1/account/integrations/telegram/quiet/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -3061,7 +3061,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/telegram/settings": {
+    "/api/v1/account/integrations/telegram/settings": {
         parameters: {
             query?: never;
             header?: never;
@@ -3295,6 +3295,119 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/account/library/wallpapers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The ready wallpapers of a device, with their public URLs */
+        get: {
+            parameters: {
+                query: {
+                    device: "desktop" | "phone";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The ready wallpapers, oldest first */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["Wallpaper"][];
+                        };
+                    };
+                };
+                /** @description device is not desktop or phone */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not authenticated */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Storage not configured (storage_not_configured) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/library/sounds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The ready focus sounds, by title */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The ready sounds */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["Sound"][];
+                        };
+                    };
+                };
+                /** @description Not authenticated */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Storage not configured (storage_not_configured) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/users": {
         parameters: {
             query?: never;
@@ -3395,7 +3508,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/invite": {
+    "/api/v1/admin/invites": {
         parameters: {
             query?: never;
             header?: never;
@@ -3891,7 +4004,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/jobs": {
+    "/api/v1/admin/jobs": {
         parameters: {
             query?: never;
             header?: never;
@@ -3983,7 +4096,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/jobs/{id}": {
+    "/api/v1/admin/jobs/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -4055,7 +4168,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/jobs/dlq": {
+    "/api/v1/admin/jobs/dlq": {
         parameters: {
             query?: never;
             header?: never;
@@ -4094,7 +4207,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/jobs/dlq/{id}/requeue": {
+    "/api/v1/admin/jobs/dlq/{id}/requeue": {
         parameters: {
             query?: never;
             header?: never;
@@ -4679,68 +4792,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/wallpapers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The ready wallpapers of a device, with their public URLs */
-        get: {
-            parameters: {
-                query: {
-                    device: "desktop" | "phone";
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description The ready wallpapers, oldest first */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: components["schemas"]["Wallpaper"][];
-                        };
-                    };
-                };
-                /** @description device is not desktop or phone */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not authenticated */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Storage not configured (storage_not_configured) */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/wallpapers": {
+    "/api/v1/admin/library/wallpapers": {
         parameters: {
             query?: never;
             header?: never;
@@ -4844,7 +4896,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/wallpapers/{id}/ready": {
+    "/api/v1/admin/library/wallpapers/{id}/ready": {
         parameters: {
             query?: never;
             header?: never;
@@ -4921,7 +4973,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/wallpapers/{id}": {
+    "/api/v1/admin/library/wallpapers/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -4987,59 +5039,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/sounds": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The ready focus sounds, by title */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description The ready sounds */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: components["schemas"]["Sound"][];
-                        };
-                    };
-                };
-                /** @description Not authenticated */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Storage not configured (storage_not_configured) */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/sounds": {
+    "/api/v1/admin/library/sounds": {
         parameters: {
             query?: never;
             header?: never;
@@ -5142,7 +5142,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/sounds/{id}/ready": {
+    "/api/v1/admin/library/sounds/{id}/ready": {
         parameters: {
             query?: never;
             header?: never;
@@ -5219,7 +5219,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/sounds/{id}": {
+    "/api/v1/admin/library/sounds/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -22802,6 +22802,29 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        MeResponse: {
+            user: components["schemas"]["User"];
+        };
+        Wallpaper: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "video" | "image";
+            /** @description Public URL of the file (bucket or CDN) */
+            url: string;
+            /** @description JPEG frame of a video; null for an image */
+            poster_url: string | null;
+            width: number | null;
+            height: number | null;
+        };
+        Sound: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /** @description Public URL of the file (bucket or CDN) */
+            url: string;
+            duration_seconds: number | null;
+        };
         /** @enum {string} */
         TaskArea: "finance" | "health" | "travel" | "growth" | "relationships" | "projects";
         /** @enum {string|null} */
@@ -22967,9 +22990,6 @@ export interface components {
             /** Format: uuid */
             created_by?: string | null;
             created_at: string;
-        };
-        MeResponse: {
-            user: components["schemas"]["User"];
         };
         RegisterResponse: {
             user: components["schemas"]["User"];
@@ -23146,18 +23166,6 @@ export interface components {
                 handled: boolean;
             };
         };
-        Wallpaper: {
-            /** Format: uuid */
-            id: string;
-            /** @enum {string} */
-            kind: "video" | "image";
-            /** @description Public URL of the file (bucket or CDN) */
-            url: string;
-            /** @description JPEG frame of a video; null for an image */
-            poster_url: string | null;
-            width: number | null;
-            height: number | null;
-        };
         AdminWallpaper: {
             /** Format: uuid */
             id: string;
@@ -23213,14 +23221,6 @@ export interface components {
             headers: {
                 [key: string]: string;
             };
-        };
-        Sound: {
-            /** Format: uuid */
-            id: string;
-            title: string;
-            /** @description Public URL of the file (bucket or CDN) */
-            url: string;
-            duration_seconds: number | null;
         };
         AdminSound: {
             /** Format: uuid */

@@ -21,10 +21,10 @@ using namespace drogon;
 class CalendarController : public HttpController<CalendarController> {
 public:
     METHOD_LIST_BEGIN
-    ADD_METHOD_TO(CalendarController::status, "/api/v1/calendar", Get);
-    ADD_METHOD_TO(CalendarController::connect, "/api/v1/calendar/connect", Post);
+    ADD_METHOD_TO(CalendarController::status, "/api/v1/account/integrations/calendar", Get);
+    ADD_METHOD_TO(CalendarController::connect, "/api/v1/account/integrations/calendar/connect", Post);
     ADD_METHOD_TO(CalendarController::oauthCallback, "/api/v1/calendar/oauth/callback", Get);
-    ADD_METHOD_TO(CalendarController::disconnect, "/api/v1/calendar", Delete);
+    ADD_METHOD_TO(CalendarController::disconnect, "/api/v1/account/integrations/calendar", Delete);
     ADD_METHOD_TO(CalendarController::events, "/api/v1/calendar/events", Get);
     ADD_METHOD_TO(CalendarController::add, "/api/v1/calendar/events", Post);
     ADD_METHOD_TO(CalendarController::one, "/api/v1/calendar/events/{id}", Get);

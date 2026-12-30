@@ -20,6 +20,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include "account/profile/api/ProfileController.hpp"
 #include "auth/api/AccountController.hpp"
 #include "auth/api/AuthController.hpp"
 #include "core/users/data/ApiKeyRepository.hpp"
@@ -45,6 +46,7 @@ class AccountFlowTest : public TestHelpers::CoreBackedTest {
 protected:
     Api::AuthController auth;
     Api::AccountController account;
+    Api::ProfileController profile;
 
     std::string config_file_name() const override { return "account_flow_test_config.json"; }
 
@@ -245,7 +247,7 @@ TEST_F(AccountFlowTest, passwordResetAndChangeRevokeApiKeys) {
     Security::Auth::AuthPrincipal p;
     p.subject = user->id;
     HttpResponsePtr changed;
-    account.changePassword(
+    profile.changePassword(
         TestHelpers::authed_json(p, {{"old_password", "newpassword42"}, {"new_password", "thirdpassword9"}}),
         [&](const HttpResponsePtr& r) { changed = r; });
     ASSERT_NE(changed, nullptr);
@@ -328,7 +330,7 @@ TEST_F(AccountFlowTest, changePasswordRevokesOtherSessionsAndKeepsThisOne) {
     Security::Auth::AuthPrincipal p;
     p.subject = user->id;
     HttpResponsePtr resp;
-    account.changePassword(
+    profile.changePassword(
         TestHelpers::authed_json(p, {{"old_password", "originalpass"}, {"new_password", "newpassword42"}}),
         [&](const HttpResponsePtr& r) { resp = r; });
     ASSERT_NE(resp, nullptr);
@@ -499,21 +501,21 @@ TEST_F(AccountFlowTest, changePasswordRequiresOldPassword) {
     p.subject = user->id;
     req->attributes()->insert(Security::Auth::kPrincipalAttr, p);
     HttpResponsePtr resp;
-    account.changePassword(req, [&](const HttpResponsePtr& r) { resp = r; });
+    profile.changePassword(req, [&](const HttpResponsePtr& r) { resp = r; });
     EXPECT_EQ(resp->statusCode(), k401Unauthorized);
 
     // Correct old password succeeds.
     auto good = post_json({{"old_password", "originalpass"}, {"new_password", "newpassword42"}});
     good->attributes()->insert(Security::Auth::kPrincipalAttr, p);
     HttpResponsePtr good_resp;
-    account.changePassword(good, [&](const HttpResponsePtr& r) { good_resp = r; });
+    profile.changePassword(good, [&](const HttpResponsePtr& r) { good_resp = r; });
     EXPECT_EQ(good_resp->statusCode(), k200OK);
 
     auto refreshed = repo.find(user->id);
     EXPECT_TRUE(Security::Password::verify("newpassword42", *refreshed->password_hash));
 }
 
-// ── Invite redeem (POST /api/account/join-from-invite/{token}) ──────────────
+// ── Invite redeem (POST /api/v1/auth/invite/{token}) ──────────────
 
 namespace {
 // Create a pending invite: a user with no password, unconfirmed — exactly what

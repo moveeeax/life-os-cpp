@@ -3,7 +3,7 @@
  * @brief The owner's telegram-rest-gateway as Life OS reaches it: its REST
  *        base and the client token of the owner's account, both server
  *        config (ani.telegram.*). The token never leaves the server: Ani's
- *        agent calls the site's own /api/v1/telegram routes, which call the
+ *        agent calls the site's own /api/v1/account/integrations/telegram routes, which call the
  *        gateway here. No token, no Telegram anywhere.
  */
 

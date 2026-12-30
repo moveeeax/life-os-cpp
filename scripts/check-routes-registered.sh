@@ -29,7 +29,8 @@ mapfile -t HEADERS < <(grep -rlE 'METHOD_LIST_BEGIN' "$REPO/src" --include='*.hp
 norm_path() { sed -E 's/\{[^}]*\}/{}/g'; }
 
 # Registry tuples: {"METHOD", "/path", ...} -> "METHOD /path"
-registry="$(grep -hoE '\{"[A-Z]+",[[:space:]]*"[^"]+"' "$ENDPOINTS" |
+# A row may wrap after the method, so the file is read as one line.
+registry="$(tr '\n' ' ' <"$ENDPOINTS" | grep -oE '\{"[A-Z]+",[[:space:]]*"[^"]+"' |
     sed -E 's/\{"([A-Z]+)",[[:space:]]*"([^"]+)"/\1 \2/' | norm_path | sort -u)"
 
 # Controller tuples: ADD_METHOD_TO(Ctrl::m, "/path", Method) -> "METHOD /path"

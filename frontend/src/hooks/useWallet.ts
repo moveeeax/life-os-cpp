@@ -11,7 +11,7 @@ import { qk } from '@/lib/api/queryKeys';
 export function useWalletSummary(signedIn: boolean) {
   return useQuery({
     queryKey: qk.billing.wallet(),
-    queryFn: () => api.getJson('/api/v1/billing/wallet', { query: { limit: 1 } }),
+    queryFn: () => api.getJson('/api/v1/account/billing/wallet', { query: { limit: 1 } }),
     enabled: signedIn,
   });
 }
