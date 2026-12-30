@@ -6,6 +6,17 @@ Versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-30
+
+### Added
+- Spec `docs/BASE-TEMPLATE.md`: the base template reorganised into `auth`, `account` and `admin` over a shared `core`, with the routes that move in 3.0.0.
+
+### Changed
+- BREAKING: the base template's routes moved under `auth`, `account` and `admin`, with no aliases: `/auth/me` is `/account/me`, `/jobs` is `/admin/jobs`, `/billing/*` (but the PayPal webhook) is `/account/billing/*`, wallpapers and sounds are `/account/library/*` and `/admin/library/*`, the Calendar link and Telegram settings are `/account/integrations/*`, the email-link routes are `/auth/*`, `/admin/invite` is `/admin/invites`. The full table is in `docs/BASE-TEMPLATE.md`. API keys keep `GET /account/me` and `GET /account/integrations/calendar`, and lose the job, library, billing and Telegram-settings routes. A config that overrides the public or protected paths must be updated with this release.
+- The base template is one tree, `src/core/`: `shared/` (entities) and the sections `auth/`, `account/`, `admin/`, `system/`, each with its own `openapi.yaml`; `check-module-deps.sh` enforces the direction. `frontend/src/core/` mirrors it. `src/http/` is now `src/platform/http/`, `src/api/` is folded into `src/app/`, and `app/Core.hpp` is `app/Runtime.hpp`.
+- A frontend module declares its routes, its cards on `/account` and its pages under `/admin` in `modules/<name>/index.ts`. The module cards on `/account` now come after the calendar and Telegram cards.
+- Production values: the API and worker reach the shared Redis in namespace `redis` through Sentinel, send traces to Tempo and publish ServiceMonitors; the API NetworkPolicy allows that egress.
+
 ## [2.0.0] - 2026-12-29
 
 ### Added
